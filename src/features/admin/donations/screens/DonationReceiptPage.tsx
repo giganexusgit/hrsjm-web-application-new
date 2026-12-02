@@ -94,7 +94,7 @@ export const DonationReceiptPage: React.FC = () => {
             मानव अधिकार · सामाजिक न्याय
           </p>
           <p className="text-xs text-slate-600 mt-1">
-            National HQ: New Delhi, India • Regd. No: HR/0092/2019 • PAN: AABTH4589K
+            National HQ: New Delhi, India • Regd. No:  HR018201200116 • PAN: AABTH4589K
           </p>
           <div className="inline-block bg-[#011F39] text-[#FAD465] text-xs font-bold uppercase tracking-wider px-4 py-1 rounded mt-3 shadow-sm">
             Official Donation Receipt

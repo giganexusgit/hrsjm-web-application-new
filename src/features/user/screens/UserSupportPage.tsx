@@ -110,6 +110,9 @@ export const UserSupportPage: React.FC = () => {
     } else if (description.length > 1000) {
       errs.description = 'Description must be 1000 characters or less.';
     }
+    if (aadhaarFiles.length === 0 && handwrittenFiles.length === 0) {
+      errs.documents = 'Please upload at least one supporting document (Aadhaar Card or Handwritten Complaint).';
+    }
 
     setStep1Errors(errs);
     if (Object.keys(errs).length === 0) {
@@ -205,6 +208,18 @@ Verified Document Attachments:
           source: 'web',
         });
         assignedId = res.id;
+
+        if (res?.id) {
+          const uploadJobs = [
+            ...aadhaarFiles
+              .filter((d) => d.file)
+              .map((d) => supportService.uploadTicketDocument(res.id, d.file!, `Aadhaar Card - ${d.name}`)),
+            ...handwrittenFiles
+              .filter((d) => d.file)
+              .map((d) => supportService.uploadTicketDocument(res.id, d.file!, `Handwritten Complaint - ${d.name}`)),
+          ];
+          await Promise.allSettled(uploadJobs);
+        }
       } else {
         // Public complaint endpoint (unauthenticated citizens)
         const publicRes = await supportService.createPublic({

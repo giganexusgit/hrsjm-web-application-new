@@ -4,7 +4,7 @@ export const INITIAL_SETTINGS: AdminSettingsState = {
   organization: {
     trustName: 'Human Rights &  Social Justice Mission',
     hindiName: 'मानव अधिकार एवं सामाजिक न्याय संरक्षण ट्रस्ट',
-    registrationNumber: 'HR/0092/2019',
+    registrationNumber: ' HR018201200116',
     urn80G: 'AAATH1234KF20214',
     panNumber: 'AAATH1234K',
     foundedYear: '2019',

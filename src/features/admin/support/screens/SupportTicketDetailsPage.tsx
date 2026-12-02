@@ -28,6 +28,7 @@ import {
 } from '../types/support.types';
 import { supportStore } from '../store/supportStore';
 import { supportService } from '../services/supportService';
+import { apiClient } from '@/api/client';
 import { UpdateStatusModal } from '../components/UpdateStatusModal';
 import { ApplicationDocumentViewerModal } from '@/features/admin/applications/components/ApplicationDocumentViewerModal';
 import type { ApplicationDocument } from '@/features/admin/applications/types/applications.types';
@@ -221,8 +222,46 @@ export const SupportTicketDetailsPage: React.FC = () => {
   const [statusModalTarget, setStatusModalTarget] = useState<TicketStatus | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [selectedDoc, setSelectedDoc] = useState<ApplicationDocument | null>(null);
+  const [serverDocs, setServerDocs] = useState<ApplicationDocument[]>([]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    apiClient
+      .get<any>(`/documents?related_entity_id=${encodeURIComponent(id)}`)
+      .then((res) => {
+        if (!active) return;
+        const raw = res?.data?.items || res?.items || res?.data || res;
+        if (!Array.isArray(raw)) {
+          setServerDocs([]);
+          return;
+        }
+        const mapped: ApplicationDocument[] = raw
+          .filter((d: any) => Boolean(d?.id || d?.storage_path || d?.url))
+          .map((d: any, idx: number) => ({
+            id: d.id || `doc-srv-${idx + 1}`,
+            title: d.document_name || d.title || d.original_file_name || 'Ticket Attachment',
+            fileName: d.original_file_name || d.file_name || d.document_name || 'document.pdf',
+            fileSize: d.file_size
+              ? `${(Number(d.file_size) / (1024 * 1024)).toFixed(2)} MB`
+              : '—',
+            uploadDate: d.created_at
+              ? new Date(d.created_at).toLocaleDateString('en-IN')
+              : 'Uploaded',
+            verified: true,
+            uri: d.storage_path || d.url || (d.id ? `/api/v1/documents/${d.id}/download` : ''),
+          }));
+        setServerDocs(mapped);
+      })
+      .catch(() => {
+        if (active) setServerDocs([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   const handleConfirmDelete = async () => {
     if (!ticket) return;
@@ -273,30 +312,16 @@ export const SupportTicketDetailsPage: React.FC = () => {
 
   const cleanSubject = (ticket.subject || 'Support Ticket').replace(/\[.*?\]\s*/g, '');
 
-  // If no uploaded files were parsed, generate standard statutory case dossier documents
+  // Merge real uploaded documents from backend & parsed ticket attachments (no mock fallback)
+  const parsedRealDocs = parsedDesc.documents.filter(
+    (d) =>
+      d.uri &&
+      !d.uri.includes('sample_complaint') &&
+      !d.uri.includes('sample_aadhaar') &&
+      !d.uri.startsWith('data:image/svg+xml')
+  );
   const allDocs: ApplicationDocument[] =
-    parsedDesc.documents.length > 0
-      ? parsedDesc.documents
-      : [
-          {
-            id: `doc-${ticket.id}-statement`,
-            title: 'Citizen Complaint Statement & Grievance Dossier',
-            fileName: `complaint_statement_${shortId}.pdf`,
-            fileSize: '1.4 MB',
-            uploadDate: new Date(ticket.created_at).toLocaleDateString('en-IN'),
-            verified: true,
-            uri: '/docs/sample_complaint.pdf',
-          },
-          {
-            id: `doc-${ticket.id}-id`,
-            title: 'Complainant Identity Verification Record',
-            fileName: `id_verification_${shortId}.pdf`,
-            fileSize: '1.2 MB',
-            uploadDate: new Date(ticket.created_at).toLocaleDateString('en-IN'),
-            verified: true,
-            uri: '/docs/sample_aadhaar.pdf',
-          },
-        ];
+    serverDocs.length > 0 ? serverDocs : parsedRealDocs;
 
   const handleConfirmStatus = async (note?: string): Promise<boolean> => {
     if (!statusModalTarget) return false;
@@ -690,6 +715,26 @@ export const SupportTicketDetailsPage: React.FC = () => {
               Official statutory documents submitted in support of Ticket #{shortId}. Click &quot;View&quot; to inspect, zoom, or print the document in full resolution.
             </p>
 
+            {allDocs.length === 0 ? (
+              <div
+                style={{
+                  backgroundColor: '#FAF7F0',
+                  border: '1px dashed #CBD5E1',
+                  borderRadius: '14px',
+                  padding: '36px 20px',
+                  textAlign: 'center',
+                  color: '#64748B',
+                }}
+              >
+                <FileText size={30} color="#94A3B8" style={{ margin: '0 auto 10px' }} />
+                <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#011F39' }}>
+                  No Documents Uploaded
+                </div>
+                <p style={{ fontSize: '12.5px', margin: '6px auto 0', maxWidth: '400px' }}>
+                  No supporting files were attached to Ticket #{shortId}.
+                </p>
+              </div>
+            ) : (
             <div style={styles.documentsGrid}>
               {allDocs.map((doc) => (
                 <div key={doc.id} style={styles.documentCard}>
@@ -734,6 +779,7 @@ export const SupportTicketDetailsPage: React.FC = () => {
                 </div>
               ))}
             </div>
+            )}
           </div>
         </div>
       )}

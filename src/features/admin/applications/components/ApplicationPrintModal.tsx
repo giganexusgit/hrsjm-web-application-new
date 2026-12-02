@@ -7,6 +7,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
+import { getValidAvatarUrl } from '@/utils/avatar';
 
 interface ApplicationPrintModalProps {
   isOpen: boolean;
@@ -36,7 +37,20 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
   const appId = application.applicationId || application.id;
   const candidateName = application.applicantName?.trim();
   const postCategory = application.membershipType?.trim();
-  const submissionDate = application.submittedDate || application.submittedAt;
+  const validPhotoUrl = getValidAvatarUrl(application.avatarUrl);
+  const rawSubmissionDate = application.submittedDate || application.submittedAt;
+  const submissionDate = (() => {
+    if (!rawSubmissionDate) return '';
+    const parsed = new Date(rawSubmissionDate);
+    if (!Number.isNaN(parsed.getTime()) && /\d{4}-\d{2}-\d{2}/.test(rawSubmissionDate)) {
+      return parsed.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+    return rawSubmissionDate;
+  })();
 
   // Collect only real, non-empty personal fields
   const personalFields: { label: string; value: string }[] = [];
@@ -47,7 +61,7 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
   if (application.phone?.trim()) personalFields.push({ label: 'Mobile Number', value: application.phone.trim() });
   if (application.email?.trim()) personalFields.push({ label: 'Email Address', value: application.email.trim() });
   if (application.qualificationRequirement?.trim()) {
-    personalFields.push({ label: 'Qualification Requirement', value: application.qualificationRequirement.trim() });
+    personalFields.push({ label: 'Qualification', value: application.qualificationRequirement.trim() });
   }
   if (application.occupation?.trim()) personalFields.push({ label: 'Profession / Occupation', value: application.occupation.trim() });
 
@@ -58,10 +72,33 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
   if (application.district?.trim()) addressFields.push({ label: 'District', value: application.district.trim() });
   if (application.stateChapter?.trim()) addressFields.push({ label: 'State Chapter', value: application.stateChapter.trim() });
 
-  // Collect only real documents
+  // Collect only real uploaded documents (exclude synthetic/mock samples)
   const realDocs = Array.isArray(application.documents)
-    ? application.documents.filter(d => d && (d.title || d.fileName))
+    ? application.documents.filter((d) => {
+      if (!d || (!d.title && !d.fileName)) return false;
+      const uri = String(d.uri || '').trim();
+      const docId = String(d.id || '').trim();
+      if (
+        uri.includes('sample_aadhaar') ||
+        uri.includes('sample_address') ||
+        uri.includes('sample_qualification') ||
+        uri.startsWith('data:image/svg+xml')
+      ) {
+        return false;
+      }
+      if (/^doc-.*-(aadhaar|address|qual|qualification|photo|idproof)$/i.test(docId)) {
+        return false;
+      }
+      return true;
+    })
     : [];
+
+  // Dynamic sequential section numbering
+  let nextSection = 1;
+  const personalSectionNum = personalFields.length > 0 ? nextSection++ : null;
+  const addressSectionNum = addressFields.length > 0 ? nextSection++ : null;
+  const docsSectionNum = realDocs.length > 0 ? nextSection++ : null;
+  const remarksSectionNum = application.adminNotes?.trim() ? nextSection++ : null;
 
   return (
     <div
@@ -216,13 +253,12 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
 
         {/* Scrollable Document Container */}
         <div
+          className="p-3 sm:p-6"
           style={{
             flex: 1,
+            minHeight: 0,
             overflowY: 'auto',
-            padding: '24px',
-            backgroundColor: '#F1F5F9',
-            display: 'flex',
-            justifyContent: 'center',
+            backgroundColor: '#E2E8F0',
           }}
         >
           {/* Printable Official Application Form Sheet */}
@@ -232,48 +268,50 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
             style={{
               width: '100%',
               maxWidth: '780px',
+              margin: '0 auto',
               backgroundColor: '#FFFFFF',
               border: '2px solid #06294D',
-              borderRadius: '8px',
-              padding: '28px 32px',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.06)',
+              outline: '4px solid #FFFFFF',
+              borderRadius: '6px',
+              padding: '24px 28px',
+              boxShadow: '0 8px 30px rgba(6, 41, 77, 0.12)',
               position: 'relative',
               fontFamily: 'system-ui, -apple-system, sans-serif',
               color: '#0F172A',
+              boxSizing: 'border-box',
             }}
           >
-            {/* Top Statutory Watermark / Seal */}
+            {/* Top Official Header */}
             <div
+              className="flex flex-col sm:flex-row sm:items-start justify-between gap-4"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
                 borderBottom: '2px solid #06294D',
                 paddingBottom: '16px',
                 marginBottom: '16px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', minWidth: 0, flex: 1 }}>
                 <img
                   src="/hrsjm_logo.png"
                   alt="HRSJM Logo"
-                  style={{ width: '64px', height: '64px', objectFit: 'contain' }}
+                  style={{ width: '64px', height: '64px', objectFit: 'contain', flexShrink: 0 }}
                   onError={(e) => {
                     (e.target as HTMLElement).style.display = 'none';
                   }}
                 />
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <h1
                     style={{
-                      fontSize: '18px',
+                      fontSize: '17px',
                       fontWeight: 900,
                       color: '#06294D',
                       margin: 0,
                       letterSpacing: '0.04em',
                       textTransform: 'uppercase',
+                      lineHeight: 1.25,
                     }}
                   >
-                    Human Rights &amp; Social Justice Mission
+                    HUMAN RIGHTS AND SOCIAL JUSTICE MISSION
                   </h1>
                   <h2
                     style={{
@@ -283,10 +321,16 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
                       margin: '2px 0 0',
                     }}
                   >
-                    मानव अधिकार एवं सामाजिक न्याय संरक्षण ट्रस्ट
+                    मानव अधिकार एवं सामाजिक न्याय मिशन
                   </h2>
-                  <p style={{ fontSize: '10px', color: '#64748B', margin: '3px 0 0' }}>
-                    Reg. No: HR/0092/2019 • PAN: AABTH4589K • NITI Aayog: DL/2021/0284562 • 12A &amp; 80G Certified
+                  <p style={{ fontSize: '10px', color: '#334155', fontWeight: 700, margin: '4px 0 0' }}>
+                    GOVT. REGD. : HR018201200116 &nbsp;•&nbsp; PAN : AAAAH9154M
+                  </p>
+                  <p style={{ fontSize: '9.5px', color: '#475569', margin: '3px 0 0', lineHeight: 1.4 }}>
+                    <strong>Address :</strong> Human Rights (National Administrtion Office), Sir Mathuradas Vasanji Rd, Chimatpada, Marol Naka, Andheri East, Mumbai, Maharashtra - 400059, India
+                  </p>
+                  <p style={{ fontSize: '9.5px', color: '#06294D', fontWeight: 600, margin: '2px 0 0' }}>
+                    HELP-LINE NO : 7021057853 &nbsp;•&nbsp; MAIL ID : enquiry@hrsjm.org
                   </p>
                 </div>
               </div>
@@ -300,6 +344,7 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
                     backgroundColor: '#FAF7F0',
                     borderRadius: '8px',
                     border: '1px solid #E2E8F0',
+                    flexShrink: 0,
                   }}
                 >
                   {appId && (
@@ -307,14 +352,14 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
                       <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>
                         Application Number
                       </div>
-                      <div style={{ fontSize: '14px', fontWeight: 900, color: '#06294D', fontFamily: 'monospace' }}>
+                      <div style={{ fontSize: '13.5px', fontWeight: 900, color: '#06294D', fontFamily: 'monospace' }}>
                         {appId}
                       </div>
                     </>
                   )}
                   {application.status && (
                     <div style={{ fontSize: '10px', color: '#059669', fontWeight: 700, marginTop: '2px' }}>
-                      Status: {application.status.toUpperCase()}
+                      Status: {application.status.replace(/_/g, ' ').toUpperCase()}
                     </div>
                   )}
                 </div>
@@ -348,14 +393,17 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: application.avatarUrl ? '1fr 140px' : '1fr',
+                gridTemplateColumns: validPhotoUrl ? 'minmax(0, 1fr) 132px' : '1fr',
                 gap: '16px',
-                marginBottom: '16px',
-                borderBottom: '1px solid #E2E8F0',
-                paddingBottom: '16px',
+                marginBottom: '18px',
+                backgroundColor: '#FAF7F0',
+                border: '1px solid #E2E8F0',
+                borderLeft: `4px solid ${isSeeker ? '#B45309' : '#06294D'}`,
+                borderRadius: '8px',
+                padding: '14px 16px',
               }}
             >
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', minWidth: 0 }}>
                 {postCategory && (
                   <div>
                     <span style={{ fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>
@@ -413,11 +461,21 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
                 )}
 
                 {application.transactionId && (
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <span style={{ fontSize: '10px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>
                       Payment Ref / Txn ID
                     </span>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#0284C7', fontFamily: 'monospace' }}>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        color: '#0284C7',
+                        fontFamily: 'monospace',
+                        wordBreak: 'break-all',
+                        overflowWrap: 'anywhere',
+                        lineHeight: 1.35,
+                      }}
+                    >
                       {application.transactionId}
                     </div>
                   </div>
@@ -435,8 +493,8 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
                 )}
               </div>
 
-              {/* Applicant Photo Box (Only shown if photo is available) */}
-              {application.avatarUrl && application.avatarUrl !== '/' && (
+              {/* Applicant Photo Box (Only shown if valid photo is available) */}
+              {validPhotoUrl && (
                 <div style={{ textAlign: 'center' }}>
                   <div
                     style={{
@@ -453,7 +511,7 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
                     }}
                   >
                     <img
-                      src={application.avatarUrl}
+                      src={validPhotoUrl}
                       alt={candidateName || 'Applicant'}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       onError={(e) => {
@@ -470,36 +528,48 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
 
             {/* Section 2: Personal Particulars (Only rendered if fields exist) */}
             {personalFields.length > 0 && (
-              <div style={{ marginBottom: '16px' }}>
+              <div style={{ marginBottom: '18px' }}>
                 <div
                   style={{
                     fontSize: '11px',
                     fontWeight: 800,
                     color: '#06294D',
                     textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                    marginBottom: '8px',
-                    borderBottom: '1px solid #CBD5E1',
-                    paddingBottom: '4px',
+                    letterSpacing: '0.05em',
+                    marginBottom: '10px',
+                    borderBottom: '1.5px solid #06294D',
+                    paddingBottom: '5px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
                   }}
                 >
-                  1. Personal Particulars / व्यक्तिगत विवरण
+                  <span style={{ width: '4px', height: '13px', backgroundColor: isSeeker ? '#B45309' : '#FAD465', borderRadius: '2px', display: 'inline-block' }} />
+                  <span>{personalSectionNum}. Personal Particulars / व्यक्तिगत विवरण</span>
                 </div>
 
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-                    gap: '10px',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                    gap: '8px',
                     fontSize: '11.5px',
                   }}
                 >
                   {personalFields.map(f => (
-                    <div key={f.label} style={{ borderBottom: '1px solid #F1F5F9', paddingBottom: '4px' }}>
-                      <span style={{ fontSize: '10px', color: '#64748B', fontWeight: 600, display: 'block' }}>
-                        {f.label}:
+                    <div
+                      key={f.label}
+                      style={{
+                        backgroundColor: '#F8FAFC',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '6px',
+                        padding: '7px 10px',
+                      }}
+                    >
+                      <span style={{ fontSize: '9.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '2px' }}>
+                        {f.label}
                       </span>
-                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#06294D' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#06294D', wordBreak: 'break-word' }}>
                         {f.value}
                       </span>
                     </div>
@@ -510,36 +580,48 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
 
             {/* Section 3: Residential Address & Jurisdiction (Only rendered if fields exist) */}
             {addressFields.length > 0 && (
-              <div style={{ marginBottom: '16px' }}>
+              <div style={{ marginBottom: '18px' }}>
                 <div
                   style={{
                     fontSize: '11px',
                     fontWeight: 800,
                     color: '#06294D',
                     textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                    marginBottom: '8px',
-                    borderBottom: '1px solid #CBD5E1',
-                    paddingBottom: '4px',
+                    letterSpacing: '0.05em',
+                    marginBottom: '10px',
+                    borderBottom: '1.5px solid #06294D',
+                    paddingBottom: '5px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
                   }}
                 >
-                  2. Residential Address &amp; Jurisdiction / आवासीय पता
+                  <span style={{ width: '4px', height: '13px', backgroundColor: isSeeker ? '#B45309' : '#FAD465', borderRadius: '2px', display: 'inline-block' }} />
+                  <span>{addressSectionNum}. Residential Address &amp; Jurisdiction / आवासीय पता</span>
                 </div>
 
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-                    gap: '10px',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                    gap: '8px',
                     fontSize: '11.5px',
                   }}
                 >
                   {addressFields.map(f => (
-                    <div key={f.label} style={{ borderBottom: '1px solid #F1F5F9', paddingBottom: '4px' }}>
-                      <span style={{ fontSize: '10px', color: '#64748B', fontWeight: 600, display: 'block' }}>
-                        {f.label}:
+                    <div
+                      key={f.label}
+                      style={{
+                        backgroundColor: '#F8FAFC',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '6px',
+                        padding: '7px 10px',
+                      }}
+                    >
+                      <span style={{ fontSize: '9.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', display: 'block', marginBottom: '2px' }}>
+                        {f.label}
                       </span>
-                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#1E293B' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#1E293B', wordBreak: 'break-word' }}>
                         {f.value}
                       </span>
                     </div>
@@ -557,24 +639,63 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
                     fontWeight: 800,
                     color: '#06294D',
                     textTransform: 'uppercase',
-                    letterSpacing: '0.04em',
-                    marginBottom: '8px',
-                    borderBottom: '1px solid #CBD5E1',
-                    paddingBottom: '4px',
+                    letterSpacing: '0.05em',
+                    marginBottom: '10px',
+                    borderBottom: '1.5px solid #06294D',
+                    paddingBottom: '5px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
                   }}
                 >
-                  3. Attached Verification Documents / संलग्न दस्तावेज ({realDocs.length})
+                  <span style={{ width: '4px', height: '13px', backgroundColor: isSeeker ? '#B45309' : '#FAD465', borderRadius: '2px', display: 'inline-block' }} />
+                  <span>{docsSectionNum}. Attached Verification Documents / संलग्न दस्तावेज ({realDocs.length})</span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '11px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '8px', fontSize: '11px' }}>
                   {realDocs.map((doc, idx) => (
-                    <div key={doc.id || idx} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <CheckCircle2 size={14} color="#059669" />
-                      <span>
-                        <strong>{doc.title || doc.fileName}:</strong>{' '}
-                        {doc.fileName && doc.title !== doc.fileName ? `(${doc.fileName})` : ''}
-                        {doc.verified ? ' [Verified]' : ''}
-                      </span>
+                    <div
+                      key={doc.id || idx}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        backgroundColor: '#F8FAFC',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '6px',
+                        padding: '8px 10px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                        <CheckCircle2 size={14} color="#059669" style={{ flexShrink: 0 }} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, color: '#06294D', wordBreak: 'break-word' }}>
+                            {doc.title || doc.fileName}
+                          </div>
+                          {doc.fileName && doc.title !== doc.fileName && (
+                            <div style={{ fontSize: '10px', color: '#64748B', wordBreak: 'break-all' }}>
+                              {doc.fileName}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      {doc.verified && (
+                        <span
+                          style={{
+                            fontSize: '9.5px',
+                            fontWeight: 700,
+                            color: '#047857',
+                            backgroundColor: '#ECFDF5',
+                            border: '1px solid #A7F3D0',
+                            borderRadius: '999px',
+                            padding: '2px 7px',
+                            flexShrink: 0,
+                          }}
+                        >
+                          Verified
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -596,7 +717,7 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
                     paddingBottom: '4px',
                   }}
                 >
-                  Administrative Scrutiny Notes
+                  {remarksSectionNum}. Administrative Scrutiny Notes
                 </div>
                 <div style={{ fontSize: '11.5px', color: '#334155', fontStyle: 'italic', backgroundColor: '#F8FAFC', padding: '8px 12px', borderRadius: '6px' }}>
                   {application.adminNotes.trim()}
@@ -631,7 +752,7 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
             >
               <strong style={{ color: '#06294D' }}>Solemn Declaration &amp; Mission Pledge:</strong>
               <p style={{ margin: '4px 0 0' }}>
-                I hereby solemnly affirm and declare that the particulars furnished above are true, complete, and authentic to the best of my knowledge. I promise to abide by the Constitution, bylaws, and ethical charter of the Human Rights &amp; Social Justice Mission. I shall relentlessly protect the constitutional and humanitarian rights of all citizens without distinction of caste, religion, gender, or status.
+                I hereby solemnly affirm and declare that the particulars furnished above are true, complete, and authentic to the best of my knowledge. I promise to abide by the Constitution, bylaws, and ethical charter of HUMAN RIGHTS AND SOCIAL JUSTICE MISSION. I shall relentlessly protect the constitutional and humanitarian rights of all citizens without distinction of caste, religion, gender, or status.
               </p>
             </div>
 
@@ -639,7 +760,7 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: '1fr 1fr 1fr',
+                gridTemplateColumns: 'repeat(3, 1fr)',
                 gap: '16px',
                 paddingTop: '16px',
                 borderTop: '2px dashed #CBD5E1',
@@ -647,68 +768,40 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
               }}
             >
               <div>
-                <div style={{ height: '38px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-                  <span style={{ fontFamily: 'cursive', fontSize: '14px', color: '#06294D' }}>
-                    {candidateName || 'Applicant'}
-                  </span>
-                </div>
+                <div style={{ height: '38px' }} />
                 <div style={{ borderTop: '1px solid #000000', paddingTop: '4px', fontSize: '10px', fontWeight: 700, color: '#06294D' }}>
                   {isSeeker ? 'Applicant / Seeker Signature' : 'Candidate / Member Signature'}
                 </div>
               </div>
 
               <div>
-                <div style={{ height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div
-                    style={{
-                      border: '1.5px solid #047857',
-                      borderRadius: '50%',
-                      width: '36px',
-                      height: '36px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '7.5px',
-                      fontWeight: 800,
-                      color: '#047857',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    HRSJM SEAL
-                  </div>
-                </div>
+                <div style={{ height: '38px' }} />
                 <div style={{ borderTop: '1px solid #000000', paddingTop: '4px', fontSize: '10px', fontWeight: 700, color: '#06294D' }}>
-                  Verification Officer Seal
+                  Verification Officer Seal &amp; Sign
                 </div>
               </div>
 
               <div>
-                <div style={{ height: '38px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-                  <span style={{ fontFamily: 'Georgia, serif', fontSize: '11px', fontWeight: 700, color: '#047857' }}>
-                    Authorized Signatory
-                  </span>
-                </div>
+                <div style={{ height: '38px' }} />
                 <div style={{ borderTop: '1px solid #000000', paddingTop: '4px', fontSize: '10px', fontWeight: 700, color: '#06294D' }}>
-                  National Headquarters Clearance
+                  National Administration Office Clearance
                 </div>
               </div>
             </div>
 
             {/* Bottom Footer Notice */}
             <div
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-1"
               style={{
                 marginTop: '16px',
                 paddingTop: '8px',
                 borderTop: '1px solid #E2E8F0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
                 fontSize: '9px',
-                color: '#94A3B8',
+                color: '#64748B',
               }}
             >
-              <span>HRSJM Official Registry Document • IT Act 2000 Statutory Record</span>
-              <span>Generated from National Portal: {new Date().toLocaleDateString('en-GB')}</span>
+              <span>HUMAN RIGHTS AND SOCIAL JUSTICE MISSION • Regd: HR018201200116 • Helpline: 7021057853 • enquiry@hrsjm.org</span>
+              <span>Printed: {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
             </div>
           </div>
         </div>

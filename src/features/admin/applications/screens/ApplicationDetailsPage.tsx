@@ -305,7 +305,7 @@ export const ApplicationDetailsPage: React.FC = () => {
         {tabs.map(tab => {
           const isActive = activeTab === tab.key;
           const TabIcon = tab.icon;
-          const docCount = application.documents?.length || 4;
+          const docCount = application.documents?.length ?? 0;
 
           return (
             <button

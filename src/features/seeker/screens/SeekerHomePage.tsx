@@ -61,9 +61,9 @@ export const SeekerHomePage: React.FC = () => {
   const [approvedCauses, setApprovedCauses] = useState<AssistanceRequest[]>([]);
 
   useEffect(() => {
-    loadAll().catch(() => {});
-    eventsStore.fetchEvents().catch(() => {});
-    newsStore.fetchNews().catch(() => {});
+    loadAll().catch(() => { });
+    eventsStore.fetchEvents().catch(() => { });
+    newsStore.fetchNews().catch(() => { });
     assistanceService
       .listApproved({ limit: 4 })
       .then((items) => setApprovedCauses(items || []))
@@ -111,7 +111,7 @@ export const SeekerHomePage: React.FC = () => {
   const isActualAid = Boolean(latestRequest && Number(latestRequest.requested_amount) > 0);
 
   const openWhatsAppHelpline = () => {
-    const phone = '919888880004';
+    const phone = '917021057853';
     const text = encodeURIComponent('Hello HRSJM, I need emergency social & legal assistance.');
     window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
   };
@@ -525,49 +525,49 @@ export const SeekerHomePage: React.FC = () => {
             No upcoming relief camps or events scheduled right now.
           </div>
         ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {seekerEvents.map((evt) => (
-            <div
-              key={evt.id}
-              onClick={() => navigate('/seeker/events')}
-              className="bg-white rounded-2xl border border-[#DCE4EC] overflow-hidden shadow-xs hover:border-[#FAD465] transition flex flex-col justify-between cursor-pointer group"
-            >
-              <div className="relative h-32 w-full overflow-hidden bg-slate-800">
-                <img
-                  src={evt.image}
-                  alt={evt.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = '/assets/images/about-hero-community.png';
-                  }}
-                />
-                <div className="absolute inset-0 bg-black/25" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {seekerEvents.map((evt) => (
+              <div
+                key={evt.id}
+                onClick={() => navigate('/seeker/events')}
+                className="bg-white rounded-2xl border border-[#DCE4EC] overflow-hidden shadow-xs hover:border-[#FAD465] transition flex flex-col justify-between cursor-pointer group"
+              >
+                <div className="relative h-32 w-full overflow-hidden bg-slate-800">
+                  <img
+                    src={evt.image}
+                    alt={evt.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = '/assets/images/about-hero-community.png';
+                    }}
+                  />
+                  <div className="absolute inset-0 bg-black/25" />
 
-                {/* Overlaid Date Badge */}
-                <div className="absolute top-2.5 left-2.5 bg-[#06294D] rounded-xl px-2.5 py-1 text-center shadow-md">
-                  <div className="text-xs font-extrabold text-[#FAD465] leading-none">{evt.day}</div>
-                  <div className="text-[9px] font-bold text-white uppercase leading-none mt-0.5">{evt.month}</div>
-                </div>
-              </div>
-
-              <div className="p-3.5 flex flex-col justify-between flex-1 space-y-3">
-                <h4 className="text-xs font-bold text-[#0B2F52] leading-snug line-clamp-2">
-                  {evt.title}
-                </h4>
-
-                <div className="flex items-center justify-between text-[11px] text-[#718096] pt-2 border-t border-[#DBE5EE]">
-                  <div className="flex items-center gap-1 truncate pr-1">
-                    <MapPin size={11} className="shrink-0 text-[#06294D]" />
-                    <span className="truncate">{evt.location}</span>
-                  </div>
-                  <div className="w-5 h-5 rounded-full bg-[#FAD465] text-[#011F39] flex items-center justify-center shrink-0">
-                    <ArrowRight size={11} />
+                  {/* Overlaid Date Badge */}
+                  <div className="absolute top-2.5 left-2.5 bg-[#06294D] rounded-xl px-2.5 py-1 text-center shadow-md">
+                    <div className="text-xs font-extrabold text-[#FAD465] leading-none">{evt.day}</div>
+                    <div className="text-[9px] font-bold text-white uppercase leading-none mt-0.5">{evt.month}</div>
                   </div>
                 </div>
+
+                <div className="p-3.5 flex flex-col justify-between flex-1 space-y-3">
+                  <h4 className="text-xs font-bold text-[#0B2F52] leading-snug line-clamp-2">
+                    {evt.title}
+                  </h4>
+
+                  <div className="flex items-center justify-between text-[11px] text-[#718096] pt-2 border-t border-[#DBE5EE]">
+                    <div className="flex items-center gap-1 truncate pr-1">
+                      <MapPin size={11} className="shrink-0 text-[#06294D]" />
+                      <span className="truncate">{evt.location}</span>
+                    </div>
+                    <div className="w-5 h-5 rounded-full bg-[#FAD465] text-[#011F39] flex items-center justify-center shrink-0">
+                      <ArrowRight size={11} />
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
         )}
       </section>
 
@@ -591,38 +591,38 @@ export const SeekerHomePage: React.FC = () => {
             No news bulletins published for seekers yet.
           </div>
         ) : (
-        <div className="space-y-2.5">
-          {seekerNews.map((news) => (
-            <Link
-              key={news.id}
-              to="/seeker/news"
-              className="bg-white rounded-2xl border border-[#E2E8F0] p-3 shadow-xs flex items-center justify-between gap-3 hover:border-[#FAD465] transition group cursor-pointer"
-            >
-              <img
-                src={news.image}
-                alt={news.title}
-                className="w-16 h-16 rounded-xl object-cover shrink-0 bg-slate-200"
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = '/assets/images/contact-hero-building.jpg';
-                }}
-              />
+          <div className="space-y-2.5">
+            {seekerNews.map((news) => (
+              <Link
+                key={news.id}
+                to="/seeker/news"
+                className="bg-white rounded-2xl border border-[#E2E8F0] p-3 shadow-xs flex items-center justify-between gap-3 hover:border-[#FAD465] transition group cursor-pointer"
+              >
+                <img
+                  src={news.image}
+                  alt={news.title}
+                  className="w-16 h-16 rounded-xl object-cover shrink-0 bg-slate-200"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = '/assets/images/contact-hero-building.jpg';
+                  }}
+                />
 
-              <div className="flex-1 min-w-0">
-                <div className="text-[10px] font-bold tracking-wider text-[#C9971A] uppercase">
-                  {news.category}
+                <div className="flex-1 min-w-0">
+                  <div className="text-[10px] font-bold tracking-wider text-[#C9971A] uppercase">
+                    {news.category}
+                  </div>
+                  <h4 className="text-xs font-bold text-[#0B2F52] leading-snug line-clamp-2 mt-0.5 group-hover:text-[#C9971A] transition">
+                    {news.title}
+                  </h4>
+                  <div className="text-[10px] text-[#718096] mt-1">{news.date}</div>
                 </div>
-                <h4 className="text-xs font-bold text-[#0B2F52] leading-snug line-clamp-2 mt-0.5 group-hover:text-[#C9971A] transition">
-                  {news.title}
-                </h4>
-                <div className="text-[10px] text-[#718096] mt-1">{news.date}</div>
-              </div>
 
-              <div className="w-7 h-7 rounded-full bg-[#EDF2F7] text-[#06294D] group-hover:bg-[#06294D] group-hover:text-white transition flex items-center justify-center shrink-0">
-                <ArrowRight size={13} />
-              </div>
-            </Link>
-          ))}
-        </div>
+                <div className="w-7 h-7 rounded-full bg-[#EDF2F7] text-[#06294D] group-hover:bg-[#06294D] group-hover:text-white transition flex items-center justify-center shrink-0">
+                  <ArrowRight size={13} />
+                </div>
+              </Link>
+            ))}
+          </div>
         )}
       </section>
 

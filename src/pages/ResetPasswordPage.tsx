@@ -398,12 +398,12 @@ export const ResetPasswordPage: React.FC = () => {
                           <span className="text-slate-500 font-medium">Strength:</span>
                           <span
                             className={`font-bold ${passwordStrengthScore <= 1
-                                ? 'text-rose-600'
-                                : passwordStrengthScore <= 2
-                                  ? 'text-amber-600'
-                                  : passwordStrengthScore === 3
-                                    ? 'text-blue-600'
-                                    : 'text-emerald-600'
+                              ? 'text-rose-600'
+                              : passwordStrengthScore <= 2
+                                ? 'text-amber-600'
+                                : passwordStrengthScore === 3
+                                  ? 'text-blue-600'
+                                  : 'text-emerald-600'
                               }`}
                           >
                             {passwordStrengthScore <= 1
@@ -418,20 +418,20 @@ export const ResetPasswordPage: React.FC = () => {
                         <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden flex gap-1">
                           <div
                             className={`h-full flex-1 rounded-full transition-all duration-300 ${passwordStrengthScore >= 1
-                                ? passwordStrengthScore === 1
-                                  ? 'bg-rose-500'
-                                  : passwordStrengthScore === 2
-                                    ? 'bg-amber-500'
-                                    : 'bg-emerald-500'
-                                : 'bg-slate-200'
+                              ? passwordStrengthScore === 1
+                                ? 'bg-rose-500'
+                                : passwordStrengthScore === 2
+                                  ? 'bg-amber-500'
+                                  : 'bg-emerald-500'
+                              : 'bg-slate-200'
                               }`}
                           />
                           <div
                             className={`h-full flex-1 rounded-full transition-all duration-300 ${passwordStrengthScore >= 2
-                                ? passwordStrengthScore === 2
-                                  ? 'bg-amber-500'
-                                  : 'bg-emerald-500'
-                                : 'bg-slate-200'
+                              ? passwordStrengthScore === 2
+                                ? 'bg-amber-500'
+                                : 'bg-emerald-500'
+                              : 'bg-slate-200'
                               }`}
                           />
                           <div
@@ -568,7 +568,7 @@ export const ResetPasswordPage: React.FC = () => {
       {/* Footer */}
       <footer className="py-4 text-center text-xs text-slate-500 border-t border-slate-200/60 bg-white/50">
         <p className="flex items-center justify-center gap-2">
-          <span>Human Rights &  Social Justice Mission (Regd. HR/0092/2019)</span>
+          <span>Human Rights &  Social Justice Mission (Regd.  HR018201200116)</span>
           <span>•</span>
           <span className="inline-flex items-center gap-1 text-[#011F39] font-medium">
             <Sparkles size={12} className="text-[#FAD465]" />

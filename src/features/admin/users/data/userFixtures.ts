@@ -39,7 +39,7 @@ export const INITIAL_DEV_USERS: UserItem[] = [
     applicationNumber: 'APP-SKR-00003',
     name: 'HRSJM Test Seeker',
     email: 'seeker@hrsjm.org',
-    phone: '9888880004',
+    phone: '7021057853',
     userType: 'seeker',
     status: 'active',
     joinedDate: '2026-11-17T19:26:20.198Z',

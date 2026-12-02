@@ -376,7 +376,7 @@ export class ProfileService {
               </button>
             </div>
             <div class="print-title">Human Rights &  Social Justice Mission (HRSJM)</div>
-            <div class="print-desc">Official Identity Credential Document · Registered Central Trust (Regd: HR/0092/2019)</div>
+            <div class="print-desc">Official Identity Credential Document · Registered Central Trust (Regd:  HR018201200116)</div>
 
             <div class="cards-wrapper">
               <!-- FRONT CARD -->

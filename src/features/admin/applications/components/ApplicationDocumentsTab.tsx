@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import type { MembershipApplicationItem, ApplicationDocument } from '../types/applications.types';
 import { ApplicationDocumentViewerModal } from './ApplicationDocumentViewerModal';
-import { getOfficialStatutoryDocuments } from '../utils/documentGenerator';
 import { apiClient } from '@/api/client';
 import { applicationsStore, deduplicateAppDocuments } from '../store/applicationsStore';
 import {
@@ -19,25 +18,30 @@ interface ApplicationDocumentsTabProps {
   application: MembershipApplicationItem;
 }
 
+const isRealDocument = (doc: Partial<ApplicationDocument> | null | undefined): boolean => {
+  if (!doc) return false;
+  const uri = String(doc.uri || '').trim();
+  const id = String(doc.id || '').trim();
+  if (
+    uri.includes('sample_aadhaar') ||
+    uri.includes('sample_address') ||
+    uri.includes('sample_qualification') ||
+    uri.startsWith('data:image/svg+xml')
+  ) {
+    return false;
+  }
+  if (/^doc-.*-(aadhaar|address|qual|qualification|photo|idproof)$/i.test(id)) {
+    return false;
+  }
+  return Boolean(uri || id);
+};
+
 export const ApplicationDocumentsTab: React.FC<ApplicationDocumentsTabProps> = ({
   application,
 }) => {
   const [selectedDoc, setSelectedDoc] = useState<ApplicationDocument | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isLiveServer, setIsLiveServer] = useState(false);
-
-  // Generate official statutory verification documents if empty
-  const defaultDocs = useMemo<ApplicationDocument[]>(() => {
-    return getOfficialStatutoryDocuments({
-      id: application.id,
-      applicationId: application.applicationId,
-      applicantName: application.applicantName,
-      submittedAt: application.submittedAt,
-      address: application.address,
-      avatarUrl: application.avatarUrl,
-      isApproved: application.status === 'approved',
-    });
-  }, [application.id, application.applicationId, application.applicantName, application.submittedAt, application.address, application.avatarUrl, application.status]);
 
   const normalizeDocUri = (rawUri: any): string => {
     if (!rawUri || typeof rawUri !== 'string') return '';
@@ -54,13 +58,13 @@ export const ApplicationDocumentsTab: React.FC<ApplicationDocumentsTabProps> = (
     return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   };
 
-  // Initial documents resolution from valid application props or defaultDocs
+  // Initial documents resolution from valid real application documents only (no mock fallback)
   const [docList, setDocList] = useState<ApplicationDocument[]>(() => {
     if (Array.isArray(application.documents) && application.documents.length > 0) {
-      const clean = application.documents.filter(d => d.uri && !d.uri.includes('sample_aadhaar') && !d.uri.includes('sample_address') && !d.uri.includes('sample_qualification'));
+      const clean = application.documents.filter((d) => isRealDocument(d));
       if (clean.length > 0) return deduplicateAppDocuments(clean);
     }
-    return defaultDocs;
+    return [];
   });
 
   const saveDocsToCache = (docs: ApplicationDocument[]) => {
@@ -84,26 +88,35 @@ export const ApplicationDocumentsTab: React.FC<ApplicationDocumentsTabProps> = (
     try {
       let fetched: ApplicationDocument[] = [];
 
-      // 1. Query live server API first for real attachments
+      const mapRawDocs = (raw: any[], prefix: string): ApplicationDocument[] =>
+        raw
+          .filter((d: any) => {
+            const u = String(d.storage_path || d.uri || d.fileUri || d.url || '');
+            return (
+              !u.includes('sample_aadhaar') &&
+              !u.includes('sample_address') &&
+              !u.includes('sample_qualification') &&
+              !u.startsWith('data:image/svg+xml') &&
+              Boolean(u || d.id)
+            );
+          })
+          .map((d: any, idx: number) => ({
+            id: d.id || `${prefix}-${idx + 1}`,
+            title: d.document_name || d.title || 'Verification Document',
+            fileName: d.original_file_name || d.file_name || d.fileName || 'document.pdf',
+            fileSize: d.file_size ? `${(Number(d.file_size) / (1024 * 1024)).toFixed(2)} MB` : d.fileSize || '—',
+            uploadDate: d.created_at ? new Date(d.created_at).toLocaleDateString('en-GB') : (application.submittedAt || 'Uploaded'),
+            uri: normalizeDocUri(d.storage_path || d.uri || d.fileUri || d.url || (d.id ? `/api/v1/documents/${d.id}/download` : '')),
+            verified: Boolean(d.verified ?? true),
+          }));
+
+      // 1. Query live server API first for membership attachments
       if (application.accountType === 'membership' || !application.accountType) {
         try {
           const res = await apiClient.get<any>(`/memberships/${application.id}/documents`);
           const raw = res?.data?.documents || res?.documents || res?.data;
           if (Array.isArray(raw) && raw.length > 0) {
-            fetched = raw
-              .filter((d: any) => {
-                const u = d.storage_path || d.uri || d.fileUri || d.url;
-                return u && !String(u).includes('sample_aadhaar') && !String(u).includes('sample_address') && !String(u).includes('sample_qualification');
-              })
-              .map((d: any, idx: number) => ({
-                id: d.id || `doc-mem-${idx + 1}`,
-                title: d.document_name || d.title || 'Official Cadre Document',
-                fileName: d.file_name || d.fileName || 'document.pdf',
-                fileSize: d.file_size ? `${(d.file_size / (1024 * 1024)).toFixed(1)} MB` : d.fileSize || '1.5 MB',
-                uploadDate: d.created_at ? new Date(d.created_at).toLocaleDateString('en-GB') : (application.submittedAt || 'Verified Upload'),
-                uri: normalizeDocUri(d.storage_path || d.uri || d.fileUri || d.url || (d.id ? `/api/v1/documents/${d.id}/download` : '')),
-                verified: true,
-              }));
+            fetched = mapRawDocs(raw, 'doc-mem');
             if (fetched.length > 0) {
               setIsLiveServer(true);
             }
@@ -118,20 +131,7 @@ export const ApplicationDocumentsTab: React.FC<ApplicationDocumentsTabProps> = (
           const res = await apiClient.get<any>(`/assistance-requests/${application.id}/documents`);
           const raw = res?.data || res;
           if (Array.isArray(raw) && raw.length > 0) {
-            fetched = raw
-              .filter((d: any) => {
-                const u = d.storage_path || d.uri || d.fileUri || d.url;
-                return u && !String(u).includes('sample_aadhaar') && !String(u).includes('sample_address') && !String(u).includes('sample_qualification');
-              })
-              .map((d: any, idx: number) => ({
-                id: d.id || `doc-ast-${idx + 1}`,
-                title: d.document_name || d.title || 'Assistance Need Proof',
-                fileName: d.file_name || d.fileName || 'document.pdf',
-                fileSize: d.file_size ? `${(d.file_size / (1024 * 1024)).toFixed(1)} MB` : d.fileSize || '1.2 MB',
-                uploadDate: d.created_at ? new Date(d.created_at).toLocaleDateString('en-GB') : (application.submittedAt || 'Verified Upload'),
-                uri: normalizeDocUri(d.storage_path || d.uri || d.fileUri || d.url || (d.id ? `/api/v1/documents/${d.id}/download` : '')),
-                verified: true,
-              }));
+            fetched = mapRawDocs(raw, 'doc-ast');
             if (fetched.length > 0) {
               setIsLiveServer(true);
             }
@@ -141,23 +141,25 @@ export const ApplicationDocumentsTab: React.FC<ApplicationDocumentsTabProps> = (
 
       if (fetched.length === 0) {
         try {
-          const res = await apiClient.get<any>(`/documents?related_entity_id=${application.id}`);
+          const res = await apiClient.get<any>(`/documents?related_entity_id=${encodeURIComponent(application.id)}`);
           const raw = res?.data?.items || res?.items || res?.data;
           if (Array.isArray(raw) && raw.length > 0) {
-            fetched = raw
-              .filter((d: any) => {
-                const u = d.storage_path || d.uri || d.fileUri || d.url;
-                return u && !String(u).includes('sample_aadhaar') && !String(u).includes('sample_address') && !String(u).includes('sample_qualification');
-              })
-              .map((d: any, idx: number) => ({
-                id: d.id || `doc-rel-${idx + 1}`,
-                title: d.document_name || d.title || 'Verification Document',
-                fileName: d.file_name || d.fileName || 'document.pdf',
-                fileSize: d.file_size ? `${(d.file_size / (1024 * 1024)).toFixed(1)} MB` : d.fileSize || '1.5 MB',
-                uploadDate: d.created_at ? new Date(d.created_at).toLocaleDateString('en-GB') : (application.submittedAt || 'Verified Upload'),
-                uri: normalizeDocUri(d.storage_path || d.uri || d.fileUri || d.url || (d.id ? `/api/v1/documents/${d.id}/download` : '')),
-                verified: true,
-              }));
+            fetched = mapRawDocs(raw, 'doc-rel');
+            if (fetched.length > 0) {
+              setIsLiveServer(true);
+            }
+          }
+        } catch {}
+      }
+
+      // Query by user_id (handles seeker applications where application.id is the user UUID)
+      const targetUserId = application.userId || (application.accountType === 'seeker' ? application.id : undefined);
+      if (fetched.length === 0 && targetUserId) {
+        try {
+          const res = await apiClient.get<any>(`/documents?user_id=${encodeURIComponent(targetUserId)}`);
+          const raw = res?.data?.items || res?.items || res?.data;
+          if (Array.isArray(raw) && raw.length > 0) {
+            fetched = mapRawDocs(raw, 'doc-usr');
             if (fetched.length > 0) {
               setIsLiveServer(true);
             }
@@ -172,22 +174,20 @@ export const ApplicationDocumentsTab: React.FC<ApplicationDocumentsTabProps> = (
         applicationsStore.updateApplicationDocuments(application.id, clean);
       } else if (application.documents && application.documents.length > 0) {
         const clean = deduplicateAppDocuments(
-          application.documents.filter(d => d.uri && !d.uri.includes('sample_aadhaar') && !d.uri.includes('sample_address') && !d.uri.includes('sample_qualification'))
+          application.documents.filter((d) => isRealDocument(d))
         );
+        setDocList(clean);
         if (clean.length > 0) {
-          setDocList(clean);
           saveDocsToCache(clean);
-          applicationsStore.updateApplicationDocuments(application.id, clean);
-        } else {
-          setDocList(defaultDocs);
         }
+        applicationsStore.updateApplicationDocuments(application.id, clean);
       } else {
-        setDocList(defaultDocs);
+        setDocList([]);
       }
     } finally {
       setIsLoading(false);
     }
-  }, [application.id, application.applicationId, application.accountType, application.documents, application.submittedAt, defaultDocs]);
+  }, [application.id, application.applicationId, application.userId, application.accountType, application.documents, application.submittedAt]);
 
   // Trigger sync when application changes
   useEffect(() => {
@@ -314,7 +314,29 @@ export const ApplicationDocumentsTab: React.FC<ApplicationDocumentsTabProps> = (
         </div>
       </div>
 
-      {/* Grid of Documents (Balanced 2-Column Responsive Grid) */}
+      {/* Grid of Documents or Empty State */}
+      {docList.length === 0 ? (
+        <div
+          style={{
+            backgroundColor: '#FAF7F0',
+            border: '1px dashed #CBD5E1',
+            borderRadius: '16px',
+            padding: '40px 24px',
+            textAlign: 'center',
+            color: '#64748B',
+          }}
+        >
+          <FileText size={32} color="#94A3B8" style={{ margin: '0 auto 10px' }} />
+          <div style={{ fontSize: '15px', fontWeight: 700, color: '#06294D' }}>
+            {isLoading ? 'Loading uploaded documents...' : 'No Documents Uploaded'}
+          </div>
+          <p style={{ fontSize: '13px', margin: '6px auto 0', maxWidth: '420px', lineHeight: 1.5 }}>
+            {isLoading
+              ? 'Checking the server for any verification documents attached to this application.'
+              : 'This applicant has not uploaded any verification documents on the server yet.'}
+          </p>
+        </div>
+      ) : (
       <div
         style={{
           display: 'grid',
@@ -459,6 +481,7 @@ export const ApplicationDocumentsTab: React.FC<ApplicationDocumentsTabProps> = (
           );
         })}
       </div>
+      )}
 
       {/* Security compliance footer */}
       <div

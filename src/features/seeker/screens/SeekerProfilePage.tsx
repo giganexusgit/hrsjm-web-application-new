@@ -29,7 +29,7 @@ export const SeekerProfilePage: React.FC = () => {
   // Form states - Personal
   const [fullName, setFullName] = useState(user?.full_name || 'HRSJM Test Seeker');
   const [email, setEmail] = useState(user?.email || 'seeker@hrsjm.org');
-  const [phone, setPhone] = useState(user?.mobile_number || '9888880004');
+  const [phone, setPhone] = useState(user?.mobile_number || '7021057853');
   const [bloodGroup, setBloodGroup] = useState((user as any)?.blood_group || 'O+');
   const [occupation, setOccupation] = useState((user as any)?.occupation || 'Daily Wage / Self Employed');
   const [guardianName, setGuardianName] = useState((user as any)?.father_name || 'Late R.K. Seeker');
@@ -225,11 +225,10 @@ export const SeekerProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('PERSONAL')}
-          className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 min-w-0 ${
-            activeTab === 'PERSONAL'
+          className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 min-w-0 ${activeTab === 'PERSONAL'
               ? 'bg-[#06294D] text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
-          }`}
+            }`}
         >
           <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <span className="truncate">Personal Identity</span>
@@ -238,11 +237,10 @@ export const SeekerProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('ADDRESS')}
-          className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 min-w-0 ${
-            activeTab === 'ADDRESS'
+          className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 min-w-0 ${activeTab === 'ADDRESS'
               ? 'bg-[#06294D] text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
-          }`}
+            }`}
         >
           <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <span className="truncate">Address Details</span>
@@ -251,11 +249,10 @@ export const SeekerProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('DOCS')}
-          className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 min-w-0 ${
-            activeTab === 'DOCS'
+          className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 min-w-0 ${activeTab === 'DOCS'
               ? 'bg-[#06294D] text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
-          }`}
+            }`}
         >
           <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <span className="truncate">KYC Documents</span>
@@ -264,11 +261,10 @@ export const SeekerProfilePage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('SECURITY')}
-          className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 min-w-0 ${
-            activeTab === 'SECURITY'
+          className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold transition-all cursor-pointer flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 min-w-0 ${activeTab === 'SECURITY'
               ? 'bg-[#06294D] text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
-          }`}
+            }`}
         >
           <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <span className="truncate">Security</span>

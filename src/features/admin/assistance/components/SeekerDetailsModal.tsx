@@ -15,7 +15,9 @@ import {
   ShieldCheck,
   Save,
 } from 'lucide-react';
-import type { AssistanceRequest, AssistanceStatus } from '../types/assistance.types';
+import type { AssistanceRequest, AssistanceStatus, AssistanceDocumentItem } from '../types/assistance.types';
+import type { ApplicationDocument } from '@/features/admin/applications/types/applications.types';
+import { ApplicationDocumentViewerModal } from '@/features/admin/applications/components/ApplicationDocumentViewerModal';
 import { AssistanceStatusBadge } from './AssistanceStatusBadge';
 import { URGENCY_CONFIG } from '../data/assistanceFixtures';
 import { assistanceStore } from '../store/assistanceStore';
@@ -38,6 +40,7 @@ export const SeekerDetailsModal: React.FC<SeekerDetailsModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'REVIEW' | 'DOCUMENTS'>(initialTab);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<ApplicationDocument | null>(null);
 
   // Review & Assessment State
   const [targetStatus, setTargetStatus] = useState<AssistanceStatus>(
@@ -733,7 +736,35 @@ export const SeekerDetailsModal: React.FC<SeekerDetailsModalProps> = ({
 
                         <button
                           type="button"
-                          onClick={() => alert(`Previewing ${doc.document_name}`)}
+                          onClick={() => {
+                            const extendedDoc = doc as AssistanceDocumentItem & {
+                              storage_path?: string;
+                              uri?: string;
+                              fileUri?: string;
+                            };
+                            const rawUri = (
+                              extendedDoc.url ||
+                              extendedDoc.storage_path ||
+                              extendedDoc.uri ||
+                              extendedDoc.fileUri ||
+                              (doc.id ? `/api/v1/documents/${doc.id}/download` : '')
+                            ).trim();
+                            const sizeLabel =
+                              typeof doc.file_size === 'number'
+                                ? `${(doc.file_size / (1024 * 1024)).toFixed(2)} MB`
+                                : String(doc.file_size || '1.2 MB');
+                            setPreviewDoc({
+                              id: doc.id,
+                              title: doc.document_name,
+                              fileName: doc.original_file_name || doc.document_name || 'document.pdf',
+                              fileSize: sizeLabel,
+                              uploadDate: doc.created_at
+                                ? new Date(doc.created_at).toLocaleDateString('en-IN')
+                                : 'Verified Upload',
+                              verified: Boolean(doc.verified),
+                              uri: rawUri,
+                            });
+                          }}
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -797,6 +828,13 @@ export const SeekerDetailsModal: React.FC<SeekerDetailsModalProps> = ({
           </button>
         </div>
       </div>
+
+      <ApplicationDocumentViewerModal
+        isOpen={Boolean(previewDoc)}
+        document={previewDoc}
+        applicantName={request.full_name}
+        onClose={() => setPreviewDoc(null)}
+      />
     </div>
   );
 };

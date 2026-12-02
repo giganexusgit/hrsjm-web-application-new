@@ -133,29 +133,26 @@ const GrievanceTimelineStepper: React.FC<{ status: string }> = ({ status }) => {
           <React.Fragment key={step.number}>
             <div className="flex items-center gap-1.5 shrink-0">
               <div
-                className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                  isPast
+                className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${isPast
                     ? 'bg-emerald-500 text-white'
                     : isCurrent
-                    ? 'bg-[#0D9488] text-white ring-2 ring-[#0D9488]/30 animate-pulse'
-                    : 'bg-gray-200 text-gray-500'
-                }`}
+                      ? 'bg-[#0D9488] text-white ring-2 ring-[#0D9488]/30 animate-pulse'
+                      : 'bg-gray-200 text-gray-500'
+                  }`}
               >
                 {isPast ? <Check size={11} strokeWidth={3} /> : step.number}
               </div>
               <span
-                className={`text-[11px] font-semibold hidden sm:inline ${
-                  isPast || isCurrent ? 'text-[#06294D]' : 'text-gray-400'
-                }`}
+                className={`text-[11px] font-semibold hidden sm:inline ${isPast || isCurrent ? 'text-[#06294D]' : 'text-gray-400'
+                  }`}
               >
                 {step.label}
               </span>
             </div>
             {!isLast && (
               <div
-                className={`flex-1 h-0.5 mx-2 ${
-                  step.number < currentStep ? 'bg-emerald-500' : 'bg-gray-200'
-                }`}
+                className={`flex-1 h-0.5 mx-2 ${step.number < currentStep ? 'bg-emerald-500' : 'bg-gray-200'
+                  }`}
               />
             )}
           </React.Fragment>
@@ -180,7 +177,7 @@ export const SeekerSupportPage: React.FC = () => {
   const [viewDetailsTicket, setViewDetailsTicket] = useState<SupportTicket | null>(null);
 
   React.useEffect(() => {
-    loadAll().catch(() => {});
+    loadAll().catch(() => { });
   }, [loadAll]);
 
   const totalCount = tickets.length;
@@ -288,7 +285,7 @@ export const SeekerSupportPage: React.FC = () => {
 
         <div className="flex items-center gap-2.5 shrink-0">
           <a
-            href="tel:+919888880004"
+            href="tel:+917021057853"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#EDF2F7] hover:bg-[#DBE5EE] text-[#06294D] text-xs font-bold rounded-xl transition"
           >
             <PhoneCall size={14} className="text-[#10B981]" />
@@ -366,44 +363,40 @@ export const SeekerSupportPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('all')}
-            className={`py-2.5 px-4 text-xs font-semibold whitespace-nowrap border-b-2 transition cursor-pointer ${
-              activeTab === 'all'
+            className={`py-2.5 px-4 text-xs font-semibold whitespace-nowrap border-b-2 transition cursor-pointer ${activeTab === 'all'
                 ? 'border-[#E9B82E] text-[#06294D] font-bold'
                 : 'border-transparent text-[#718096] hover:text-[#0B2F52]'
-            }`}
+              }`}
           >
             All ({totalCount})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('open')}
-            className={`py-2.5 px-4 text-xs font-semibold whitespace-nowrap border-b-2 transition cursor-pointer ${
-              activeTab === 'open'
+            className={`py-2.5 px-4 text-xs font-semibold whitespace-nowrap border-b-2 transition cursor-pointer ${activeTab === 'open'
                 ? 'border-[#E9B82E] text-[#06294D] font-bold'
                 : 'border-transparent text-[#718096] hover:text-[#0B2F52]'
-            }`}
+              }`}
           >
             Open ({openCount})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('in_progress')}
-            className={`py-2.5 px-4 text-xs font-semibold whitespace-nowrap border-b-2 transition cursor-pointer ${
-              activeTab === 'in_progress'
+            className={`py-2.5 px-4 text-xs font-semibold whitespace-nowrap border-b-2 transition cursor-pointer ${activeTab === 'in_progress'
                 ? 'border-[#E9B82E] text-[#06294D] font-bold'
                 : 'border-transparent text-[#718096] hover:text-[#0B2F52]'
-            }`}
+              }`}
           >
             In Progress ({inProgressCount})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('resolved')}
-            className={`py-2.5 px-4 text-xs font-semibold whitespace-nowrap border-b-2 transition cursor-pointer ${
-              activeTab === 'resolved'
+            className={`py-2.5 px-4 text-xs font-semibold whitespace-nowrap border-b-2 transition cursor-pointer ${activeTab === 'resolved'
                 ? 'border-[#E9B82E] text-[#06294D] font-bold'
                 : 'border-transparent text-[#718096] hover:text-[#0B2F52]'
-            }`}
+              }`}
           >
             Resolved ({resolvedCount})
           </button>
@@ -533,11 +526,10 @@ export const SeekerSupportPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => toggleChat(ticket.id)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer ${
-                        isChatOpen
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer ${isChatOpen
                           ? 'bg-[#06294D] text-[#FAD465]'
                           : 'bg-[#EDF2F7] hover:bg-[#DBE5EE] text-[#06294D]'
-                      }`}
+                        }`}
                     >
                       <MessageSquare size={13} />
                       <span>Chat with Officer</span>
@@ -558,7 +550,7 @@ export const SeekerSupportPage: React.FC = () => {
                   </div>
 
                   <a
-                    href="tel:+919888880004"
+                    href="tel:+917021057853"
                     className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#718096] hover:text-[#0D9488] transition"
                   >
                     <PhoneCall size={12} className="text-[#10B981]" />
@@ -618,11 +610,10 @@ export const SeekerSupportPage: React.FC = () => {
                               </div>
 
                               <div
-                                className={`max-w-[85%] p-2.5 rounded-xl text-xs leading-relaxed ${
-                                  isAdmin
+                                className={`max-w-[85%] p-2.5 rounded-xl text-xs leading-relaxed ${isAdmin
                                     ? 'bg-white border border-[#DBE5EE] text-[#0B2F52] rounded-tl-xs shadow-2xs'
                                     : 'bg-[#06294D] text-white rounded-tr-xs shadow-2xs'
-                                }`}
+                                  }`}
                               >
                                 {msg.message}
                               </div>

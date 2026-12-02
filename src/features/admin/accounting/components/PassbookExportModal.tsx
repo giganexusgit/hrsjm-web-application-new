@@ -666,7 +666,7 @@ export const PassbookExportModal: React.FC<PassbookExportModalProps> = ({
                               मानव अधिकार एवं सामाजिक न्याय संरक्षण ट्रस्ट
                             </h2>
                             <p style={{ fontSize: '9.5px', color: '#64748B', margin: '3px 0 0' }}>
-                              Reg. No: HR/0092/2019 • PAN: AABTH4589K • NITI Aayog: DL/2021/0284562 • 12A &amp; 80G Certified
+                              Reg. No:  HR018201200116 • PAN: AABTH4589K • NITI Aayog: DL/2021/0284562 • 12A &amp; 80G Certified
                             </p>
                           </div>
                         </div>

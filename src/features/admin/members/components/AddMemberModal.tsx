@@ -13,6 +13,9 @@ import {
   Search,
   Layers,
   ChevronDown,
+  Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import type { MembershipCategoryItem } from '../types/members.types';
 import { membersStore } from '../store/membersStore';
@@ -55,6 +58,8 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [gender, setGender] = useState('Male');
   const [dob, setDob] = useState('');
   const [qualification, setQualification] = useState('');
@@ -91,6 +96,8 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
       setPostSearchQuery('');
       setErrors({});
       setServerError('');
+      setPassword('');
+      setShowPassword(false);
       if (categories.length > 0 && !categoryId) {
         setCategoryId(categories[0].id);
       }
@@ -184,6 +191,10 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
 
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       errs.email = 'Please enter a valid email address';
+    }
+
+    if (password.trim() && password.trim().length < 6) {
+      errs.password = 'Password must be at least 6 characters';
     }
 
     setErrors(errs);
@@ -292,6 +303,7 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
         full_name: fullName.trim(),
         mobile_number: phone.trim(),
         email: email.trim() || undefined,
+        password: password.trim() || undefined,
         personal_details: {
           gender,
           dob: dob || undefined,
@@ -823,6 +835,35 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
                       onChange={(e) => setQualification(e.target.value)}
                       className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
                     />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      Set Account Password (Optional)
+                    </label>
+                    <div className="relative">
+                      <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Min 6 characters (leave blank to set/reset later)"
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
+                        }}
+                        className={`w-full pl-9 pr-10 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${errors.password ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                          }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-[#06294D] cursor-pointer"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </div>
+                    {errors.password && <p className="text-[11px] text-red-600 mt-1">{errors.password}</p>}
                   </div>
                 </div>
 

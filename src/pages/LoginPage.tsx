@@ -113,7 +113,7 @@ export const LoginPage: React.FC = () => {
   const resolveLoginError = (error: unknown): string => {
     if (error instanceof ApiError) {
       if (error.statusCode === 403) {
-        return 'Your account has been deactivated. Contact the HRSJM Central Secretariat.';
+        return error.message || 'Your account has been deactivated. Contact the HRSJM Central Secretariat.';
       }
       if (error.statusCode === 401) {
         return 'Invalid email or password. Please verify your credentials.';

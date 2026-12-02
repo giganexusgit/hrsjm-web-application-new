@@ -299,8 +299,8 @@ export const UserTransactionsPage: React.FC = () => {
                   setLoading(true);
                 }}
                 className={`pb-3 px-3.5 text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer ${isActive
-                    ? 'border-[#011F39] text-[#011F39]'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                  ? 'border-[#011F39] text-[#011F39]'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
                   }`}
               >
                 {tab.label}
@@ -758,7 +758,7 @@ export const UserTransactionsPage: React.FC = () => {
                     मानव अधिकार एवं सामाजिक न्याय संरक्षण ट्रस्ट
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    National HQ: New Delhi, India • Regd. No: HR/0092/2019 • PAN: AABTH4589K
+                    National HQ: New Delhi, India • Regd. No:  HR018201200116 • PAN: AABTH4589K
                   </p>
                   <p className="text-[11px] text-slate-500">
                     Section 12A & 80G Certified Non-Profit Organization

@@ -159,7 +159,7 @@ export const MyIdCardPage: React.FC = () => {
                     Central Trust Seal & Dual Verification
                   </strong>
                   <p className="text-xs text-slate-500 leading-relaxed m-0">
-                    Includes golden embossed watermark seal, registration HR/0092/2019,
+                    Includes golden embossed watermark seal, registration  HR018201200116,
                     and countersigned by the National Registrar.
                   </p>
                 </div>

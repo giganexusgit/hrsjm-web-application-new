@@ -94,7 +94,7 @@ export const LoginPage: React.FC = () => {
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="e.g. 9888880004 or seeker@hrsjm.org"
+                  placeholder="e.g. 7021057853 or seeker@hrsjm.org"
                   className="w-full px-4 py-2.5 pl-10 text-sm bg-[#EDF2F7] border border-[#DBE5EE] rounded-xl text-[#0B2F52] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FAD465] focus:bg-white transition"
                   disabled={loading}
                 />

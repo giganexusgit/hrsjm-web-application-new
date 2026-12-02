@@ -111,8 +111,8 @@ export const ProfilePage: React.FC = () => {
       />
 
       {/* Two Column Layout: Info Cards on Left, Official ID Card on Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full min-w-0">
-        <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-6 w-full min-w-0">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start w-full min-w-0">
+        <div className="xl:col-span-7 2xl:col-span-8 flex flex-col gap-6 w-full min-w-0">
           {/* Personal Information */}
           <PersonalInfoCard
             profile={profile}
@@ -178,7 +178,7 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         {/* Right Column: ID Card Preview Card */}
-        <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-6 w-full min-w-0">
+        <div className="xl:col-span-5 2xl:col-span-4 flex flex-col gap-6 w-full min-w-0">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 flex flex-col items-center w-full min-w-0 box-border">
             <div className="w-full text-center mb-5 min-w-0">
               <div className="flex flex-col items-center min-w-0">
@@ -255,6 +255,8 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '8px',
     backgroundColor: '#ECFDF5',
     border: '1px solid #A7F3D0',
     color: '#065F46',

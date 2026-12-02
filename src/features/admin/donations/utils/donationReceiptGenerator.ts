@@ -424,7 +424,7 @@ export function generateOfficialDonationReceiptHtml(receipt: DonationReceiptMode
         <div class="org-hindi">मानव अधिकार एवं सामाजिक न्याय संरक्षण ट्रस्ट</div>
         <div class="org-tagline">National Non-Governmental Human Rights &amp; Social Justice Mission</div>
         <div class="org-reg-line">
-          Registered Under Indian Trusts Act 1882 &amp; Societies Reg. Act XXI 1860 • Regd. No: <strong>HR/0092/2019</strong><br/>
+          Registered Under Indian Trusts Act 1882 &amp; Societies Reg. Act XXI 1860 • Regd. No: <strong> HR018201200116</strong><br/>
           Permanent Account Number (PAN): <strong>AABTH4589K</strong> • 12A URN: <strong>AAATH1234KE20212</strong> • NITI Aayog NGO Darpan: <strong>DL/2021/0284719</strong><br/>
           National Secretariat: Central Janpath, New Delhi - 110001 • Tel: +91 11 2345 6789 • Web: www.hrsjm.org
         </div>
@@ -653,7 +653,7 @@ export function generateDonationReceiptJsPdf(receipt: DonationReceiptModel): jsP
   doc.setFontSize(7.2);
   doc.setTextColor(71, 85, 105);
   doc.text('Protecting Constitutional Liberties • Registered under Indian Trust Act & Societies Act XXI 1860', 39, 31);
-  doc.text('Regd. No: HR/0092/2019 • PAN: AABTH4589K • 12A URN: AAATH1234KE20212 • NITI Aayog: DL/2021/0284719', 39, 35);
+  doc.text('Regd. No:  HR018201200116 • PAN: AABTH4589K • 12A URN: AAATH1234KE20212 • NITI Aayog: DL/2021/0284719', 39, 35);
   doc.text('National Secretariat: Central Janpath, New Delhi - 110001 • Web: www.hrsjm.org', 39, 39);
 
   // Divider Line

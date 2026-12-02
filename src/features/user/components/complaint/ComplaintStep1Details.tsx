@@ -18,6 +18,7 @@ export interface UploadedDoc {
   size: number;
   type: string;
   dataUrl?: string;
+  file?: File;
 }
 
 export interface ComplaintStep1Props {
@@ -82,6 +83,7 @@ export const ComplaintStep1Details: React.FC<ComplaintStep1Props> = ({
         name: file.name,
         size: file.size,
         type: file.type || 'application/octet-stream',
+        file,
       });
     });
 
@@ -112,7 +114,7 @@ export const ComplaintStep1Details: React.FC<ComplaintStep1Props> = ({
           Complaint Details
         </h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          Provide complete incident facts and attach supporting documents if available.
+          Provide complete incident facts and upload at least one supporting document (required).
         </p>
       </div>
 
@@ -232,10 +234,11 @@ export const ComplaintStep1Details: React.FC<ComplaintStep1Props> = ({
         )}
       </div>
 
-      {/* Field: Upload Aadhaar Card (Optional) */}
+      {/* Field: Upload Aadhaar Card (Required if no Handwritten Complaint) */}
       <div className="space-y-2">
         <label className="block text-xs font-bold text-slate-700">
-          Upload Aadhaar Card (Optional)
+          Upload Aadhaar Card / ID Proof <span className="text-rose-500">*</span>
+          <span className="ml-1 font-normal text-slate-500">(or upload Handwritten Complaint below)</span>
         </label>
         <input
           ref={aadhaarInputRef}
@@ -247,7 +250,11 @@ export const ComplaintStep1Details: React.FC<ComplaintStep1Props> = ({
         />
         <div
           onClick={() => aadhaarInputRef.current?.click()}
-          className="p-4 sm:p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-slate-300 bg-slate-50/60 hover:bg-slate-50 text-center cursor-pointer transition-colors space-y-1"
+          className={`p-4 sm:p-5 rounded-2xl border-2 border-dashed text-center cursor-pointer transition-colors space-y-1 ${
+            errors.documents
+              ? 'border-rose-400 bg-rose-50/40'
+              : 'border-slate-200 hover:border-slate-300 bg-slate-50/60 hover:bg-slate-50'
+          }`}
         >
           <div className="w-10 h-10 rounded-full bg-blue-50 text-[#06294D] flex items-center justify-center mx-auto mb-1.5">
             <ShieldCheck size={22} />
@@ -359,6 +366,9 @@ export const ComplaintStep1Details: React.FC<ComplaintStep1Props> = ({
               </div>
             ))}
           </div>
+        )}
+        {errors.documents && (
+          <p className="text-[11px] font-semibold text-rose-500">{errors.documents}</p>
         )}
       </div>
 

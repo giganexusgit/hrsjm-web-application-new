@@ -35,30 +35,30 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
     <div className="flex flex-col items-center w-full min-w-0">
       {/* Action Bar */}
       {interactive && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 w-full max-w-[440px] mb-4">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#06294D] bg-[#EEF2F6] px-2.5 py-1 rounded-full self-start sm:self-auto">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full max-w-[440px] mb-4">
+          <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-[#06294D] bg-[#EEF2F6] px-2.5 py-1 rounded-full whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
             <span>{isFlipped ? 'Back Side: Terms & Seal' : 'Front Side: Identification'}</span>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2 ml-auto">
             <button
               type="button"
               onClick={() => setIsFlipped((prev) => !prev)}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-slate-300 text-[#06294D] hover:bg-slate-50 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-slate-300 text-[#06294D] hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
               title="Flip Card"
             >
-              <RefreshCw size={14} className="text-[#06294D]" />
+              <RefreshCw size={13} className="text-[#06294D] shrink-0" />
               <span>{isFlipped ? 'Show Front' : 'Show Back'}</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrint}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#06294D] border border-[#06294D] text-white hover:bg-[#083563] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-[#06294D] border border-[#06294D] text-white hover:bg-[#083563] transition-colors cursor-pointer whitespace-nowrap"
               title="Print or Save PDF"
             >
-              <Printer size={14} className="text-[#FAD465]" />
+              <Printer size={13} className="text-[#FAD465] shrink-0" />
               <span>Print / PDF</span>
             </button>
           </div>
@@ -69,9 +69,8 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
       <div
         onClick={() => interactive && setIsFlipped((prev) => !prev)}
         title={interactive ? 'Click to flip card' : undefined}
-        className={`relative select-none transition-all duration-300 ${
-          interactive ? 'cursor-pointer hover:scale-[1.01]' : ''
-        }`}
+        className={`relative select-none transition-all duration-300 ${interactive ? 'cursor-pointer hover:scale-[1.01]' : ''
+          }`}
         style={{
           width: '100%',
           maxWidth: '440px',
@@ -137,9 +136,8 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
             {/* 2. Status Pill (Top Right over Navy Area) */}
             <div className="absolute top-3.5 right-3.5 z-10">
               <span
-                className={`inline-flex items-center justify-center px-3.5 py-0.5 rounded-full text-white text-[9.5px] sm:text-[10.5px] font-bold tracking-wide shadow-xs ${
-                  isActive ? 'bg-[#1E6539]' : 'bg-amber-600'
-                }`}
+                className={`inline-flex items-center justify-center px-3.5 py-0.5 rounded-full text-white text-[9.5px] sm:text-[10.5px] font-bold tracking-wide shadow-xs ${isActive ? 'bg-[#1E6539]' : 'bg-amber-600'
+                  }`}
               >
                 {statusLabel}
               </span>
@@ -247,7 +245,7 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
                 Central Registry &amp; Verification
               </div>
               <div className="text-[8px] text-slate-300">
-                Human Rights &amp; Social Justice Mission • Regd No. HR/0092/2019
+                Human Rights &amp; Social Justice Mission • Regd No.  HR018201200116
               </div>
             </div>
 

@@ -85,6 +85,7 @@ export interface CreateMemberPayload {
   full_name: string;
   mobile_number: string;
   email?: string;
+  password?: string;
   personal_details?: {
     dob?: string;
     gender?: string;

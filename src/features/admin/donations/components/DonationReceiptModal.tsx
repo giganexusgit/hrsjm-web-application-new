@@ -103,7 +103,7 @@ export const DonationReceiptModal: React.FC<DonationReceiptModalProps> = ({
                   मानव अधिकार · सामाजिक न्याय | Protecting Constitutional Liberties
                 </div>
                 <div className="text-[10px] text-slate-600 font-medium mt-1 leading-snug">
-                  Regd. Under Indian Trust Act &amp; Societies Reg. Act XXI 1860 • Regd. No: <strong>HR/0092/2019</strong><br />
+                  Regd. Under Indian Trust Act &amp; Societies Reg. Act XXI 1860 • Regd. No: <strong> HR018201200116</strong><br />
                   PAN: <strong>AABTH4589K</strong> • 12A URN: <strong>AAATH1234KE20212</strong> • NITI Aayog: <strong>DL/2021/0284719</strong><br />
                   National Secretariat: Central Janpath, New Delhi - 110001 • Web: www.hrsjm.org
                 </div>
