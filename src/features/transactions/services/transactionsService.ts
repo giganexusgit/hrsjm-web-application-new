@@ -6,71 +6,121 @@ import type {
   UserTransactionsResponse,
 } from '../types/transactions.types';
 
+const TXN_CACHE_TTL_MS = 30_000;
+let defaultTxnCache: UserTransactionsResponse | null = null;
+let defaultTxnFetchedAt = 0;
+let inFlightDefaultTxn: Promise<UserTransactionsResponse> | null = null;
+
 export const transactionsService = {
+  getCachedMyTransactions(): UserTransactionsResponse | null {
+    return defaultTxnCache;
+  },
+
   /**
    * Fetches unified transaction ledger and totals for current user.
    */
-  async getMyTransactions(params?: TransactionFilterParams): Promise<UserTransactionsResponse> {
-    try {
-      const res = await apiClient.get<any>('/transactions/my', {
-        params: {
-          category: params?.category && params.category !== 'ALL' ? params.category : undefined,
-          status: params?.status && params.status !== 'ALL' ? params.status : undefined,
-          search: params?.search ? params.search.trim() : undefined,
-          fromDate: params?.fromDate,
-          toDate: params?.toDate,
-          page: params?.page || 1,
-          limit: params?.limit || 50,
-        },
-      });
+  async getMyTransactions(params?: TransactionFilterParams, force = false): Promise<UserTransactionsResponse> {
+    const isDefaultQuery =
+      (!params?.category || params.category === 'ALL') &&
+      (!params?.status || params.status === 'ALL') &&
+      !params?.search?.trim() &&
+      !params?.fromDate &&
+      !params?.toDate &&
+      (!params?.page || params.page === 1);
 
-      const payload = res?.data || res;
-      if (Array.isArray(payload?.items)) {
-        const calculatedTax80G = payload.items
-          .filter((i: any) => (i.status === 'Success' || i.status_code === 'SUCCESS') && (i.category_code === 'DONATION' || i.related_info?.tax_exemption_eligible))
-          .reduce((acc: number, i: any) => acc + (Number(i.amount) || 0), 0);
-
-        return {
-          summary: {
-            total_amount_paid: payload.summary?.total_amount_paid ?? payload.items.reduce((acc: number, i: any) => acc + (Number(i.amount) || 0), 0),
-            total_transactions: payload.summary?.total_transactions ?? payload.items.length,
-            successful_count: payload.summary?.successful_count ?? payload.items.filter((i: any) => i.status === 'Success' || i.status_code === 'SUCCESS').length,
-            pending_count: payload.summary?.pending_count ?? payload.items.filter((i: any) => i.status === 'Pending' || i.status_code === 'PENDING').length,
-            failed_count: payload.summary?.failed_count ?? payload.items.filter((i: any) => i.status === 'Failed' || i.status_code === 'FAILED').length,
-            refunded_count: payload.summary?.refunded_count ?? payload.items.filter((i: any) => i.status === 'Refunded' || i.status_code === 'REFUNDED').length,
-            tax_exemption_total: payload.summary?.tax_exemption_total ?? calculatedTax80G,
-          },
-          items: payload.items,
-          meta: payload.meta || {
-            page: 1,
-            limit: 50,
-            total: payload.items.length,
-            totalPages: 1,
-          },
-        };
-      }
-    } catch {
-      // Return empty live state if API fails
+    if (
+      isDefaultQuery &&
+      !force &&
+      defaultTxnCache &&
+      Date.now() - defaultTxnFetchedAt < TXN_CACHE_TTL_MS
+    ) {
+      return defaultTxnCache;
     }
 
-    return {
-      summary: {
-        total_amount_paid: 0,
-        total_transactions: 0,
-        successful_count: 0,
-        pending_count: 0,
-        failed_count: 0,
-        refunded_count: 0,
-        tax_exemption_total: 0,
-      },
-      items: [],
-      meta: {
-        page: params?.page || 1,
-        limit: params?.limit || 50,
-        total: 0,
-        totalPages: 0,
-      },
+    if (isDefaultQuery && inFlightDefaultTxn) {
+      return inFlightDefaultTxn;
+    }
+
+    const run = async (): Promise<UserTransactionsResponse> => {
+      try {
+        const res = await apiClient.get<any>('/transactions/my', {
+          params: {
+            category: params?.category && params.category !== 'ALL' ? params.category : undefined,
+            status: params?.status && params.status !== 'ALL' ? params.status : undefined,
+            search: params?.search ? params.search.trim() : undefined,
+            fromDate: params?.fromDate,
+            toDate: params?.toDate,
+            page: params?.page || 1,
+            limit: params?.limit || 50,
+          },
+        });
+
+        const payload = res?.data || res;
+        if (Array.isArray(payload?.items)) {
+          const calculatedTax80G = payload.items
+            .filter((i: any) => (i.status === 'Success' || i.status_code === 'SUCCESS') && (i.category_code === 'DONATION' || i.related_info?.tax_exemption_eligible))
+            .reduce((acc: number, i: any) => acc + (Number(i.amount) || 0), 0);
+
+          const result: UserTransactionsResponse = {
+            summary: {
+              total_amount_paid: payload.summary?.total_amount_paid ?? payload.items.reduce((acc: number, i: any) => acc + (Number(i.amount) || 0), 0),
+              total_transactions: payload.summary?.total_transactions ?? payload.items.length,
+              successful_count: payload.summary?.successful_count ?? payload.items.filter((i: any) => i.status === 'Success' || i.status_code === 'SUCCESS').length,
+              pending_count: payload.summary?.pending_count ?? payload.items.filter((i: any) => i.status === 'Pending' || i.status_code === 'PENDING').length,
+              failed_count: payload.summary?.failed_count ?? payload.items.filter((i: any) => i.status === 'Failed' || i.status_code === 'FAILED').length,
+              refunded_count: payload.summary?.refunded_count ?? payload.items.filter((i: any) => i.status === 'Refunded' || i.status_code === 'REFUNDED').length,
+              tax_exemption_total: payload.summary?.tax_exemption_total ?? calculatedTax80G,
+            },
+            items: payload.items,
+            meta: payload.meta || {
+              page: 1,
+              limit: 50,
+              total: payload.items.length,
+              totalPages: 1,
+            },
+          };
+
+          if (isDefaultQuery) {
+            defaultTxnCache = result;
+            defaultTxnFetchedAt = Date.now();
+          }
+          return result;
+        }
+      } catch {
+        if (isDefaultQuery && defaultTxnCache) {
+          return defaultTxnCache;
+        }
+      } finally {
+        if (isDefaultQuery) {
+          inFlightDefaultTxn = null;
+        }
+      }
+
+      return {
+        summary: {
+          total_amount_paid: 0,
+          total_transactions: 0,
+          successful_count: 0,
+          pending_count: 0,
+          failed_count: 0,
+          refunded_count: 0,
+          tax_exemption_total: 0,
+        },
+        items: [],
+        meta: {
+          page: params?.page || 1,
+          limit: params?.limit || 50,
+          total: 0,
+          totalPages: 0,
+        },
+      };
     };
+
+    if (isDefaultQuery) {
+      inFlightDefaultTxn = run();
+      return inFlightDefaultTxn;
+    }
+    return run();
   },
 
   /**

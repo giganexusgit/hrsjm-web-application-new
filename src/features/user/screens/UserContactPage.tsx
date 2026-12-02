@@ -206,45 +206,74 @@ export const UserContactPage: React.FC = () => {
 
         {/* Quick Contact & Info Sidebar */}
         <div className="space-y-4">
-          <div className="p-5 rounded-2xl bg-[#06294D] text-white space-y-3">
-            <h3 className="text-xs font-bold text-[#FAD465] uppercase tracking-wider flex items-center gap-2">
-              <Shield size={14} />
+          <div className="p-5 rounded-2xl bg-[#06294D] text-white space-y-3 shadow-xs">
+            <h3 className="font-sans text-xs font-bold text-[#FAD465] uppercase tracking-wider flex items-center gap-2">
+              <Shield size={14} className="shrink-0" />
               <span>Emergency Grievance Cell</span>
             </h3>
             <div className="space-y-2 text-xs">
               <div className="flex items-center gap-2">
-                <PhoneCall size={14} className="text-[#FAD465]" />
+                <PhoneCall size={14} className="text-[#FAD465] shrink-0" />
                 <span className="font-bold">+91 (011) 2338-9011 (Toll-Free Helpline)</span>
               </div>
               <div className="flex items-center gap-2">
-                <Mail size={14} className="text-[#FAD465]" />
+                <Mail size={14} className="text-[#FAD465] shrink-0" />
                 <span>helpline@hrsjm.org</span>
               </div>
               <div className="flex items-center gap-2">
-                <Clock size={14} className="text-[#FAD465]" />
+                <Clock size={14} className="text-[#FAD465] shrink-0" />
                 <span>Mon - Sat: 9:00 AM - 6:00 PM IST</span>
               </div>
             </div>
           </div>
 
           {/* Regional Offices */}
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-            <h3 className="text-xs font-bold text-[#06294D] uppercase tracking-wider flex items-center gap-1.5">
-              <Building2 size={14} />
-              <span>State & Regional Chapters</span>
-            </h3>
+          <div className="p-5 rounded-2xl bg-white border border-[#DCE4EC] shadow-xs space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <h3 className="font-sans text-xs font-bold text-[#06294D] uppercase tracking-wider flex items-center gap-2">
+                <span className="w-7 h-7 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] flex items-center justify-center text-[#06294D] shrink-0">
+                  <Building2 size={14} />
+                </span>
+                <span>State &amp; Regional Chapters</span>
+              </h3>
+              <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
+                {REGIONAL_OFFICES.length} Offices
+              </span>
+            </div>
 
             <div className="space-y-3">
               {REGIONAL_OFFICES.map((office, idx) => (
-                <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
-                  <span className="font-bold text-[#06294D] block">{office.city}</span>
-                  <div className="flex items-start gap-1.5 text-slate-500">
-                    <MapPin size={12} className="shrink-0 mt-0.5" />
+                <div
+                  key={idx}
+                  className="p-3.5 rounded-xl bg-[#FAF7F0]/75 border border-[#DCE4EC]/90 hover:border-[#FAD465] transition-colors space-y-2.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#C9971A] shrink-0" />
+                    <span className="text-[13px] font-bold text-[#06294D] leading-snug">
+                      {office.city}
+                    </span>
+                  </div>
+
+                  <div className="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
+                    <MapPin size={13} className="text-[#C9971A] shrink-0 mt-0.5" />
                     <span>{office.address}</span>
                   </div>
-                  <div className="text-[11px] text-slate-600 pt-1 flex justify-between font-mono">
-                    <span>{office.phone}</span>
-                    <span className="text-amber-700">{office.email}</span>
+
+                  <div className="pt-2 border-t border-slate-200/70 flex flex-col gap-1.5 text-xs">
+                    <a
+                      href={`tel:${office.phone.split('/')[0].replace(/[^\d+]/g, '')}`}
+                      className="inline-flex items-center gap-2 text-slate-700 hover:text-[#06294D] font-medium transition-colors w-fit"
+                    >
+                      <PhoneCall size={12} className="text-[#06294D] shrink-0" />
+                      <span>{office.phone}</span>
+                    </a>
+                    <a
+                      href={`mailto:${office.email}`}
+                      className="inline-flex items-center gap-2 text-[#B45309] hover:text-[#92400E] font-semibold transition-colors w-fit"
+                    >
+                      <Mail size={12} className="shrink-0" />
+                      <span>{office.email}</span>
+                    </a>
                   </div>
                 </div>
               ))}

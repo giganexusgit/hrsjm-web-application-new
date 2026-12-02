@@ -8,6 +8,31 @@ import type {
   AssistanceDocumentItem,
 } from '../types/assistance.types';
 
+const APPROVED_CACHE_KEY = 'hrsjm_approved_causes_cache_v1';
+const APPROVED_CACHE_TTL_MS = 60_000;
+let approvedCausesCache: AssistanceRequest[] | null = null;
+let approvedCausesFetchedAt = 0;
+let inFlightApprovedRequest: Promise<AssistanceRequest[]> | null = null;
+
+function readSessionApprovedCache(): AssistanceRequest[] | null {
+  if (approvedCausesCache) return approvedCausesCache;
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const raw = window.sessionStorage.getItem(APPROVED_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          approvedCausesCache = parsed;
+          return parsed;
+        }
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
 export const assistanceService = {
   /**
    * Submit or register new assistance request / donation seeker via POST /assistance-requests
@@ -145,20 +170,66 @@ export const assistanceService = {
     return res?.data || res;
   },
 
+  getCachedApproved(): AssistanceRequest[] {
+    return readSessionApprovedCache() || [];
+  },
+
   /**
    * List approved assistance requests as verified public causes via GET /assistance-requests/approved
    */
-  async listApproved(query: AssistanceQuery = {}): Promise<AssistanceRequest[]> {
-    try {
-      const res = await apiClient.get<any>('/assistance-requests/approved', {
-        params: { limit: query.limit ?? 100, ...query } as any,
-        skipAuth: true,
-      });
-      const data = res?.data || res;
-      return Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
-    } catch {
-      return [];
+  async listApproved(query: AssistanceQuery = {}, force = false): Promise<AssistanceRequest[]> {
+    const isDefaultQuery = !query.category && !query.search && !query.min_amount;
+    if (
+      isDefaultQuery &&
+      !force &&
+      approvedCausesCache &&
+      Date.now() - approvedCausesFetchedAt < APPROVED_CACHE_TTL_MS
+    ) {
+      return approvedCausesCache;
     }
+
+    if (isDefaultQuery && inFlightApprovedRequest) {
+      return inFlightApprovedRequest;
+    }
+
+    const run = async (): Promise<AssistanceRequest[]> => {
+      try {
+        const res = await apiClient.get<any>('/assistance-requests/approved', {
+          params: { limit: query.limit ?? 100, ...query } as any,
+          skipAuth: true,
+        });
+        const data = res?.data || res;
+        const items: AssistanceRequest[] = Array.isArray(data?.items)
+          ? data.items
+          : Array.isArray(data)
+            ? data
+            : [];
+        if (isDefaultQuery) {
+          approvedCausesCache = items;
+          approvedCausesFetchedAt = Date.now();
+          try {
+            if (typeof window !== 'undefined' && window.sessionStorage) {
+              window.sessionStorage.setItem(APPROVED_CACHE_KEY, JSON.stringify(items));
+            }
+          } catch {
+            // ignore quota errors
+          }
+        }
+        return items;
+      } catch {
+        return isDefaultQuery ? readSessionApprovedCache() || [] : [];
+      } finally {
+        if (isDefaultQuery) {
+          inFlightApprovedRequest = null;
+        }
+      }
+    };
+
+    if (isDefaultQuery) {
+      inFlightApprovedRequest = run();
+      return inFlightApprovedRequest;
+    }
+    return run();
   },
 
   /**

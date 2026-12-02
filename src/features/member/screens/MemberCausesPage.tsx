@@ -67,6 +67,127 @@ const CATEGORY_TABS: FilterTabItem[] = [
   { key: 'environment', label: 'Environment', icon: '🌱' },
 ];
 
+function mapApprovedItemsToCauses(approved: any[]): MemberCause[] {
+  return (approved || []).map((item: any, idx: number) => {
+    const reasonLower = (item.reason || item.title || '').toLowerCase();
+    const descLower = (item.description || item.reason_for_aid || '').toLowerCase();
+    const nameLower = (item.full_name || '').toLowerCase();
+    const combinedText = `${reasonLower} ${descLower} ${nameLower}`;
+
+    let categoryKey: CauseCategoryKey = 'education';
+    let category = 'Education';
+    let categoryIcon = '📚';
+    let defaultImg =
+      'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=600&auto=format&fit=crop&q=80';
+
+    if (
+      combinedText.includes('med') ||
+      combinedText.includes('hosp') ||
+      combinedText.includes('surg') ||
+      combinedText.includes('health') ||
+      combinedText.includes('cataract') ||
+      combinedText.includes('doctor')
+    ) {
+      categoryKey = 'healthcare';
+      category = 'Healthcare';
+      categoryIcon = '🏥';
+      defaultImg =
+        'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=600&auto=format&fit=crop&q=80';
+    } else if (
+      combinedText.includes('food') ||
+      combinedText.includes('ration') ||
+      combinedText.includes('relief') ||
+      combinedText.includes('flood') ||
+      combinedText.includes('disaster') ||
+      combinedText.includes('hunger')
+    ) {
+      categoryKey = 'relief';
+      category = 'Relief';
+      categoryIcon = '🍲';
+      defaultImg =
+        'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=600&auto=format&fit=crop&q=80';
+    } else if (
+      combinedText.includes('wom') ||
+      combinedText.includes('girl') ||
+      combinedText.includes('mother') ||
+      combinedText.includes('widow') ||
+      combinedText.includes('sew')
+    ) {
+      categoryKey = 'women';
+      category = 'Women';
+      categoryIcon = '👩‍🏫';
+      defaultImg =
+        'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80';
+    } else if (
+      combinedText.includes('tree') ||
+      combinedText.includes('plant') ||
+      combinedText.includes('env') ||
+      combinedText.includes('water') ||
+      combinedText.includes('well')
+    ) {
+      categoryKey = 'environment';
+      category = 'Environment';
+      categoryIcon = '🌱';
+      defaultImg =
+        'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=600&auto=format&fit=crop&q=80';
+    } else if (
+      combinedText.includes('law') ||
+      combinedText.includes('court') ||
+      combinedText.includes('legal') ||
+      combinedText.includes('rights') ||
+      combinedText.includes('bail')
+    ) {
+      categoryKey = 'human_rights';
+      category = 'Legal Aid';
+      categoryIcon = '⚖️';
+      defaultImg =
+        'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80';
+    }
+
+    const target = Number(item.requested_amount || item.amount_requested || 0);
+    const raised = Number(item.raised_amount || item.amount_disbursed || 0);
+    const applicantName = item.full_name || 'Verified Seeker';
+
+    let causeTitle = item.reason || item.title || 'Assistance & Social Relief Support';
+    if (causeTitle.includes(':')) {
+      causeTitle = causeTitle.split(':')[1].trim();
+    }
+
+    const rawDesc = String(item.description || item.reason_for_aid || '');
+    const locMatch = rawDesc.match(/\[Location:\s*([^\]]+)\]/i);
+    const parsedLocation =
+      locMatch?.[1]?.trim() ||
+      [item.city, item.state].filter(Boolean).join(', ') ||
+      'India';
+    const cleanDescription = rawDesc
+      .replace(/\s*\[(Location|Urgency|Age):[^\]]+\]/gi, '')
+      .trim();
+
+    return {
+      id: item.id || `live-cause-${idx}`,
+      title: `${applicantName} (${causeTitle})`,
+      category,
+      categoryKey,
+      categoryIcon,
+      location: parsedLocation,
+      imageUrl: defaultImg,
+      description: cleanDescription || `Verified assistance cause for ${applicantName}.`,
+      aboutStory:
+        cleanDescription ||
+        `HRSJM verified assistance request for ${applicantName}.\n\nPurpose: ${causeTitle}\n\nYour contribution goes directly to support this verified case.`,
+      targetAmount: target,
+      raisedAmount: raised,
+      status: raised >= target && target > 0 ? 'closed' : 'active',
+      beneficiariesCount: 1,
+      targetBeneficiaries: `1 Beneficiary (${applicantName})`,
+      donorCount: Number(item.donor_count || (raised > 0 ? 1 : 0)),
+      daysLeft: 20,
+      isVerified: true,
+      createdAt: item.created_at || new Date().toISOString(),
+    };
+  });
+}
+
 export const MemberCausesPage: React.FC = () => {
   const { member, processDonation } = useCurrentMember();
   const { user } = useUserAuth();
@@ -78,8 +199,12 @@ export const MemberCausesPage: React.FC = () => {
   const urlCategory = searchParams.get('category') as CauseCategoryKey | null;
   const urlCause = searchParams.get('cause') || searchParams.get('search') || '';
 
-  const [causes, setCauses] = useState<MemberCause[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [causes, setCauses] = useState<MemberCause[]>(() =>
+    mapApprovedItemsToCauses(assistanceService.getCachedApproved()),
+  );
+  const [loading, setLoading] = useState<boolean>(
+    () => assistanceService.getCachedApproved().length === 0,
+  );
   const [searchQuery, setSearchQuery] = useState<string>(urlCause);
   const [activeTab, setActiveTab] = useState<CauseCategoryKey>(urlCategory || 'all');
   const [selectedCauseForDonation, setSelectedCauseForDonation] = useState<MemberCause | null>(null);
@@ -96,135 +221,28 @@ export const MemberCausesPage: React.FC = () => {
     }
   }, [searchParams]);
 
-  // Fetch live approved requests from backend
+  // Fetch live approved requests from backend (stale-while-revalidate)
   useEffect(() => {
+    let isMounted = true;
     const loadApprovedCauses = async () => {
-      setLoading(true);
       try {
         const approved = await assistanceService.listApproved({ limit: 100 });
-        const mappedFromBackend: MemberCause[] = (approved || []).map((item: any, idx: number) => {
-            const reasonLower = (item.reason || item.title || '').toLowerCase();
-            const descLower = (item.description || item.reason_for_aid || '').toLowerCase();
-            const nameLower = (item.full_name || '').toLowerCase();
-            const combinedText = `${reasonLower} ${descLower} ${nameLower}`;
-
-            let categoryKey: CauseCategoryKey = 'education';
-            let category = 'Education';
-            let categoryIcon = '📚';
-            let defaultImg = 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=600&auto=format&fit=crop&q=80';
-
-            if (
-              combinedText.includes('med') ||
-              combinedText.includes('hosp') ||
-              combinedText.includes('surg') ||
-              combinedText.includes('health') ||
-              combinedText.includes('cataract') ||
-              combinedText.includes('doctor')
-            ) {
-              categoryKey = 'healthcare';
-              category = 'Healthcare';
-              categoryIcon = '🏥';
-              defaultImg = 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?w=600&auto=format&fit=crop&q=80';
-            } else if (
-              combinedText.includes('food') ||
-              combinedText.includes('ration') ||
-              combinedText.includes('relief') ||
-              combinedText.includes('flood') ||
-              combinedText.includes('disaster') ||
-              combinedText.includes('hunger')
-            ) {
-              categoryKey = 'relief';
-              category = 'Relief';
-              categoryIcon = '🍲';
-              defaultImg = 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=600&auto=format&fit=crop&q=80';
-            } else if (
-              combinedText.includes('wom') ||
-              combinedText.includes('girl') ||
-              combinedText.includes('mother') ||
-              combinedText.includes('widow') ||
-              combinedText.includes('sew')
-            ) {
-              categoryKey = 'women';
-              category = 'Women';
-              categoryIcon = '👩‍🏫';
-              defaultImg = 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80';
-            } else if (
-              combinedText.includes('tree') ||
-              combinedText.includes('plant') ||
-              combinedText.includes('env') ||
-              combinedText.includes('water') ||
-              combinedText.includes('well')
-            ) {
-              categoryKey = 'environment';
-              category = 'Environment';
-              categoryIcon = '🌱';
-              defaultImg = 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=600&auto=format&fit=crop&q=80';
-            } else if (
-              combinedText.includes('law') ||
-              combinedText.includes('court') ||
-              combinedText.includes('legal') ||
-              combinedText.includes('rights') ||
-              combinedText.includes('bail')
-            ) {
-              categoryKey = 'human_rights';
-              category = 'Legal Aid';
-              categoryIcon = '⚖️';
-              defaultImg = 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80';
-            }
-
-            const target = Number(item.requested_amount || item.amount_requested || 0);
-            const raised = Number(item.raised_amount || item.amount_disbursed || 0);
-            const applicantName = item.full_name || 'Verified Seeker';
-
-            let causeTitle = item.reason || item.title || 'Assistance & Social Relief Support';
-            if (causeTitle.includes(':')) {
-              causeTitle = causeTitle.split(':')[1].trim();
-            }
-
-            const rawDesc = String(item.description || item.reason_for_aid || '');
-            const locMatch = rawDesc.match(/\[Location:\s*([^\]]+)\]/i);
-            const parsedLocation =
-              locMatch?.[1]?.trim() ||
-              [item.city, item.state].filter(Boolean).join(', ') ||
-              'India';
-            const cleanDescription = rawDesc
-              .replace(/\s*\[(Location|Urgency|Age):[^\]]+\]/gi, '')
-              .trim();
-
-            return {
-              id: item.id || `live-cause-${idx}`,
-              title: `${applicantName} (${causeTitle})`,
-              category,
-              categoryKey,
-              categoryIcon,
-              location: parsedLocation,
-              imageUrl: defaultImg,
-              description: cleanDescription || `Verified assistance cause for ${applicantName}.`,
-              aboutStory:
-                cleanDescription ||
-                `HRSJM verified assistance request for ${applicantName}.\n\nPurpose: ${causeTitle}\n\nYour contribution goes directly to support this verified case.`,
-              targetAmount: target,
-              raisedAmount: raised,
-              status: raised >= target && target > 0 ? 'closed' : 'active',
-              beneficiariesCount: 1,
-              targetBeneficiaries: `1 Beneficiary (${applicantName})`,
-              donorCount: Number(item.donor_count || (raised > 0 ? 1 : 0)),
-              daysLeft: 20,
-              isVerified: true,
-              createdAt: item.created_at || new Date().toISOString(),
-            };
-          });
-
-        setCauses(mappedFromBackend);
+        if (isMounted) {
+          setCauses(mapApprovedItemsToCauses(approved));
+        }
       } catch (err) {
         console.warn('[MemberCausesPage] Error fetching live approved causes:', err);
-        setCauses([]);
       } finally {
-        setLoading(false);
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
-    loadApprovedCauses();
+    void loadApprovedCauses();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Compute KPI Stats directly from live causes

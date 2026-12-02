@@ -84,7 +84,7 @@ export const UserBlogsPage: React.FC = () => {
     return filterBlogsForRole(snapshot.blogs, 'USER');
   }, [snapshot.blogs]);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => blogs.length === 0);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Articles');
   const [activeBlog, setActiveBlog] = useState<BlogListItem | null>(null);
@@ -92,7 +92,6 @@ export const UserBlogsPage: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
     blogsStore
       .fetchBlogs()
       .catch(() => {})

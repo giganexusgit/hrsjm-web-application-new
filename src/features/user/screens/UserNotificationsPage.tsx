@@ -27,11 +27,43 @@ import { useUserAuth } from '../store/userAuthStore';
 
 type FilterType = 'ALL' | 'UNREAD' | 'ANNOUNCEMENT' | 'EVENT' | 'DONATION' | 'APPLICATION' | 'SUPPORT';
 
+function mergeNotificationsWithBroadcasts(liveItems: NotificationItem[]): NotificationItem[] {
+  const rawBroadcasts = notificationsService.getBroadcasts() || [];
+  const authorizedBroadcasts = filterBroadcastsForRole(rawBroadcasts, 'USER');
+  const mappedBroadcasts: NotificationItem[] = authorizedBroadcasts.map((b) => ({
+    recipient_id: `bc-${b.id}`,
+    is_read: false,
+    read_at: null,
+    created_at: b.created_at,
+    notification: {
+      id: b.id,
+      title: b.title,
+      body: b.body,
+      target_audience: b.target_audience,
+      sent_at: b.sent_at,
+      category: b.category,
+      priority: b.priority,
+      deepLinkUrl: b.category === 'EVENT' ? '/events' : b.category === 'DONATION' ? '/donations' : '/user/notifications',
+      actionLabel: b.category === 'EVENT' ? 'View Conclave Details' : b.category === 'DONATION' ? 'View Tax Summary' : 'View Update',
+    },
+  }));
+
+  const combined = [...mappedBroadcasts, ...liveItems];
+  const seen = new Set();
+  return combined.filter((item) => {
+    const key = item.notification.id || item.recipient_id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export const UserNotificationsPage: React.FC = () => {
   const navigate = useNavigate();
   const { setUnreadNotificationsCount } = useUserAuth();
-  const [loading, setLoading] = useState(true);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const initialCached = mergeNotificationsWithBroadcasts(notificationsService.getNotifications());
+  const [loading, setLoading] = useState(initialCached.length === 0);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(initialCached);
   const [filter, setFilter] = useState<FilterType>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
@@ -42,37 +74,7 @@ export const UserNotificationsPage: React.FC = () => {
       try {
         const liveItems = await notificationsService.fetchMyNotifications();
         if (isMounted) {
-          const rawBroadcasts = notificationsService.getBroadcasts() || [];
-          const authorizedBroadcasts = filterBroadcastsForRole(rawBroadcasts, 'USER');
-          const mappedBroadcasts: NotificationItem[] = authorizedBroadcasts.map((b) => ({
-            recipient_id: `bc-${b.id}`,
-            is_read: false,
-            read_at: null,
-            created_at: b.created_at,
-            notification: {
-              id: b.id,
-              title: b.title,
-              body: b.body,
-              target_audience: b.target_audience,
-              sent_at: b.sent_at,
-              category: b.category,
-              priority: b.priority,
-              deepLinkUrl: b.category === 'EVENT' ? '/events' : b.category === 'DONATION' ? '/donations' : '/user/notifications',
-              actionLabel: b.category === 'EVENT' ? 'View Conclave Details' : b.category === 'DONATION' ? 'View Tax Summary' : 'View Update',
-            },
-          }));
-
-          // Deduplicate items
-          const combined = [...mappedBroadcasts, ...liveItems];
-          const seen = new Set();
-          const unique = combined.filter((item) => {
-            const key = item.notification.id || item.recipient_id;
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          });
-
-          setNotifications(unique);
+          setNotifications(mergeNotificationsWithBroadcasts(liveItems));
           setLoading(false);
         }
       } catch {
@@ -82,7 +84,7 @@ export const UserNotificationsPage: React.FC = () => {
       }
     };
 
-    loadLiveNotifications();
+    void loadLiveNotifications();
     return () => {
       isMounted = false;
     };

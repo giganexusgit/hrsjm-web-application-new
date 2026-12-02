@@ -3,6 +3,11 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { UserHeader } from './UserHeader';
 import { UserSidebar } from './UserSidebar';
 import { AppErrorBoundary } from '../../../components/common/AppErrorBoundary';
+import { eventsStore } from '../../admin/events/store/eventsStore';
+import { newsStore } from '../../admin/news/store/newsStore';
+import { blogsStore } from '../../admin/blogs/store/blogsStore';
+import { assistanceService } from '../../admin/assistance/services/assistanceService';
+import { notificationsService } from '../../admin/notifications/services/notificationsService';
 
 export const UserLayout: React.FC = () => {
   const location = useLocation();
@@ -24,6 +29,20 @@ export const UserLayout: React.FC = () => {
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Warm shared caches in the background so portal pages open instantaneously
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void Promise.allSettled([
+        eventsStore.fetchEvents(),
+        newsStore.fetchNews(),
+        blogsStore.fetchBlogs(),
+        assistanceService.listApproved({ limit: 100 }),
+        notificationsService.fetchMyNotifications(),
+      ]);
+    }, 150);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleToggleSidebar = () => {

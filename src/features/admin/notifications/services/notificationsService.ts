@@ -36,6 +36,9 @@ function inferCategoryAndPriority(title: string, body: string): { category: Noti
 
 export class NotificationsService {
   private static instance: NotificationsService;
+  private inFlightFetch: Promise<NotificationItem[]> | null = null;
+  private lastFetchedAt = 0;
+  private static readonly CACHE_TTL_MS = 30_000;
 
   private constructor() {}
 
@@ -49,43 +52,70 @@ export class NotificationsService {
   /**
    * Fetches the current user's live notification inbox from backend GET /notifications/me
    */
-  public async fetchMyNotifications(page = 1, limit = 50): Promise<NotificationItem[]> {
-    try {
-      const res = await apiClient.get<any>('/notifications/me', {
-        params: { page, limit },
-      });
-      const data = (res as any)?.data || res;
-      if (Array.isArray(data?.items)) {
-        const normalized: NotificationItem[] = data.items.map((it: any) => {
-          const title = it.notification?.title || it.title || 'System Notification';
-          const body = it.notification?.body || it.body || '';
-          const inferred = inferCategoryAndPriority(title, body);
-          return {
-            recipient_id: it.recipient_id || it.id || `rec-${Date.now()}-${Math.random()}`,
-            is_read: Boolean(it.is_read || it.read_at),
-            read_at: it.read_at || null,
-            created_at: it.created_at || new Date().toISOString(),
-            notification: {
-              id: it.notification?.id || it.id || `notif-${Date.now()}`,
-              title,
-              body,
-              target_audience: it.notification?.target_audience || 'ALL_USERS',
-              sent_at: it.notification?.sent_at || it.created_at || new Date().toISOString(),
-              category: it.notification?.category || inferred.category,
-              priority: it.notification?.priority || inferred.priority,
-              deepLinkUrl: it.notification?.deepLinkUrl,
-              actionLabel: it.notification?.actionLabel,
-            },
-          };
-        });
-
-        this.saveNotifications(normalized);
-        return normalized;
-      }
-    } catch (err) {
-      console.warn('Could not fetch notifications from /notifications/me:', err);
+  public async fetchMyNotifications(page = 1, limit = 50, force = false): Promise<NotificationItem[]> {
+    const isDefault = page === 1 && limit === 50;
+    if (
+      isDefault &&
+      !force &&
+      Date.now() - this.lastFetchedAt < NotificationsService.CACHE_TTL_MS
+    ) {
+      const cached = this.getNotifications();
+      if (cached.length > 0) return cached;
     }
-    return this.getNotifications();
+
+    if (isDefault && this.inFlightFetch) {
+      return this.inFlightFetch;
+    }
+
+    const run = async (): Promise<NotificationItem[]> => {
+      try {
+        const res = await apiClient.get<any>('/notifications/me', {
+          params: { page, limit },
+        });
+        const data = (res as any)?.data || res;
+        if (Array.isArray(data?.items)) {
+          const normalized: NotificationItem[] = data.items.map((it: any) => {
+            const title = it.notification?.title || it.title || 'System Notification';
+            const body = it.notification?.body || it.body || '';
+            const inferred = inferCategoryAndPriority(title, body);
+            return {
+              recipient_id: it.recipient_id || it.id || `rec-${Date.now()}-${Math.random()}`,
+              is_read: Boolean(it.is_read || it.read_at),
+              read_at: it.read_at || null,
+              created_at: it.created_at || new Date().toISOString(),
+              notification: {
+                id: it.notification?.id || it.id || `notif-${Date.now()}`,
+                title,
+                body,
+                target_audience: it.notification?.target_audience || 'ALL_USERS',
+                sent_at: it.notification?.sent_at || it.created_at || new Date().toISOString(),
+                category: it.notification?.category || inferred.category,
+                priority: it.notification?.priority || inferred.priority,
+                deepLinkUrl: it.notification?.deepLinkUrl,
+                actionLabel: it.notification?.actionLabel,
+              },
+            };
+          });
+
+          this.lastFetchedAt = Date.now();
+          this.saveNotifications(normalized);
+          return normalized;
+        }
+      } catch (err) {
+        console.warn('Could not fetch notifications from /notifications/me:', err);
+      } finally {
+        if (isDefault) {
+          this.inFlightFetch = null;
+        }
+      }
+      return this.getNotifications();
+    };
+
+    if (isDefault) {
+      this.inFlightFetch = run();
+      return this.inFlightFetch;
+    }
+    return run();
   }
 
   /**

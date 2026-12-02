@@ -56,8 +56,37 @@ export function buildUrl(endpoint: string, params?: Record<string, string | numb
   return queryString ? `${cleanEndpoint}${cleanEndpoint.includes('?') ? '&' : '?'}${queryString}` : cleanEndpoint;
 }
 
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  if (!timeoutMs || timeoutMs <= 0) {
+    return fetch(url, init);
+  }
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
+
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
-  const { params, body, skipAuth, headers: customHeaders, ...fetchInit } = options;
+  const { params, body, skipAuth, timeoutMs, headers: customHeaders, ...fetchInit } = options;
   let effectiveParams = params;
   if (!effectiveParams && options && typeof options === 'object') {
     const knownOptionKeys = new Set([
@@ -67,6 +96,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
       'headers',
       'method',
       'signal',
+      'timeoutMs',
       'mode',
       'credentials',
       'cache',
@@ -105,11 +135,17 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     }
   }
 
-  const response = await fetch(url, {
-    ...fetchInit,
-    headers,
-    body: isFormData ? (body as FormData) : body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const effectiveTimeout = timeoutMs ?? (isFormData ? 30000 : 12000);
+
+  const response = await fetchWithTimeout(
+    url,
+    {
+      ...fetchInit,
+      headers,
+      body: isFormData ? (body as FormData) : body !== undefined ? JSON.stringify(body) : undefined,
+    },
+    effectiveTimeout,
+  );
 
   if (!response.ok) {
     let errorMessage = `Request failed with HTTP status ${response.status}`;

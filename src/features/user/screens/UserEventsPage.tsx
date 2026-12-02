@@ -85,7 +85,7 @@ export const UserEventsPage: React.FC = () => {
     return filterEventsForRole(snapshot.events.filter(isAdminCreatedEvent), 'USER');
   }, [snapshot.events]);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => events.length === 0);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedEvent, setSelectedEvent] = useState<EventListItem | null>(null);
@@ -95,7 +95,6 @@ export const UserEventsPage: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
     eventsStore
       .fetchEvents()
       .catch(() => {})

@@ -82,7 +82,7 @@ export const UserNewsPage: React.FC = () => {
     return filterNewsForRole(snapshot.news, 'USER');
   }, [snapshot.news]);
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => newsList.length === 0);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeArticle, setActiveArticle] = useState<NewsListItem | null>(null);
@@ -90,7 +90,6 @@ export const UserNewsPage: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
-    setLoading(true);
     newsStore
       .fetchNews()
       .catch(() => {})
