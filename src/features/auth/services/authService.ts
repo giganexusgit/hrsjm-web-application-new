@@ -13,6 +13,8 @@ import type {
 } from '../types/auth.types';
 
 const TOKEN_KEY = 'hrsjm_auth_token';
+import { globalStateStore } from '../../../store/globalStateStore';
+
 const REFRESH_TOKEN_KEY = 'hrsjm_refresh_token';
 const USER_KEY = 'hrsjm_user_profile';
 
@@ -325,9 +327,25 @@ export const authService = {
     if (data.avatar !== undefined) payload.avatar = data.avatar;
     if (data.dob !== undefined) payload.dob = data.dob;
 
-    const res = await apiClient.patch<any>('/auth/me', payload);
+    let res: any;
+    try {
+      res = await apiClient.patch<any>('/auth/me', payload);
+    } catch (err: any) {
+      const status = err?.status ?? err?.statusCode;
+      if (status === 400 && (payload.full_name !== undefined || payload.email !== undefined)) {
+        // Fallback for backend versions that only accept full_name and email on PATCH /auth/me
+        const minimalPayload: Record<string, any> = {};
+        if (payload.full_name !== undefined) minimalPayload.full_name = payload.full_name;
+        if (payload.email !== undefined) minimalPayload.email = payload.email;
+        res = await apiClient.patch<any>('/auth/me', minimalPayload);
+      } else {
+        throw err;
+      }
+    }
+
     const updated = res?.data || res || payload;
     this.updateStoredUser({ ...data, ...updated });
+    globalStateStore.syncAuthFromStorage();
     return updated;
   },
 

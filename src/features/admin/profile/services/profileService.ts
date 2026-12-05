@@ -8,6 +8,7 @@ import { INITIAL_ADMIN_PROFILE } from '../data/profileFixtures';
 import { apiClient } from '@/api/client';
 import { ENDPOINTS } from '@/api/endpoints';
 import { authService } from '@/features/auth/services/authService';
+import { globalStateStore } from '@/store/globalStateStore';
 
 const PROFILE_STORAGE_KEY = 'hrsjm_admin_profile_data_v1';
 
@@ -116,6 +117,7 @@ export class ProfileService {
         if (mem.category?.name) updated.appliedMembershipType = mem.category.name;
       }
       this.saveProfile(updated);
+      globalStateStore.syncAuthFromStorage();
       return updated;
     } catch {
       return this.getProfile();
@@ -131,10 +133,11 @@ export class ProfileService {
   }
 
   public async updatePersonalInfo(input: PersonalInfoInput): Promise<AdminProfile> {
+    const cleanPhone = input.phone.replace(/\D/g, '').slice(-10) || input.phone.trim();
     await authService.updateMe({
       full_name: input.fullName.trim(),
       email: input.email.trim(),
-      mobile_number: input.phone.trim(),
+      mobile_number: cleanPhone,
       dob: input.dateOfBirth || null,
     });
     const current = this.getProfile();
@@ -143,7 +146,7 @@ export class ProfileService {
       fullName: input.fullName.trim(),
       accountName: input.fullName.trim(),
       email: input.email.trim(),
-      phone: input.phone.trim(),
+      phone: cleanPhone,
       dateOfBirth: input.dateOfBirth || current.dateOfBirth,
       bloodGroup: input.bloodGroup || current.bloodGroup,
       address: input.address !== undefined ? input.address : current.address,
@@ -152,6 +155,7 @@ export class ProfileService {
       pincode: input.pincode !== undefined ? input.pincode : current.pincode,
     };
     this.saveProfile(updated);
+    globalStateStore.syncAuthFromStorage();
     return updated;
   }
 
