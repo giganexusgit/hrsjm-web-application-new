@@ -51,26 +51,38 @@ export const UserTransactionsPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<TransactionCategoryCode>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<TransactionStatusCode>('SUCCESS');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
-  // Data State
-  const [loading, setLoading] = useState(true);
-  const [transactions, setTransactions] = useState<UserTransactionItem[]>([]);
-  const [summary, setSummary] = useState<UserTransactionsSummary>({
-    total_amount_paid: 0,
-    total_transactions: 0,
-    successful_count: 0,
-    pending_count: 0,
-    failed_count: 0,
-    refunded_count: 0,
-    tax_exemption_total: 0,
-  });
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 250);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  // Data State (hydrate synchronously from cache when available)
+  const initialCached = transactionsService.getCachedMyTransactions();
+  const [loading, setLoading] = useState(!initialCached);
+  const [transactions, setTransactions] = useState<UserTransactionItem[]>(
+    () => initialCached?.items || [],
+  );
+  const [summary, setSummary] = useState<UserTransactionsSummary>(
+    () =>
+      initialCached?.summary || {
+        total_amount_paid: 0,
+        total_transactions: 0,
+        successful_count: 0,
+        pending_count: 0,
+        failed_count: 0,
+        refunded_count: 0,
+        tax_exemption_total: 0,
+      },
+  );
 
   // Modal State
   const [selectedTxn, setSelectedTxn] = useState<UserTransactionItem | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [receiptModalTxn, setReceiptModalTxn] = useState<UserTransactionItem | null>(null);
 
-  // Asynchronously synchronize transactions when filters or refreshTrigger change
+  // Asynchronously synchronize transactions when filters or debouncedSearch change
   useEffect(() => {
     const controller = new AbortController();
 
@@ -79,7 +91,7 @@ export const UserTransactionsPage: React.FC = () => {
         const res = await transactionsService.getMyTransactions({
           category: selectedCategory !== 'ALL' ? selectedCategory : undefined,
           status: selectedStatus !== 'ALL' ? selectedStatus : undefined,
-          search: searchQuery.trim() || undefined,
+          search: debouncedSearch || undefined,
         });
         if (!controller.signal.aborted) {
           setTransactions(res.items || []);
@@ -99,7 +111,7 @@ export const UserTransactionsPage: React.FC = () => {
     return () => {
       controller.abort();
     };
-  }, [selectedCategory, selectedStatus, searchQuery]);
+  }, [selectedCategory, selectedStatus, debouncedSearch]);
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);

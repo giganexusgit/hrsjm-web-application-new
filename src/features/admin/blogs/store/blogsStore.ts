@@ -11,12 +11,15 @@ import type {
 import { blogsService } from '../services/blogsService';
 
 const STORAGE_KEY = 'hrsjm_local_blogs_v1';
+const CACHE_TTL_MS = 60_000;
 
 class BlogsStore {
   private blogs: BlogListItem[] = [];
   private listeners: Set<() => void> = new Set();
   private version = 0;
   private cachedSnapshot: { blogs: BlogListItem[]; version: number };
+  private inFlightFetch: Promise<void> | null = null;
+  private lastFetchedAt = 0;
 
   constructor() {
     this.blogs = this.loadPersisted();
@@ -36,13 +39,25 @@ class BlogsStore {
   }
 
   private loadPersisted(): BlogListItem[] {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage?.removeItem(STORAGE_KEY);
+        const raw = window.sessionStorage?.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
     return [];
   }
 
   private persist(): void {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.blogs));
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.blogs));
       }
     } catch {
       // Ignore quota errors
@@ -101,15 +116,29 @@ class BlogsStore {
     };
   }
 
-  public async fetchBlogs(): Promise<void> {
-    try {
-      const { blogs } = await blogsService.list();
-      this.blogs = blogs || [];
-      this.sortInternal();
-      this.notify();
-    } catch {
-      // Keep local state on network error
+  public async fetchBlogs(force = false): Promise<void> {
+    if (!force && this.blogs.length > 0 && Date.now() - this.lastFetchedAt < CACHE_TTL_MS) {
+      return;
     }
+    if (this.inFlightFetch) {
+      return this.inFlightFetch;
+    }
+
+    this.inFlightFetch = (async () => {
+      try {
+        const { blogs } = await blogsService.list();
+        this.blogs = blogs || [];
+        this.sortInternal();
+        this.lastFetchedAt = Date.now();
+        this.notify();
+      } catch {
+        // Keep local state on network error
+      } finally {
+        this.inFlightFetch = null;
+      }
+    })();
+
+    return this.inFlightFetch;
   }
 
   public async addBlog(form: CreateBlogFormState): Promise<BlogListItem> {

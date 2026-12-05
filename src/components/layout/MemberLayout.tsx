@@ -7,6 +7,10 @@ import { MemberHeader } from './MemberHeader';
 import { AppErrorBoundary } from '../common/AppErrorBoundary';
 import { useCurrentMember } from '../../features/member/store/memberStore';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
+import { eventsStore } from '../../features/admin/events/store/eventsStore';
+import { newsStore } from '../../features/admin/news/store/newsStore';
+import { blogsStore } from '../../features/admin/blogs/store/blogsStore';
+import { assistanceService } from '../../features/admin/assistance/services/assistanceService';
 
 export const MemberLayout: React.FC = () => {
   const { isAuthenticated, isMember, isAdmin, user } = useAuth();
@@ -29,6 +33,19 @@ export const MemberLayout: React.FC = () => {
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Warm shared caches in the background so member portal pages open instantaneously
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void Promise.allSettled([
+        eventsStore.fetchEvents(),
+        newsStore.fetchNews(),
+        blogsStore.fetchBlogs(),
+        assistanceService.listApproved({ limit: 100 }),
+      ]);
+    }, 150);
+    return () => clearTimeout(timer);
   }, []);
 
   if (!isAuthenticated && !hasToken) {

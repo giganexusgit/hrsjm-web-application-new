@@ -8,12 +8,15 @@ import {
 import { eventsService } from '../services/eventsService';
 
 const STORAGE_KEY = 'hrsjm_local_events_v1';
+const CACHE_TTL_MS = 60_000;
 
 class EventsStore {
   private events: EventListItem[] = [];
   private listeners: Set<() => void> = new Set();
   private version = 0;
   private cachedSnapshot: { events: EventListItem[]; version: number };
+  private inFlightFetch: Promise<void> | null = null;
+  private lastFetchedAt = 0;
 
   constructor() {
     this.events = this.loadPersisted();
@@ -34,8 +37,13 @@ class EventsStore {
 
   private loadPersisted(): EventListItem[] {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.removeItem(STORAGE_KEY);
+      if (typeof window !== 'undefined') {
+        window.localStorage?.removeItem(STORAGE_KEY);
+        const raw = window.sessionStorage?.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
       }
     } catch {
       // Ignore storage errors
@@ -45,8 +53,8 @@ class EventsStore {
 
   private persist(): void {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.events));
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.events));
       }
     } catch {
       // Ignore quota errors
@@ -104,17 +112,31 @@ class EventsStore {
     };
   }
 
-  public async fetchEvents(): Promise<void> {
-    try {
-      const items = await eventsService.list();
-      if (Array.isArray(items)) {
-        this.events = items;
-        this.sortInternal();
-        this.notify();
-      }
-    } catch {
-      // Offline fallback: keep local data
+  public async fetchEvents(force = false): Promise<void> {
+    if (!force && this.events.length > 0 && Date.now() - this.lastFetchedAt < CACHE_TTL_MS) {
+      return;
     }
+    if (this.inFlightFetch) {
+      return this.inFlightFetch;
+    }
+
+    this.inFlightFetch = (async () => {
+      try {
+        const items = await eventsService.list();
+        if (Array.isArray(items)) {
+          this.events = items;
+          this.sortInternal();
+          this.lastFetchedAt = Date.now();
+          this.notify();
+        }
+      } catch {
+        // Offline fallback: keep local data
+      } finally {
+        this.inFlightFetch = null;
+      }
+    })();
+
+    return this.inFlightFetch;
   }
 
   public async createEvent(form: CreateEventFormState): Promise<EventListItem> {

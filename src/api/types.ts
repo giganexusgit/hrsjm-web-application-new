@@ -48,5 +48,6 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   params?: Record<string, string | number | boolean | undefined | null>;
   body?: unknown;
   skipAuth?: boolean;
+  timeoutMs?: number;
 }
 

@@ -11,12 +11,15 @@ import type {
 import { newsService } from '../services/newsService';
 
 const STORAGE_KEY = 'hrsjm_local_news_v1';
+const CACHE_TTL_MS = 60_000;
 
 class NewsStore {
   private news: NewsListItem[] = [];
   private listeners: Set<() => void> = new Set();
   private version = 0;
   private cachedSnapshot: { news: NewsListItem[]; version: number };
+  private inFlightFetch: Promise<void> | null = null;
+  private lastFetchedAt = 0;
 
   constructor() {
     this.news = this.loadPersisted();
@@ -37,8 +40,13 @@ class NewsStore {
 
   private loadPersisted(): NewsListItem[] {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.removeItem(STORAGE_KEY);
+      if (typeof window !== 'undefined') {
+        window.localStorage?.removeItem(STORAGE_KEY);
+        const raw = window.sessionStorage?.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
       }
     } catch {
       // Ignore storage errors
@@ -48,8 +56,8 @@ class NewsStore {
 
   private persist(): void {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.news));
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.news));
       }
     } catch {
       // Ignore quota errors
@@ -108,17 +116,31 @@ class NewsStore {
     };
   }
 
-  public async fetchNews(): Promise<void> {
-    try {
-      const { news } = await newsService.list();
-      if (Array.isArray(news)) {
-        this.news = news;
-        this.sortInternal();
-        this.notify();
-      }
-    } catch {
-      // Keep local state on network error
+  public async fetchNews(force = false): Promise<void> {
+    if (!force && this.news.length > 0 && Date.now() - this.lastFetchedAt < CACHE_TTL_MS) {
+      return;
     }
+    if (this.inFlightFetch) {
+      return this.inFlightFetch;
+    }
+
+    this.inFlightFetch = (async () => {
+      try {
+        const { news } = await newsService.list();
+        if (Array.isArray(news)) {
+          this.news = news;
+          this.sortInternal();
+          this.lastFetchedAt = Date.now();
+          this.notify();
+        }
+      } catch {
+        // Keep local state on network error
+      } finally {
+        this.inFlightFetch = null;
+      }
+    })();
+
+    return this.inFlightFetch;
   }
 
   public async addNews(form: CreateNewsFormState): Promise<NewsListItem> {
