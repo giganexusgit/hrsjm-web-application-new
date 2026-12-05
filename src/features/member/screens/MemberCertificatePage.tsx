@@ -87,7 +87,7 @@ export const MemberCertificatePage: React.FC = () => {
                   <HrsjmLogo size="lg" variant="dark" showWordmark={false} showIcon={true} />
                 </div>
                 <div className="font-serif text-sm sm:text-lg md:text-[22px] font-extrabold text-[#06294D] tracking-wide leading-snug">
-                  Human Rights And Social Justice Mission
+                  Human Rights and Social Justice Mission
                 </div>
                 <div className="text-[8.5px] sm:text-[10px] text-[#B45309] font-semibold tracking-wider leading-relaxed max-w-full px-1">
                   MANAV ADHIKAR &amp; SAMAJIK NYAY • REGISTERED UNDER SOCIETIES REGISTRATION ACT XXI OF 1860

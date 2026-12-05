@@ -178,7 +178,7 @@ export const ExpenseDetailsPage: React.FC = () => {
             <img src={hrsjmLogo} alt="HRSJM Logo" style={styles.logoImg} />
           </div>
           <div style={styles.orgInfo}>
-            <h1 style={styles.orgTitle}>Human Rights And Social Justice Mission</h1>
+            <h1 style={styles.orgTitle}>Human Rights and Social Justice Mission</h1>
             <div style={styles.orgHindi}>मानव अधिकार एवं सामाजिक न्याय मिशन</div>
             <div style={styles.orgTagline}>
               National Organization for Human Rights Advocacy, Social Justice, Legal Aid &amp; Public Welfare
@@ -414,7 +414,7 @@ export const ExpenseDetailsPage: React.FC = () => {
 
         {/* Official Statutory Footer */}
         <div style={styles.footerNote}>
-          This is an official computer-generated payment disbursement voucher of <strong>Human Rights And Social Justice Mission</strong>.
+          This is an official computer-generated payment disbursement voucher of <strong>Human Rights and Social Justice Mission</strong>.
           <br />
           Certified for statutory society audit under the Societies Registration Act XXI of 1860. Retain for official accounting records.
         </div>

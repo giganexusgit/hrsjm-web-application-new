@@ -395,7 +395,7 @@ export function generateOfficialExpenseVoucherHtml(voucher: ExpenseEntryItem): s
         <img src="${HRSJM_LOGO_DATA_URI}" alt="HRSJM Official Logo" />
       </div>
       <div class="org-details">
-        <h1 class="org-title">Human Rights And Social Justice Mission</h1>
+        <h1 class="org-title">Human Rights and Social Justice Mission</h1>
         <div class="org-hindi">मानव अधिकार एवं सामाजिक न्याय मिशन</div>
         <div class="org-tagline">National Organization for Human Rights Advocacy, Social Justice, Legal Aid &amp; Public Welfare</div>
         <div class="org-reg-line">
@@ -529,7 +529,7 @@ export function generateOfficialExpenseVoucherHtml(voucher: ExpenseEntryItem): s
 
     <!-- Official Statutory Footer -->
     <div class="footer-note">
-      This is an official computer-generated payment disbursement voucher of <strong>Human Rights And Social Justice Mission</strong>.<br/>
+      This is an official computer-generated payment disbursement voucher of <strong>Human Rights and Social Justice Mission</strong>.<br/>
       Certified for statutory society audit under the Societies Registration Act XXI of 1860. Retain for tax &amp; financial records.
     </div>
   </div>
@@ -628,7 +628,7 @@ export function generateExpenseVoucherJsPdf(voucher: ExpenseEntryItem): jsPDF {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(1, 31, 57);
-  doc.text('Human Rights And Social Justice Mission', 40, 21);
+  doc.text('Human Rights and Social Justice Mission', 40, 21);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
@@ -941,7 +941,7 @@ export function generateExpenseVoucherJsPdf(voucher: ExpenseEntryItem): jsPDF {
   doc.setFontSize(6.8);
   doc.setTextColor(148, 163, 184);
   doc.text(
-    'This is an official computer-generated payment disbursement voucher of Human Rights And Social Justice Mission.',
+    'This is an official computer-generated payment disbursement voucher of Human Rights and Social Justice Mission.',
     W / 2,
     H - 18,
     { align: 'center' }

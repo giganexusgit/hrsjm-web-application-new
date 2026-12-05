@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useSyncExternalStore, useMemo } from 'react';
-import { Calendar, Users, FileText, MessageSquare } from 'lucide-react';
+import React, { useState, useEffect, useSyncExternalStore, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Calendar, ChevronDown, Check, Users, FileText, MessageSquare } from 'lucide-react';
 import { apiClient } from '@/services/apiClient';
 import { DashboardStatCard } from '../components/DashboardStatCard';
 import { MembershipGrowthChart } from '../components/MembershipGrowthChart';
@@ -32,9 +33,38 @@ interface LiveDashboardData {
 }
 
 export const AdminDashboardPage: React.FC = () => {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dashboardData, setDashboardData] = useState<LiveDashboardData | null>(null);
+
+  const fyOptions = useMemo(() => {
+    const now = new Date();
+    const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+    const fmt = (y: number) => `${String(y).slice(-2)}-${String(y + 1).slice(-2)}`;
+    return [
+      { id: 'current', label: `Live FY ${fmt(fyStartYear)}`, start: `${fyStartYear}-04-01`, end: `${fyStartYear + 1}-03-31` },
+      { id: 'prev1', label: `FY ${fmt(fyStartYear - 1)}`, start: `${fyStartYear - 1}-04-01`, end: `${fyStartYear}-03-31` },
+      { id: 'prev2', label: `FY ${fmt(fyStartYear - 2)}`, start: `${fyStartYear - 2}-04-01`, end: `${fyStartYear - 1}-03-31` },
+      { id: 'all', label: 'All Time', start: '', end: '' },
+    ];
+  }, []);
+
+  const [selectedFyId, setSelectedFyId] = useState<string>('current');
+  const [fyDropdownOpen, setFyDropdownOpen] = useState(false);
+  const fyMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (fyMenuRef.current && !fyMenuRef.current.contains(e.target as Node)) {
+        setFyDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const selectedFy = fyOptions.find((f) => f.id === selectedFyId) || fyOptions[0];
 
   // Subscribe to live client stores for instantaneous real-time reactivity
   const appsVersion = useSyncExternalStore(applicationsStore.subscribe, applicationsStore.getSnapshot);
@@ -78,8 +108,17 @@ export const AdminDashboardPage: React.FC = () => {
   const pendingApps = Math.max(dashboardData?.memberships?.pending ?? 0, storePendingCount);
 
   const liveTickets = supportSnapshot.tickets;
-  const totalTickets = Math.max(dashboardData?.tickets?.total ?? 0, liveTickets.length);
-  const openTickets = dashboardData?.tickets?.open ?? liveTickets.filter(t => t.status === 'SUBMITTED' || t.status === 'UNDER_REVIEW').length;
+  const ticketsByStatusTotal =
+    (dashboardData?.ticketsByStatus?.SUBMITTED ?? 0) +
+    (dashboardData?.ticketsByStatus?.UNDER_REVIEW ?? 0) +
+    (dashboardData?.ticketsByStatus?.RESOLVED ?? 0) +
+    (dashboardData?.ticketsByStatus?.CLOSED ?? 0);
+  const totalTickets = Math.max(dashboardData?.tickets?.total ?? 0, ticketsByStatusTotal, liveTickets.length);
+  const openTickets =
+    dashboardData?.tickets?.open ??
+    (liveTickets.length > 0
+      ? liveTickets.filter(t => t.status === 'SUBMITTED' || t.status === 'UNDER_REVIEW').length
+      : (dashboardData?.ticketsByStatus?.SUBMITTED ?? 0) + (dashboardData?.ticketsByStatus?.UNDER_REVIEW ?? 0));
 
   // Real admin-created events from eventsStore (excludes seeded database fixture stubs)
   const liveEvents = eventsSnapshot.events;
@@ -169,12 +208,67 @@ export const AdminDashboardPage: React.FC = () => {
         <div className="min-w-0 flex-1">
           <h1 style={styles.headingTitle}>Welcome, Administrator</h1>
           <p style={styles.headingSubtitle}>
-            Human Rights And Social Justice Mission — National Digital Governance &amp; Membership Overview
+            Human Rights and Social Justice Mission — National Digital Governance &amp; Membership Overview
           </p>
         </div>
-        <div style={styles.dateBadge} className="shrink-0">
-          <Calendar size={15} color="#1E3A8A" />
-          <span>Live FY 26-27</span>
+        <div ref={fyMenuRef} className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => setFyDropdownOpen((prev) => !prev)}
+            style={{ ...styles.dateBadge, cursor: 'pointer' }}
+            className="hover:bg-blue-100/80 transition-colors"
+            title="Select Financial Year or open Calendar"
+          >
+            <Calendar size={15} color="#1E3A8A" />
+            <span>{selectedFy.label}</span>
+            <ChevronDown size={14} color="#1E3A8A" />
+          </button>
+
+          {fyDropdownOpen && (
+            <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl border border-slate-200 shadow-lg py-1.5 z-40">
+              <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Financial Year
+              </div>
+              {fyOptions.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedFyId(opt.id);
+                    setFyDropdownOpen(false);
+                    fetchAdminDashboard();
+                  }}
+                  className="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between cursor-pointer"
+                >
+                  <span className={selectedFyId === opt.id ? 'font-bold text-[#1E3A8A]' : ''}>
+                    {opt.label}
+                  </span>
+                  {selectedFyId === opt.id && <Check size={14} className="text-[#1E3A8A]" />}
+                </button>
+              ))}
+              <div className="my-1 border-t border-slate-100" />
+              <button
+                type="button"
+                onClick={() => {
+                  setFyDropdownOpen(false);
+                  navigate('/admin/events');
+                }}
+                className="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Open Events Calendar →
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFyDropdownOpen(false);
+                  navigate('/admin/reports');
+                }}
+                className="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Open Financial Reports →
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

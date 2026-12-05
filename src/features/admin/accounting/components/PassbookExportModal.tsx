@@ -653,7 +653,7 @@ export const PassbookExportModal: React.FC<PassbookExportModalProps> = ({
                                 textTransform: 'uppercase',
                               }}
                             >
-                              Human Rights And Social Justice Mission
+                              Human Rights and Social Justice Mission
                             </h1>
                             <h2
                               style={{

@@ -422,7 +422,7 @@ export function generateOfficialDonationReceiptHtml(receipt: DonationReceiptMode
       <div class="org-details">
         <h1 class="org-title">Human Rights &  Social Justice Mission</h1>
         <div class="org-hindi">मानव अधिकार एवं सामाजिक न्याय मिशन</div>
-        <div class="org-tagline">National Non-Governmental Human Rights And Social Justice Mission</div>
+        <div class="org-tagline">National Non-Governmental Human Rights and Social Justice Mission</div>
         <div class="org-reg-line">
           Registered Under Indian Trusts Act 1882 &amp; Societies Reg. Act XXI 1860 • Regd. No: <strong>HR018201200116</strong><br/>
           Permanent Account Number (PAN): <strong>AAAAH9154M</strong> • 12A URN: <strong>AAATH1234KE20212</strong><br/>
@@ -943,7 +943,7 @@ export function generateDonationReceiptJsPdf(receipt: DonationReceiptModel): jsP
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.5);
   doc.setTextColor(100, 116, 139);
-  doc.text('National Human Rights And Social Justice Mission', W - 20, sigY + 28.5, { align: 'right' });
+  doc.text('National Human Rights and Social Justice Mission', W - 20, sigY + 28.5, { align: 'right' });
 
   // 11. Bottom Security Footer
   doc.setFont('helvetica', 'normal');

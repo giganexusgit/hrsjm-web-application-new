@@ -97,7 +97,7 @@ export const UserHeader: React.FC<UserHeaderProps> = ({
                 HRSJM
               </span>
               <span className="text-[7.5px] sm:text-[8px] font-bold text-slate-500 uppercase tracking-wider leading-tight mt-0.5 truncate hidden min-[480px]:block">
-                HUMAN RIGHTS AND SOCIAL JUSTICE MISSION
+                Human Rights and Social Justice Mission
               </span>
               <span className="text-[8.5px] sm:text-[9.5px] font-semibold text-[#06294D] leading-tight truncate hidden min-[480px]:block">
                 मानव अधिकार एवं सामाजिक न्याय मिशन

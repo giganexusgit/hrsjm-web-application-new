@@ -107,7 +107,7 @@ export const SeekerApkIdCard: React.FC<SeekerApkIdCardProps> = ({
                   HRSJM
                 </div>
                 <div className="font-extrabold text-[#082046] text-[7px] sm:text-[8px] uppercase tracking-wider leading-tight mt-0.5 whitespace-nowrap">
-                  Human Rights And Social Justice Mission
+                  Human Rights and Social Justice Mission
                 </div>
                 <div className="font-bold text-[#082046] text-[8px] sm:text-[9.5px] leading-tight mt-0.5 flex items-center gap-1">
                   <span>मानव अधिकार एवं सामाजिक न्याय मिशन</span>

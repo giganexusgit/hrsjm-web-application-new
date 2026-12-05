@@ -587,7 +587,7 @@ export const CreateReceiptPage: React.FC = () => {
                 type="text"
                 value={referenceNumber}
                 onChange={(e) => setReferenceNumber(e.target.value)}
-                placeholder="e.g. cf_pay_123456, UTR #88990011, CHQ #004412"
+                placeholder="e.g. cf_pay_123456, UTR 88990011, CHQ 004412"
                 style={inputStyle}
               />
             </div>

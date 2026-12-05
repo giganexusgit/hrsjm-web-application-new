@@ -6,17 +6,17 @@
 import type { AdminProfile } from '../types/profile.types';
 
 export const INITIAL_ADMIN_PROFILE: AdminProfile = {
-  accountName: 'Administrator',
-  adminId: 'ADMIN-01',
+  accountName: '',
+  adminId: '',
   memberId: '',
-  fullName: 'Administrator',
-  email: 'admin@hrsjm.org',
+  fullName: '',
+  email: '',
   phone: '',
   dateOfBirth: '',
   bloodGroup: '',
   avatar: '',
-  role: 'Super Admin',
-  designation: 'Central Administrator',
+  role: 'Admin',
+  designation: '',
   department: 'Administration',
   accountStatus: 'Active',
   membershipType: 'Admin',

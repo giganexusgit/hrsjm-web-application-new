@@ -309,7 +309,7 @@ export const RegisterPage: React.FC = () => {
                 HRSJM
               </div>
               <div className="text-[10px] font-bold text-[#E9B82E] tracking-wider uppercase mt-0.5">
-                Human Rights And Social Justice Mission
+                Human Rights and Social Justice Mission
               </div>
             </div>
           </div>
@@ -678,10 +678,10 @@ export const RegisterPage: React.FC = () => {
                 </label>
                 <div
                   className={`flex items-center px-3.5 py-2.5 bg-slate-50 border rounded-xl transition ${fieldErrors.fullName
-                      ? 'border-rose-300 bg-rose-50/20'
-                      : focusedField === 'fullName'
-                        ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
-                        : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-rose-300 bg-rose-50/20'
+                    : focusedField === 'fullName'
+                      ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
+                      : 'border-slate-200 hover:border-slate-300'
                     }`}
                 >
                   <User
@@ -720,10 +720,10 @@ export const RegisterPage: React.FC = () => {
                 </label>
                 <div
                   className={`flex items-center px-3.5 py-2.5 bg-slate-50 border rounded-xl transition ${fieldErrors.phone
-                      ? 'border-rose-300 bg-rose-50/20'
-                      : focusedField === 'phone'
-                        ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
-                        : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-rose-300 bg-rose-50/20'
+                    : focusedField === 'phone'
+                      ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
+                      : 'border-slate-200 hover:border-slate-300'
                     }`}
                 >
                   <Phone
@@ -776,10 +776,10 @@ export const RegisterPage: React.FC = () => {
                 </label>
                 <div
                   className={`flex items-center px-3.5 py-2.5 bg-slate-50 border rounded-xl transition ${fieldErrors.email
-                      ? 'border-rose-300 bg-rose-50/20'
-                      : focusedField === 'email'
-                        ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
-                        : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-rose-300 bg-rose-50/20'
+                    : focusedField === 'email'
+                      ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
+                      : 'border-slate-200 hover:border-slate-300'
                     }`}
                 >
                   <Mail
@@ -862,8 +862,8 @@ export const RegisterPage: React.FC = () => {
               </label>
               <div
                 className={`flex items-center px-3.5 py-2.5 bg-slate-50 border rounded-xl transition ${focusedField === 'gender'
-                    ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
-                    : 'border-slate-200 hover:border-slate-300'
+                  ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
+                  : 'border-slate-200 hover:border-slate-300'
                   }`}
               >
                 <Users size={18} className="mr-2.5 text-slate-400 shrink-0" />
@@ -892,10 +892,10 @@ export const RegisterPage: React.FC = () => {
                 </label>
                 <div
                   className={`flex items-center px-3.5 py-2.5 bg-slate-50 border rounded-xl transition ${fieldErrors.password
-                      ? 'border-rose-300 bg-rose-50/20'
-                      : focusedField === 'password'
-                        ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
-                        : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-rose-300 bg-rose-50/20'
+                    : focusedField === 'password'
+                      ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
+                      : 'border-slate-200 hover:border-slate-300'
                     }`}
                 >
                   <Lock
@@ -942,10 +942,10 @@ export const RegisterPage: React.FC = () => {
                 </label>
                 <div
                   className={`flex items-center px-3.5 py-2.5 bg-slate-50 border rounded-xl transition ${fieldErrors.confirmPassword
-                      ? 'border-rose-300 bg-rose-50/20'
-                      : focusedField === 'confirmPassword'
-                        ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
-                        : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-rose-300 bg-rose-50/20'
+                    : focusedField === 'confirmPassword'
+                      ? 'border-[#06294D] bg-white ring-2 ring-[#06294D]/10'
+                      : 'border-slate-200 hover:border-slate-300'
                     }`}
                 >
                   <Lock

@@ -86,7 +86,7 @@ export const generateMemberCertificatePdf = (member: MemberProfile): jsPDF => {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
   doc.setTextColor(15, 40, 96);
-  doc.text('Human Rights And Social Justice Mission', W / 2, 32, { align: 'center' });
+  doc.text('Human Rights and Social Justice Mission', W / 2, 32, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
@@ -248,7 +248,7 @@ export const generateMemberCardPdf = (
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(6, 41, 77);
-  doc.text('Human Rights And Social Justice Mission', W / 2, 5.5, { align: 'center' });
+  doc.text('Human Rights and Social Justice Mission', W / 2, 5.5, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(5.5);
@@ -381,7 +381,7 @@ export const generateMemberCardPdf = (
   doc.text(`Contact: ${member.phone}`, backTextX, 17.5);
   doc.text(`Emergency Helpline: +91 11 2345 6789`, backTextX, 21);
   doc.text('If found, return to: Central Secretariat,', backTextX, 24.5);
-  doc.text('Human Rights And Social Justice Mission, New Delhi.', backTextX, 28);
+  doc.text('Human Rights and Social Justice Mission, New Delhi.', backTextX, 28);
 
   // Scannable Code 128 Barcode on PDF back face
   try {
@@ -478,13 +478,13 @@ export const printMemberCardHtml = (member: MemberProfile): void => {
         </style>
       </head>
       <body>
-        <div class="title">Human Rights And Social Justice Mission</div>
+        <div class="title">Human Rights and Social Justice Mission</div>
         <div class="sub">Official Digital Member Credential • Registered under Act XXI of 1860</div>
         <div class="cards-row">
           <!-- Front -->
           <div class="card">
             <div class="c-header">
-              <div class="c-title">Human Rights And Social Justice Mission</div>
+              <div class="c-title">Human Rights and Social Justice Mission</div>
               <div class="c-sub">MANAV ADHIKAR SANRAKSHAN TRUST</div>
             </div>
             <div class="c-body">
@@ -514,7 +514,7 @@ export const printMemberCardHtml = (member: MemberProfile): void => {
             </div>
             <div class="c-body" style="justify-content: space-between;">
               <div style="font-size: 11.5px; line-height: 1.5; color: #334155; margin-top: 6px;">
-                <p>1. This card certifies active membership in the Human Rights And Social Justice Mission.</p>
+                <p>1. This card certifies active membership in the Human Rights and Social Justice Mission.</p>
                 <p>2. Non-transferable and remains the property of the Mission.</p>
                 <p>3. In case of emergency or verification, visit <strong>hrsjm.org/verify</strong></p>
                 <p>Helpline: +91 11 2345 6789</p>
@@ -617,7 +617,7 @@ export const generate80GReceiptPdf = (member: MemberProfile, entry: MemberPassbo
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   doc.setTextColor(6, 41, 77);
-  doc.text('Human Rights And Social Justice Mission', W / 2, 26, { align: 'center' });
+  doc.text('Human Rights and Social Justice Mission', W / 2, 26, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
@@ -693,7 +693,7 @@ export const generate80GReceiptPdf = (member: MemberProfile, entry: MemberPassbo
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(15, 23, 42);
   doc.text(member.membershipNumber, 68, 111);
-  doc.text(entry.donorPan || 'ABCDE1234F', 156, 111);
+  doc.text(entry.donorPan || 'Not Provided', 156, 111);
   const addrText = `${member.address.line}, ${member.address.city}, ${member.address.state} - ${member.address.pincode}`;
   doc.text(doc.splitTextToSize(addrText, W - 95), 68, 119);
   doc.text(`${member.phone}  |  ${member.email}`, 68, 127);
@@ -788,7 +788,7 @@ export const generate80GReceiptPdf = (member: MemberProfile, entry: MemberPassbo
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(6, 41, 77);
-  doc.text('For Human Rights And Social Justice Mission', W - 30, sigY, { align: 'right' });
+  doc.text('For Human Rights and Social Justice Mission', W - 30, sigY, { align: 'right' });
 
   doc.setDrawColor(100, 116, 139);
   doc.setLineWidth(0.5);
@@ -833,7 +833,7 @@ export const downloadMemberGuidelinesPdf = (member: MemberProfile): void => {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   doc.setTextColor(255, 255, 255);
-  doc.text('Human Rights And Social Justice Mission', W / 2, 18, { align: 'center' });
+  doc.text('Human Rights and Social Justice Mission', W / 2, 18, { align: 'center' });
 
   doc.setFontSize(10);
   doc.setTextColor(250, 212, 101);
@@ -899,7 +899,7 @@ export const downloadMemberGuidelinesPdf = (member: MemberProfile): void => {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(148, 163, 184);
-  doc.text('Human Rights And Social Justice Mission • National Headquarters, New Delhi • Official Secretariat Document', W / 2, H - 16, { align: 'center' });
+  doc.text('Human Rights and Social Justice Mission • National Headquarters, New Delhi • Official Secretariat Document', W / 2, H - 16, { align: 'center' });
   doc.text('Verification & Information Portal: https://hrsjm.org/membership', W / 2, H - 11, { align: 'center' });
 
   doc.save(`HRSJM_Guidelines_${(member.fullName || 'Member').replace(/\s+/g, '_')}.pdf`);

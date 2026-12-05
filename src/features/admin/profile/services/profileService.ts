@@ -23,6 +23,13 @@ export class ProfileService {
     return ProfileService.instance;
   }
 
+  private formatDisplayDate(val?: string | null): string {
+    if (!val) return '';
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return String(val);
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
   public getProfile(): AdminProfile {
     const base = { ...INITIAL_ADMIN_PROFILE };
     try {
@@ -32,13 +39,34 @@ export class ProfileService {
       const userRaw = localStorage.getItem('hrsjm_user_profile');
       if (userRaw) {
         const u = JSON.parse(userRaw);
+        if (u.id) {
+          profile.adminId = u.admin_id || `ADM-${String(u.id).slice(0, 8).toUpperCase()}`;
+        }
         if (u.full_name) {
           profile.fullName = u.full_name;
           profile.accountName = u.full_name;
         }
         if (u.email) profile.email = u.email;
         if (u.mobile_number) profile.phone = u.mobile_number;
-        if (u.membership_number) profile.memberId = u.membership_number;
+        if (u.membership_number || u.member_id) {
+          profile.memberId = u.membership_number || u.member_id;
+        } else if (u.id && !profile.memberId) {
+          profile.memberId = `HRSJM-${String(u.id).slice(0, 8).toUpperCase()}`;
+        }
+        if (u.created_at) {
+          const since = this.formatDisplayDate(u.created_at);
+          if (since) profile.memberSince = since;
+        }
+        if (u.membership_expires_at || u.valid_till || u.valid_upto) {
+          const vt = this.formatDisplayDate(u.membership_expires_at || u.valid_till || u.valid_upto);
+          if (vt) profile.validTill = vt;
+        } else if (!profile.validTill) {
+          profile.validTill = 'Lifetime / Active';
+        }
+        if (u.status) {
+          profile.accountStatus =
+            String(u.status).toUpperCase() === 'ACTIVE' ? 'Active' : String(u.status);
+        }
         if (u.blood_group) profile.bloodGroup = u.blood_group;
         if (u.state) profile.state = u.state;
         if (u.city) profile.city = u.city;
@@ -51,6 +79,47 @@ export class ProfileService {
       // fallback to base
     }
     return base;
+  }
+
+  public async fetchLiveProfile(): Promise<AdminProfile> {
+    try {
+      const [meUser, memRes] = await Promise.all([
+        authService.fetchMe().catch(() => null),
+        apiClient.get<any>('/memberships/me').catch(() => null),
+      ]);
+      const mem = memRes?.data || memRes;
+      const current = this.getProfile();
+      const updated: AdminProfile = {
+        ...current,
+        ...(meUser?.id
+          ? {
+              adminId: `ADM-${String(meUser.id).slice(0, 8).toUpperCase()}`,
+              fullName: meUser.full_name || current.fullName,
+              accountName: meUser.full_name || current.accountName,
+              email: meUser.email || current.email,
+              phone: meUser.mobile_number || current.phone,
+              avatar: meUser.avatar !== undefined ? meUser.avatar : current.avatar,
+              dateOfBirth: (meUser as any).dob || current.dateOfBirth,
+              memberSince:
+                this.formatDisplayDate((meUser as any).created_at) || current.memberSince,
+            }
+          : {}),
+      };
+      if (mem && (mem.id || mem.membership_number)) {
+        if (mem.membership_number) updated.memberId = mem.membership_number;
+        const start = mem.start_date || mem.approved_at || mem.created_at;
+        if (start) updated.memberSince = this.formatDisplayDate(start) || updated.memberSince;
+        const end = mem.end_date || mem.expires_at || mem.valid_upto || mem.valid_till;
+        updated.validTill = end ? this.formatDisplayDate(end) : 'Lifetime / Active';
+        updated.hasAppliedMembership = true;
+        if (mem.status) updated.membershipStatus = mem.status;
+        if (mem.category?.name) updated.appliedMembershipType = mem.category.name;
+      }
+      this.saveProfile(updated);
+      return updated;
+    } catch {
+      return this.getProfile();
+    }
   }
 
   public saveProfile(profile: AdminProfile): void {
@@ -162,9 +231,14 @@ export class ProfileService {
         <head>
           <title>HRSJM Official ID Card - ${profile.fullName} (${profile.memberId})</title>
           <style>
+            * {
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+              box-sizing: border-box;
+            }
             @page {
-              size: A4 portrait;
-              margin: 15mm;
+              size: A4 landscape;
+              margin: 12mm;
             }
             body {
               font-family: 'Inter', Arial, sans-serif;
@@ -366,16 +440,25 @@ export class ProfileService {
               text-align: center;
             }
             @media print {
-              body {
-                background: none;
+              html, body {
+                background: #FFFFFF !important;
                 padding: 0;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
               }
               .no-print {
-                display: none;
+                display: none !important;
+              }
+              .cards-wrapper {
+                flex-wrap: nowrap !important;
+                gap: 20px;
+                margin-bottom: 0;
               }
               .card {
                 box-shadow: none;
-                border: 1px solid #000;
+                border: 1px solid #06294D;
+                break-inside: avoid;
+                page-break-inside: avoid;
               }
             }
           </style>

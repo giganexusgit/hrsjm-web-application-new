@@ -588,7 +588,7 @@ export const AccountingDashboardPage: React.FC = () => {
                           setSearchQuery(e.target.value);
                           setCurrentPage(1);
                         }}
-                        placeholder="Search voucher #, narration, party..."
+                        placeholder="Search voucher, narration, party..."
                         className="w-full pl-9 pr-8 py-2 rounded-lg border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 bg-slate-50/60 hover:bg-white focus:bg-white focus:border-[#011F39] focus:outline-none focus:ring-1 focus:ring-[#011F39] transition-colors"
                       />
                       {searchQuery && (

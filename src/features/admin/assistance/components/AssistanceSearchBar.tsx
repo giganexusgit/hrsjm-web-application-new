@@ -1,5 +1,5 @@
 import type React from 'react';
-import { Search, X, SlidersHorizontal, Plus, ChevronDown } from 'lucide-react';
+import { Search, X, SlidersHorizontal, ChevronDown } from 'lucide-react';
 import { CAUSE_OPTIONS } from '../data/assistanceFixtures';
 
 interface AssistanceSearchBarProps {
@@ -10,7 +10,6 @@ interface AssistanceSearchBarProps {
   selectedUrgency: string;
   onUrgencyChange: (urgency: string) => void;
   onOpenFilterModal: () => void;
-  onAddSeeker?: () => void;
   hasActiveFilters?: boolean;
 }
 
@@ -22,7 +21,6 @@ export const AssistanceSearchBar: React.FC<AssistanceSearchBarProps> = ({
   selectedUrgency,
   onUrgencyChange,
   onOpenFilterModal,
-  onAddSeeker,
   hasActiveFilters,
 }) => {
   return (
@@ -109,18 +107,6 @@ export const AssistanceSearchBar: React.FC<AssistanceSearchBarProps> = ({
             <span className="w-1.5 h-1.5 rounded-full bg-[#011F39] shrink-0" />
           )}
         </button>
-
-        {/* Create Aid Cause Button */}
-        {onAddSeeker && (
-          <button
-            type="button"
-            onClick={onAddSeeker}
-            className="h-10 px-4 text-xs sm:text-[13px] font-bold rounded-xl border border-transparent bg-[#011F39] hover:bg-[#06294D] text-[#FAD465] cursor-pointer shadow-xs hover:shadow transition-all flex items-center justify-center gap-1.5 w-full sm:w-auto shrink-0 whitespace-nowrap"
-          >
-            <Plus size={15} color="#FAD465" />
-            <span className="truncate">Create Aid Cause</span>
-          </button>
-        )}
       </div>
     </div>
   );

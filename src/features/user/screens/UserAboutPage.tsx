@@ -545,7 +545,7 @@ export const UserAboutPage: React.FC = () => {
       <div className="p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-[#072444] text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 shadow-lg border border-amber-400/20">
         <div>
           <h3 className="text-lg sm:text-xl font-extrabold text-white mb-1">
-            Join Hands With Human Rights And Social Justice Mission
+            Join Hands With Human Rights and Social Justice Mission
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
             Whether you are a legal professional, social worker, student, or concerned citizen, your involvement empowers grass-roots justice across India.
@@ -569,8 +569,8 @@ export const UserAboutPage: React.FC = () => {
                 location.pathname.startsWith('/member')
                   ? '/member/support'
                   : location.pathname.startsWith('/seeker')
-                  ? '/seeker/support'
-                  : '/contact'
+                    ? '/seeker/support'
+                    : '/contact'
               )
             }
             className="inline-flex items-center justify-center px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white bg-white/10 hover:bg-white/20 border border-white/20 transition-all cursor-pointer"
@@ -592,8 +592,8 @@ export const UserAboutPage: React.FC = () => {
             location.pathname.startsWith('/member')
               ? '/member/donate'
               : location.pathname.startsWith('/seeker')
-              ? '/seeker/causes'
-              : '/donations'
+                ? '/seeker/causes'
+                : '/donations'
           );
         }}
       />

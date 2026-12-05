@@ -238,7 +238,7 @@ export const LoginPage: React.FC = () => {
 
                 </div>
                 <div className="text-[10px] sm:text-[11px] font-bold text-[#FAD465] tracking-wider uppercase">
-                  Human Rights And Social Justice Mission
+                  Human Rights and Social Justice Mission
                 </div>
               </div>
             </Link>
@@ -481,7 +481,7 @@ export const LoginPage: React.FC = () => {
 
         {/* Security & Statutory Notice */}
         <div className="mt-6 text-center text-[11px] text-slate-400 space-y-1">
-          <div>Official Portal of the Human Rights And Social Justice Mission</div>
+          <div>Official Portal of the Human Rights and Social Justice Mission</div>
           <div>Authorized National Executive Personnel & Registered Members Only</div>
         </div>
       </section>

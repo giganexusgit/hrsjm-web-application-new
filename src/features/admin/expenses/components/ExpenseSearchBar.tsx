@@ -34,7 +34,8 @@ export const ExpenseSearchBar: React.FC<ExpenseSearchBarProps> = ({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '12px',
-        marginBottom: '16px',
+        padding: '14px 20px',
+        borderBottom: '1px solid #EDF2F7',
       }}
     >
       {/* Search Input Box */}
@@ -194,8 +195,19 @@ export const ExpenseSearchBar: React.FC<ExpenseSearchBarProps> = ({
         )}
 
         {typeof totalFilteredCount === 'number' && (
-          <div style={{ fontSize: '13px', color: '#6B7280', marginLeft: '4px' }}>
-            Showing <strong>{totalFilteredCount}</strong> vouchers
+          <div
+            style={{
+              fontSize: '12px',
+              color: '#475569',
+              backgroundColor: '#F8FAFC',
+              border: '1px solid #E2E8F0',
+              borderRadius: '8px',
+              padding: '7px 12px',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Showing <strong style={{ color: '#06294D' }}>{totalFilteredCount}</strong>{' '}
+            {totalFilteredCount === 1 ? 'voucher' : 'vouchers'}
           </div>
         )}
       </div>

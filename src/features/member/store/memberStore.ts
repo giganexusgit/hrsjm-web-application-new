@@ -503,7 +503,7 @@ class MemberStore {
       transactionId: txnId,
       status: 'SUCCESS',
       has80GReceipt: true,
-      donorPan: donorPan || 'ABCDE1234F',
+      donorPan: donorPan || undefined,
       section80GRef: `AAATH1234F${currentYear}${randomSuffix}`,
     };
 

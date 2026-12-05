@@ -229,7 +229,7 @@ export const ReceiptDetailsPage: React.FC = () => {
                   letterSpacing: '0.02em',
                 }}
               >
-                HUMAN RIGHTS SANRAKSHAN JYOTI MORCHA
+                Human Rights and Social Justice Mission
               </span>
             </div>
             <p style={{ margin: '4px 0 0 30px', fontSize: '12px', color: '#93C5FD' }}>
@@ -605,7 +605,7 @@ export const ReceiptDetailsPage: React.FC = () => {
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontWeight: 600, color: '#111827' }}>Authorized Signatory</div>
-            <div style={{ marginTop: '2px' }}>Human Rights Sanrakshan Jyoti Morcha</div>
+            <div style={{ marginTop: '2px' }}>Human Rights and Social Justice Mission</div>
           </div>
         </div>
       </div>

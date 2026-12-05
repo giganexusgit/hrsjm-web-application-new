@@ -33,7 +33,7 @@ export const BlogsListPage: React.FC = () => {
   const pageSize = 6;
 
   useEffect(() => {
-    blogsStore.fetchBlogs().catch(() => {});
+    blogsStore.fetchBlogs().catch(() => { });
   }, []);
 
   // Filter tabs with live counts
@@ -126,9 +126,8 @@ export const BlogsListPage: React.FC = () => {
         <div>
           <div style={styles.badgeRow}>
             <span style={styles.moduleBadge}>CONTENT & MEDIA</span>
-            <span style={styles.liveIndicator}>• Live Module</span>
           </div>
-          <h1 style={styles.title}>Articles & Blogs</h1>
+          <h1 style={styles.title}>Blogs</h1>
           <p style={styles.subtitle}>
             Editorial articles, humanitarian legal insights, thought leadership blogs and guides.
           </p>

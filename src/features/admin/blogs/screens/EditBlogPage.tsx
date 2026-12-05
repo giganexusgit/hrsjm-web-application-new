@@ -88,7 +88,7 @@ export const EditBlogPage: React.FC = () => {
         </p>
         <button onClick={() => navigate('/admin/blogs')} style={styles.backBtn}>
           <ArrowLeft size={16} />
-          <span>Back to Articles & Blogs</span>
+          <span>Back to Blogs</span>
         </button>
       </div>
     );

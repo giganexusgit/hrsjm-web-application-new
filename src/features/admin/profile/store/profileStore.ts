@@ -40,6 +40,15 @@ class ProfileStore {
     return this.state.profile;
   }
 
+  public refreshProfile = async (): Promise<void> => {
+    const live = await profileService.fetchLiveProfile();
+    this.state = {
+      ...this.state,
+      profile: live,
+    };
+    this.notify();
+  };
+
   public updatePersonalInfo = async (input: PersonalInfoInput): Promise<void> => {
     const updated = await profileService.updatePersonalInfo(input);
     this.state = {

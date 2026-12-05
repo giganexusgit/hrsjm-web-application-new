@@ -350,7 +350,7 @@ export const cashfreeService = {
 <body>
   <div class="receipt-box">
     <div class="header">
-      <h1 class="title">Human Rights And Social Justice Mission</h1>
+      <h1 class="title">Human Rights and Social Justice Mission</h1>
       <div class="sub">National Accreditation Directorate • Membership Registration Registry</div>
       <div class="badge">OFFICIAL MEMBERSHIP ENROLLMENT & PAYMENT SLIP</div>
     </div>

@@ -415,7 +415,7 @@ export const ApplicationDocumentViewerModal: React.FC<ApplicationDocumentViewerM
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '6px' }}>
                   <Award size={24} color="#06294D" />
                   <span style={{ fontSize: '13px', fontWeight: 800, color: '#06294D', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                    Human Rights And Social Justice Mission
+                    Human Rights and Social Justice Mission
                   </span>
                 </div>
                 <div style={{ fontSize: '10px', color: '#64748B', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}>

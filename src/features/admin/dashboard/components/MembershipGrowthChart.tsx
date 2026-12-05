@@ -125,14 +125,12 @@ export const MembershipGrowthChart: React.FC<MembershipGrowthChartProps> = ({
     return initial;
   });
   const [isLoading, setIsLoading] = useState(false);
-  const [isLiveConnected, setIsLiveConnected] = useState(false);
 
   // Sync when initial props arrive or change
   useEffect(() => {
     if (effectiveGrowth && effectiveGrowth.length > 0) {
       const parsed = parseMonthlyGrowth(effectiveGrowth);
       setCachedData((prev) => ({ ...prev, '6m': parsed }));
-      setIsLiveConnected(true);
     }
   }, [effectiveGrowth]);
 
@@ -156,7 +154,6 @@ export const MembershipGrowthChart: React.FC<MembershipGrowthChartProps> = ({
         if (data?.memberGrowth && Array.isArray(data.memberGrowth) && data.memberGrowth.length > 0) {
           const parsed = parseMonthlyGrowth(data.memberGrowth);
           setCachedData((prev) => ({ ...prev, [selectedRange]: parsed }));
-          setIsLiveConnected(true);
         }
       } catch (err) {
         console.warn(`Could not sync live member growth for range ${selectedRange}:`, err);
@@ -254,12 +251,6 @@ export const MembershipGrowthChart: React.FC<MembershipGrowthChartProps> = ({
               <TrendingUp size={16} color="#06294D" />
               <span style={styles.badgeLabel}>Growth Trajectory</span>
             </div>
-            {isLiveConnected && (
-              <span style={styles.liveBadge}>
-                <span style={styles.liveDot} />
-                Live API
-              </span>
-            )}
             {isLoading && (
               <RefreshCw size={13} className="animate-spin" style={{ color: '#06294D' }} />
             )}

@@ -513,7 +513,7 @@ export const SeekerRegistrationPage: React.FC = () => {
                 HRSJM
               </span>
               <span className="text-[10px] tracking-widest text-[#FAD465] uppercase font-semibold block">
-                Human Rights And Social Justice Mission
+                Human Rights and Social Justice Mission
               </span>
             </div>
           </Link>
@@ -573,20 +573,20 @@ export const SeekerRegistrationPage: React.FC = () => {
                   >
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs transition-all shadow-sm ${isPassed
-                          ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
-                          : isCurrent
-                            ? 'bg-[#011F39] text-[#FAD465] ring-4 ring-[#FAD465]/30'
-                            : 'bg-white border-2 border-slate-300 text-slate-400'
+                        ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
+                        : isCurrent
+                          ? 'bg-[#011F39] text-[#FAD465] ring-4 ring-[#FAD465]/30'
+                          : 'bg-white border-2 border-slate-300 text-slate-400'
                         }`}
                     >
                       {isPassed ? <Check size={18} strokeWidth={3} /> : item.step}
                     </div>
                     <span
                       className={`mt-2 text-xs font-semibold whitespace-nowrap ${isCurrent
-                          ? 'text-[#011F39]'
-                          : isPassed
-                            ? 'text-emerald-700'
-                            : 'text-slate-400'
+                        ? 'text-[#011F39]'
+                        : isPassed
+                          ? 'text-emerald-700'
+                          : 'text-slate-400'
                         }`}
                     >
                       {item.label}
@@ -688,8 +688,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                     value={personal.fullName}
                     onChange={(e) => handlePersonalChange('fullName', e.target.value)}
                     className={`w-full pl-10 pr-4 py-3 rounded-xl border text-sm font-medium transition focus:outline-none focus:ring-2 ${errors.fullName
-                        ? 'border-red-400 ring-red-100 bg-red-50/30'
-                        : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
+                      ? 'border-red-400 ring-red-100 bg-red-50/30'
+                      : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
                       }`}
                   />
                 </div>
@@ -718,10 +718,10 @@ export const SeekerRegistrationPage: React.FC = () => {
                       value={personal.phone}
                       onChange={(e) => handlePersonalChange('phone', e.target.value)}
                       className={`w-full px-3 py-3 rounded-r-xl border text-sm font-medium transition focus:outline-none focus:ring-2 ${errors.phone
-                          ? 'border-red-400 ring-red-100 bg-red-50/30'
-                          : verifiedPhone
-                            ? 'border-emerald-400 ring-emerald-100'
-                            : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
+                        ? 'border-red-400 ring-red-100 bg-red-50/30'
+                        : verifiedPhone
+                          ? 'border-emerald-400 ring-emerald-100'
+                          : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
                         }`}
                     />
                     <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
@@ -759,8 +759,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                       value={personal.email}
                       onChange={(e) => handlePersonalChange('email', e.target.value)}
                       className={`w-full pl-10 pr-10 py-3 rounded-xl border text-sm font-medium transition focus:outline-none focus:ring-2 ${errors.email
-                          ? 'border-red-400 ring-red-100 bg-red-50/30'
-                          : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
+                        ? 'border-red-400 ring-red-100 bg-red-50/30'
+                        : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
                         }`}
                     />
                     <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
@@ -803,8 +803,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                         type="button"
                         onClick={() => handlePersonalChange('gender', g)}
                         className={`py-3 px-3 rounded-xl text-xs font-bold border transition cursor-pointer text-center ${personal.gender === g
-                            ? 'bg-[#011F39] text-[#FAD465] border-[#011F39] shadow-sm'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          ? 'bg-[#011F39] text-[#FAD465] border-[#011F39] shadow-sm'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                           }`}
                       >
                         {g}
@@ -836,8 +836,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                       value={personal.password}
                       onChange={(e) => handlePersonalChange('password', e.target.value)}
                       className={`w-full pl-10 pr-10 py-3 rounded-xl border text-sm font-medium transition focus:outline-none focus:ring-2 ${errors.password
-                          ? 'border-red-400 ring-red-100 bg-red-50/30'
-                          : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
+                        ? 'border-red-400 ring-red-100 bg-red-50/30'
+                        : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
                         }`}
                     />
                     <button
@@ -870,8 +870,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                       value={personal.confirmPassword}
                       onChange={(e) => handlePersonalChange('confirmPassword', e.target.value)}
                       className={`w-full pl-10 pr-10 py-3 rounded-xl border text-sm font-medium transition focus:outline-none focus:ring-2 ${errors.confirmPassword
-                          ? 'border-red-400 ring-red-100 bg-red-50/30'
-                          : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
+                        ? 'border-red-400 ring-red-100 bg-red-50/30'
+                        : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
                         }`}
                     />
                     <button
@@ -946,8 +946,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                         key={doc.id}
                         onClick={() => setSelectedDocType(doc.id)}
                         className={`p-4 rounded-2xl border text-left cursor-pointer transition flex flex-col justify-between ${isSelected
-                            ? 'border-[#011F39] bg-[#011F39]/5 ring-2 ring-[#011F39]/20'
-                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
+                          ? 'border-[#011F39] bg-[#011F39]/5 ring-2 ring-[#011F39]/20'
+                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50'
                           }`}
                       >
                         <div>
@@ -969,8 +969,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                           </span>
                           <div
                             className={`w-4 h-4 rounded-full border flex items-center justify-center ${isSelected
-                                ? 'bg-[#011F39] border-[#011F39] text-[#FAD465]'
-                                : 'border-slate-300 bg-white'
+                              ? 'bg-[#011F39] border-[#011F39] text-[#FAD465]'
+                              : 'border-slate-300 bg-white'
                               }`}
                           >
                             {isSelected && <Check size={11} strokeWidth={3} />}
@@ -998,8 +998,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                       setErrors((prev) => ({ ...prev, otherDocName: undefined }));
                     }}
                     className={`w-full px-4 py-2.5 rounded-xl border text-sm font-medium bg-white focus:outline-none focus:ring-2 ${errors.otherDocName
-                        ? 'border-red-400 ring-red-100'
-                        : 'border-amber-300 focus:border-[#011F39] focus:ring-[#011F39]/10'
+                      ? 'border-red-400 ring-red-100'
+                      : 'border-amber-300 focus:border-[#011F39] focus:ring-[#011F39]/10'
                       }`}
                   />
                   {errors.otherDocName && (
@@ -1161,8 +1161,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                           setErrors((prev) => ({ ...prev, cause: undefined }));
                         }}
                         className={`p-3.5 rounded-2xl border text-left cursor-pointer transition ${isSelected
-                            ? 'border-[#011F39] bg-[#011F39]/5 ring-2 ring-[#011F39]/20'
-                            : 'border-slate-200 bg-white hover:border-slate-300'
+                          ? 'border-[#011F39] bg-[#011F39]/5 ring-2 ring-[#011F39]/20'
+                          : 'border-slate-200 bg-white hover:border-slate-300'
                           }`}
                       >
                         <div className="flex items-center justify-between mb-1">
@@ -1230,8 +1230,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                           }));
                         }}
                         className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${isSelected
-                            ? 'bg-[#011F39] text-[#FAD465] border-[#011F39]'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          ? 'bg-[#011F39] text-[#FAD465] border-[#011F39]'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                           }`}
                       >
                         ₹{amt.toLocaleString('en-IN')}
@@ -1262,8 +1262,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                       }));
                     }}
                     className={`w-full pl-8 pr-4 py-2.5 rounded-xl border text-sm font-bold transition focus:outline-none focus:ring-2 ${errors.requestedAmount
-                        ? 'border-red-400 ring-red-100'
-                        : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
+                      ? 'border-red-400 ring-red-100'
+                      : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
                       }`}
                   />
                 </div>
@@ -1287,8 +1287,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                         key={u.key}
                         onClick={() => setNeed((prev) => ({ ...prev, urgency: u.key }))}
                         className={`p-3 rounded-2xl border text-left cursor-pointer transition ${isSelected
-                            ? `border-2 ${u.borderActive} ${u.badgeBg}`
-                            : 'border-slate-200 bg-white hover:bg-slate-50'
+                          ? `border-2 ${u.borderActive} ${u.badgeBg}`
+                          : 'border-slate-200 bg-white hover:bg-slate-50'
                           }`}
                       >
                         <div className="flex items-center justify-between mb-1">
@@ -1321,8 +1321,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                     setErrors((prev) => ({ ...prev, description: undefined }));
                   }}
                   className={`w-full p-3.5 rounded-2xl border text-sm font-medium transition focus:outline-none focus:ring-2 ${errors.description
-                      ? 'border-red-400 ring-red-100 bg-red-50/30'
-                      : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
+                    ? 'border-red-400 ring-red-100 bg-red-50/30'
+                    : 'border-slate-200 focus:border-[#011F39] focus:ring-[#011F39]/10'
                     }`}
                 />
                 {errors.description && (
@@ -1789,10 +1789,10 @@ export const SeekerRegistrationPage: React.FC = () => {
 
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${trackedRecord.status === 'approved'
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                          : trackedRecord.status === 'rejected'
-                            ? 'bg-red-100 text-red-800 border border-red-200'
-                            : 'bg-amber-100 text-amber-800 border border-amber-200'
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                        : trackedRecord.status === 'rejected'
+                          ? 'bg-red-100 text-red-800 border border-red-200'
+                          : 'bg-amber-100 text-amber-800 border border-amber-200'
                         }`}
                     >
                       {trackedRecord.status === 'approved'
@@ -1855,8 +1855,8 @@ export const SeekerRegistrationPage: React.FC = () => {
                       <div key={idx} className="flex items-start gap-2.5 text-xs">
                         <div
                           className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[9px] font-bold ${step.completed
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-slate-300 text-slate-600'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-300 text-slate-600'
                             }`}
                         >
                           {step.completed ? '✓' : idx + 1}

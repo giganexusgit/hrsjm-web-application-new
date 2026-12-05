@@ -18,7 +18,10 @@ export function getPublicVerificationUrl(tokenOrId: string): string {
   ).trim();
 
   if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) {
-    return `${envUrl.replace(/\/+$/, '')}/verify/${clean}`;
+    const base = envUrl.replace(/\/+$/, '');
+    return base.toLowerCase().endsWith('/verify')
+      ? `${base}/${clean}`
+      : `${base}/verify/${clean}`;
   }
 
   // 2. If the current browser is running on a genuine public domain (Vercel, custom domain, etc.)

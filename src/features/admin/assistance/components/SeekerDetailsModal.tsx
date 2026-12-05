@@ -776,7 +776,7 @@ export const SeekerDetailsModal: React.FC<SeekerDetailsModalProps> = ({
           }}
         >
           <div style={{ fontSize: '12.5px', color: '#6B7280' }}>
-            Registered under Human Rights And Social Justice Mission Relief Fund
+            Registered under Human Rights and Social Justice Mission Relief Fund
           </div>
 
           <button

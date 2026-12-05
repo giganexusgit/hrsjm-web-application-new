@@ -51,7 +51,7 @@ const NewsFilterModalContent: React.FC<NewsFilterModalProps> = ({
       <div style={styles.modal}>
         {/* Header */}
         <div style={styles.header}>
-          <h2 style={styles.title}>Filter News & Press</h2>
+          <h2 style={styles.title}>Filter News</h2>
           <button onClick={onClose} style={styles.closeBtn}>
             <X size={20} color="#64748B" />
           </button>

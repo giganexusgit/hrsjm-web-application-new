@@ -274,7 +274,7 @@ export const UserRightDetailsPage: React.FC<UserRightDetailsPageProps> = ({
     if (document.body) document.body.scrollTop = 0;
 
     let mounted = true;
-    apiClient.post(ENDPOINTS.rights.recordView(effectiveRightId), {}).catch(() => {});
+    apiClient.post(ENDPOINTS.rights.recordView(effectiveRightId), {}).catch(() => { });
     apiClient
       .get<any>(ENDPOINTS.rights.getById(effectiveRightId))
       .then((res) => {
@@ -283,7 +283,7 @@ export const UserRightDetailsPage: React.FC<UserRightDetailsPageProps> = ({
           setRemoteDetail(data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       mounted = false;
     };
@@ -379,11 +379,10 @@ export const UserRightDetailsPage: React.FC<UserRightDetailsPageProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-150 cursor-pointer ${
-                isActive
+              className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap transition-all duration-150 cursor-pointer ${isActive
                   ? 'bg-[#E9B82E] text-[#06294D] shadow-xs'
                   : 'bg-white hover:bg-slate-100/90 text-slate-600 border border-slate-200/80 shadow-2xs'
-              }`}
+                }`}
             >
               {tab.label}
             </button>

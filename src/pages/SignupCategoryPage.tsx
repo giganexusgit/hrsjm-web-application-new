@@ -114,7 +114,7 @@ export const SignupCategoryPage: React.FC = () => {
                 HRSJM
               </span>
               <span className="text-[9px] font-bold text-[#FAD465] tracking-widest uppercase mt-0.5">
-                Human Rights And Social Justice Mission
+                Human Rights and Social Justice Mission
               </span>
             </div>
           </Link>
@@ -210,7 +210,7 @@ export const SignupCategoryPage: React.FC = () => {
                 Select Your Official Participation Category
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Choose the role you wish to register under within the Human Rights And Social Justice Mission.
+                Choose the role you wish to register under within the Human Rights and Social Justice Mission.
               </p>
             </div>
           </div>
@@ -319,7 +319,7 @@ export const SignupCategoryPage: React.FC = () => {
 
       {/* Footer */}
       <footer className="w-full text-center py-5 text-xs text-slate-500 border-t border-slate-200 bg-white">
-        <p>© {CURRENT_YEAR} Human Rights And Social Justice Mission (HRSJM). All rights reserved.</p>
+        <p>© {CURRENT_YEAR} Human Rights and Social Justice Mission (HRSJM). All rights reserved.</p>
       </footer>
     </div>
   );

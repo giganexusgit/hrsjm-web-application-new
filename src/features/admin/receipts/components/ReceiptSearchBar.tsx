@@ -57,7 +57,7 @@ export const ReceiptSearchBar: React.FC<ReceiptSearchBarProps> = ({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search voucher #, payer, phone, cause or ref..."
+          placeholder="Search voucher, payer, phone, cause or ref..."
           className="w-full h-9 pl-9 pr-8 rounded-lg border border-[#DBE5EE] text-xs text-[#0B2F52] placeholder-[#718096] bg-[#F8FAFC] hover:bg-white focus:bg-white focus:outline-none focus:border-[#06294D] focus:ring-1 focus:ring-[#06294D] transition-colors"
         />
         {searchQuery && (

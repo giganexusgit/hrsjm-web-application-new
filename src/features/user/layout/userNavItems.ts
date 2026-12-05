@@ -79,7 +79,7 @@ export const USER_NAV_GROUPS: UserNavGroup[] = [
       },
       {
         id: 'user-blogs',
-        title: 'Articles & Blogs',
+        title: 'Blogs',
         path: '/blogs',
         icon: BookOpen,
       },

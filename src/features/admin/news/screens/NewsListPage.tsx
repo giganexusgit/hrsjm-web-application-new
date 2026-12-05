@@ -107,9 +107,8 @@ export const NewsListPage: React.FC = () => {
         <div>
           <div style={styles.badgeRow}>
             <span style={styles.moduleBadge}>CONTENT & MEDIA</span>
-            <span style={styles.liveIndicator}>• Live Module</span>
           </div>
-          <h1 style={styles.title}>News & Press</h1>
+          <h1 style={styles.title}>News</h1>
           <p style={styles.subtitle}>
             National press releases, humanitarian legal updates, organizational bulletins and public statements.
           </p>

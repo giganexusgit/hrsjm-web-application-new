@@ -62,7 +62,7 @@ const BlogFilterModalContent: React.FC<BlogFilterModalProps> = ({
       <div style={styles.modal}>
         {/* Header */}
         <div style={styles.header}>
-          <h2 style={styles.title}>Filter Articles & Blogs</h2>
+          <h2 style={styles.title}>Filter Blogs</h2>
           <button onClick={onClose} style={styles.closeBtn}>
             <X size={20} color="#64748B" />
           </button>

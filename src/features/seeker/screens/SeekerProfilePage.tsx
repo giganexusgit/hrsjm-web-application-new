@@ -27,17 +27,17 @@ export const SeekerProfilePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'PERSONAL' | 'ADDRESS' | 'DOCS' | 'SECURITY'>('PERSONAL');
 
   // Form states - Personal
-  const [fullName, setFullName] = useState(user?.full_name || 'HRSJM Test Seeker');
-  const [email, setEmail] = useState(user?.email || 'seeker@hrsjm.org');
-  const [phone, setPhone] = useState(user?.mobile_number || '9888880004');
-  const [bloodGroup, setBloodGroup] = useState((user as any)?.blood_group || 'O+');
-  const [occupation, setOccupation] = useState((user as any)?.occupation || 'Daily Wage / Self Employed');
-  const [guardianName, setGuardianName] = useState((user as any)?.father_name || 'Late R.K. Seeker');
+  const [fullName, setFullName] = useState(user?.full_name || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [phone, setPhone] = useState(user?.mobile_number || '');
+  const [bloodGroup, setBloodGroup] = useState((user as any)?.blood_group || '');
+  const [occupation, setOccupation] = useState((user as any)?.occupation || '');
+  const [guardianName, setGuardianName] = useState((user as any)?.father_name || '');
 
   // Form states - Address
-  const [addressLine, setAddressLine] = useState(user?.address || 'HRSJM Social Welfare Center, Bandra West');
-  const [city, setCity] = useState(user?.city || 'Mumbai');
-  const [stateName, setStateName] = useState(user?.state || 'Maharashtra');
+  const [addressLine, setAddressLine] = useState(user?.address || '');
+  const [city, setCity] = useState(user?.city || '');
+  const [stateName, setStateName] = useState(user?.state || '');
   const [pincode, setPincode] = useState(user?.pincode || '400050');
 
   // Security password states

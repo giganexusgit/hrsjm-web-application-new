@@ -2,7 +2,6 @@ import type React from 'react';
 import { useState, useMemo, useSyncExternalStore, useEffect } from 'react';
 import {
   UserCheck,
-  Plus,
   Download,
   AlertCircle,
   ChevronLeft,
@@ -319,28 +318,6 @@ export const MembersListPage: React.FC = () => {
             <Download size={14} />
             <span>Export CSV</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => setAddModalVisible(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '9px 18px',
-              fontSize: '13.5px',
-              fontWeight: 600,
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: '#011F39',
-              color: '#FAD465',
-              cursor: 'pointer',
-              boxShadow: '0 2px 4px rgba(1, 31, 57, 0.15)',
-            }}
-          >
-            <Plus size={16} color="#FAD465" />
-            <span>Add Member</span>
-          </button>
         </div>
       </div>
 
@@ -384,7 +361,6 @@ export const MembersListPage: React.FC = () => {
           sortOption={sortOption}
           onSortChange={setSortOption}
           onOpenFilterModal={() => setFilterModalVisible(true)}
-          onAddMember={() => setAddModalVisible(true)}
           hasActiveFilters={selectedCategory !== 'ALL' || sortOption !== 'default'}
         />
 

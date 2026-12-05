@@ -35,8 +35,7 @@ export const UserSidebar: React.FC<UserSidebarProps> = ({
 
       {/* Sidebar Container: Fully Fixed on Viewport */}
       <aside
-        className={`fixed top-0 left-0 h-screen h-[100dvh] bg-[#06294D] text-white flex flex-col border-r border-[#123F68] select-none transition-all duration-300 ease-in-out shrink-0 ${
-          mobileOpen
+        className={`fixed top-0 left-0 h-screen h-[100dvh] bg-[#06294D] text-white flex flex-col border-r border-[#123F68] select-none transition-all duration-300 ease-in-out shrink-0 ${mobileOpen
             ? 'sidebar-mobile-open z-50 translate-x-0 w-[270px]'
             : '-translate-x-full min-[1025px]:translate-x-0 z-30'
           } ${collapsed && !mobileOpen ? 'min-[1025px]:w-[74px]' : 'min-[1025px]:w-[268px]'}`}
@@ -50,7 +49,7 @@ export const UserSidebar: React.FC<UserSidebarProps> = ({
             {(!collapsed || mobileOpen) ? (
               <div className="flex flex-col min-w-0">
                 <span className="text-[13px] font-extrabold text-white leading-snug tracking-tight font-serif">
-                  Human Rights And Social Justice Mission
+                  Human Rights and Social Justice Mission
                 </span>
                 <span className="text-[9px] font-bold text-[#FAD465] uppercase tracking-wider leading-tight mt-0.5">
                   User Portal
@@ -141,8 +140,8 @@ export const UserSidebar: React.FC<UserSidebarProps> = ({
                           {(!collapsed || mobileOpen) && effectiveBadge && (
                             <span
                               className={`px-1.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${isActive
-                                  ? 'bg-[#FAD465] text-[#06294D]'
-                                  : 'bg-red-500 text-white'
+                                ? 'bg-[#FAD465] text-[#06294D]'
+                                : 'bg-red-500 text-white'
                                 }`}
                             >
                               {effectiveBadge}

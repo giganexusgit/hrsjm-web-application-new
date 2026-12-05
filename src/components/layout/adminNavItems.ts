@@ -54,8 +54,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     groupTitle: 'CONTENT & MEDIA',
     items: [
       { id: 'events', title: 'Events Management', path: '/admin/events', icon: Calendar },
-      { id: 'news', title: 'News & Press', path: '/admin/news', icon: Newspaper },
-      { id: 'blogs', title: 'Articles & Blogs', path: '/admin/blogs', icon: BookOpen },
+      { id: 'news', title: 'News', path: '/admin/news', icon: Newspaper },
+      { id: 'blogs', title: 'Blogs', path: '/admin/blogs', icon: BookOpen },
       { id: 'rights', title: 'Know Your Rights', path: '/admin/rights', icon: Scale },
     ],
   },

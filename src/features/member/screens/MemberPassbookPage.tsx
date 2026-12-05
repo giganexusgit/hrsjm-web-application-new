@@ -99,7 +99,9 @@ export const MemberPassbookPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0">
               <div className="bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-2.5 rounded-xl flex items-center justify-between sm:block sm:text-right">
                 <span className="text-[11px] text-slate-300 block">Registered Donor PAN</span>
-                <span className="text-sm font-mono font-bold text-[#FAD465]">ABCDE1234F</span>
+                <span className="text-sm font-mono font-bold text-[#FAD465]">
+                  {(member as any).panNumber || 'Not Provided'}
+                </span>
               </div>
 
               <button
@@ -159,7 +161,7 @@ export const MemberPassbookPage: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search receipt #, UTR, or cause..."
+            placeholder="Search receipt, UTR, or cause..."
             className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-[#06294D]"
           />
         </div>
@@ -173,8 +175,8 @@ export const MemberPassbookPage: React.FC = () => {
             type="button"
             onClick={() => setTypeFilter('ALL')}
             className={`px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${typeFilter === 'ALL'
-                ? 'bg-[#06294D] text-white'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+              ? 'bg-[#06294D] text-white'
+              : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
           >
             All ({passbook.length})
@@ -183,8 +185,8 @@ export const MemberPassbookPage: React.FC = () => {
             type="button"
             onClick={() => setTypeFilter('DONATION')}
             className={`px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${typeFilter === 'DONATION'
-                ? 'bg-[#06294D] text-white'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+              ? 'bg-[#06294D] text-white'
+              : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
           >
             Donations
@@ -193,8 +195,8 @@ export const MemberPassbookPage: React.FC = () => {
             type="button"
             onClick={() => setTypeFilter('MEMBERSHIP_RENEWAL')}
             className={`px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${typeFilter === 'MEMBERSHIP_RENEWAL'
-                ? 'bg-[#06294D] text-white'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+              ? 'bg-[#06294D] text-white'
+              : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
           >
             Renewals
@@ -203,8 +205,8 @@ export const MemberPassbookPage: React.FC = () => {
             type="button"
             onClick={() => setTypeFilter('MEMBERSHIP_FEE')}
             className={`px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${typeFilter === 'MEMBERSHIP_FEE'
-                ? 'bg-[#06294D] text-white'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+              ? 'bg-[#06294D] text-white'
+              : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
           >
             Induction Fees
@@ -424,7 +426,7 @@ export const MemberPassbookPage: React.FC = () => {
                 Official Computerized Voucher
               </span>
               <h2 className="text-xl font-black text-[#06294D]">
-                Human Rights And Social Justice Mission
+                Human Rights and Social Justice Mission
               </h2>
               <p className="text-xs text-slate-500">
                 80G Order: CIT(E)/DELHI/80G/2021-22/A/10492 • PAN: AAATH1234F
@@ -456,7 +458,7 @@ export const MemberPassbookPage: React.FC = () => {
                 <span className="text-slate-400 block text-[11px]">Received From (Donor / Member)</span>
                 <span className="font-bold text-[#06294D] text-sm">{member.fullName}</span>
                 <span className="text-slate-500 block text-[11px]">
-                  Member ID: {member.membershipNumber} • PAN: {selectedReceipt.donorPan || 'ABCDE1234F'}
+                  Member ID: {member.membershipNumber || '—'} • PAN: {selectedReceipt.donorPan || 'Not Provided'}
                 </span>
               </div>
 
@@ -529,7 +531,7 @@ export const MemberPassbookPage: React.FC = () => {
             donorName: member.fullName,
             donorMobile: member.phone,
             donorEmail: member.email,
-            panNumber: 'ABCDE1234F',
+            panNumber: (member as any).panNumber || undefined,
             need80GReceipt: true,
           }}
           onSuccess={(receipt) => {

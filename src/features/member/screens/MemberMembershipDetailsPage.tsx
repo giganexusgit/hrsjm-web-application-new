@@ -689,7 +689,7 @@ export const MemberMembershipDetailsPage: React.FC = () => {
 
             <div className="p-5 overflow-y-auto space-y-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
               <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 font-semibold text-xs">
-                Official Charter of Human Rights And Social Justice Mission (Registered under Societies Registration Act XXI of 1860).
+                Official Charter of Human Rights and Social Justice Mission (Registered under Societies Registration Act XXI of 1860).
               </div>
               <h4 className="font-bold text-[#06294D]">1. Code of Conduct &amp; Ethics</h4>
               <p>

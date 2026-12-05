@@ -20,15 +20,20 @@ export const SeekerIdCardPage: React.FC = () => {
   const [isFlipped, setIsFlipped] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
 
-  const fullName = user?.full_name || 'HRSJM Test Seeker';
+  const fullName = user?.full_name || 'Applicant';
   const roleSubtitle = 'User';
-  // In Image 2, the Member ID row displays "Member ID        :" with the ID value or blank if not assigned yet
   const seekerId = (user as any)?.member_id || (user as any)?.seeker_id || '';
-  const validTill = '10 Nov 2027';
-  const joinedOn = '12 Sept 2026';
-  const status = 'Active';
+  const joinedRaw = (user as any)?.created_at;
+  const joinedOn = joinedRaw
+    ? new Date(joinedRaw).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    : '—';
+  const validTillRaw = (user as any)?.membership_expires_at || (user as any)?.valid_till;
+  const validTill = validTillRaw
+    ? new Date(validTillRaw).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    : 'Active';
+  const status = (user as any)?.status === 'ACTIVE' || !(user as any)?.status ? 'Active' : String((user as any).status);
 
-  const effectiveQrData = seekerId || `HRSJM-SEK-${(user?.id || '4004').slice(-4).toUpperCase()}`;
+  const effectiveQrData = seekerId || (user?.id ? `HRSJM-SEK-${user.id.slice(-4).toUpperCase()}` : 'HRSJM-SEK');
   const modalQrMatrix = React.useMemo(() => generateQrMatrix(effectiveQrData, 29), [effectiveQrData]);
 
   const handlePrint = () => {
@@ -78,7 +83,7 @@ export const SeekerIdCardPage: React.FC = () => {
         </head>
         <body>
           <div class="header-info">
-            <h1>Human Rights And Social Justice Mission</h1>
+            <h1>Human Rights and Social Justice Mission</h1>
             <p>Official Digital Identification Pass • Registered Act XXI of 1860</p>
           </div>
 
@@ -91,7 +96,7 @@ export const SeekerIdCardPage: React.FC = () => {
                 </div>
                 <div>
                   <div class="org-title">HRSJM</div>
-                  <div class="org-sub">Human Rights And Social Justice Mission</div>
+                  <div class="org-sub">Human Rights and Social Justice Mission</div>
                   <div class="org-hi">मानव अधिकार एवं सामाजिक न्याय मिशन</div>
                 </div>
               </div>

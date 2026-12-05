@@ -5,10 +5,7 @@ import {
   Printer,
   Download,
   ShieldCheck,
-  QrCode,
-  Calendar,
   CheckCircle2,
-  FileCheck,
 } from 'lucide-react';
 import { useProfile } from '../store/profileStore';
 import { IdCardSvgPreview } from '../components/IdCardSvgPreview';
@@ -126,56 +123,7 @@ export const MyIdCardPage: React.FC = () => {
 
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Valid Through</span>
-                <span className="text-sm font-bold text-emerald-700 break-words">{profile.validTill || '31 Dec 2027'}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Verification & Legal Security Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 w-full min-w-0 box-border">
-            <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-5">
-              <FileCheck size={18} color="#06294D" />
-              <h2 className="text-base font-bold text-[#011F39] m-0">Security Specifications & Verification</h2>
-            </div>
-
-            <div className="flex flex-col gap-4 w-full min-w-0">
-              <div className="flex items-start gap-3">
-                <QrCode size={18} color="#06294D" className="shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <strong className="text-xs sm:text-sm font-bold text-[#011F39] block mb-0.5">
-                    Cryptographic 2D Quick Response Pattern
-                  </strong>
-                  <p className="text-xs text-slate-500 leading-relaxed m-0">
-                    Embedded high-contrast verification matrix linked to central HRSJM trust servers.
-                    Scannable by law enforcement and institutional authorities.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <ShieldCheck size={18} color="#C9971A" className="shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <strong className="text-xs sm:text-sm font-bold text-[#011F39] block mb-0.5">
-                    Central Trust Seal & Dual Verification
-                  </strong>
-                  <p className="text-xs text-slate-500 leading-relaxed m-0">
-                    Includes golden embossed watermark seal, registration HR018201200116,
-                    and countersigned by the National Registrar.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <Calendar size={18} color="#059669" className="shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <strong className="text-xs sm:text-sm font-bold text-[#011F39] block mb-0.5">
-                    Statutory Validity Tenure
-                  </strong>
-                  <p className="text-xs text-slate-500 leading-relaxed m-0">
-                    Valid across all Indian states and Union Territories through {profile.validTill || '31 Dec 2027'}.
-                    Card renewal requires annual administrative review.
-                  </p>
-                </div>
+                <span className="text-sm font-bold text-emerald-700 break-words">{profile.validTill || 'Lifetime / Active'}</span>
               </div>
             </div>
           </div>

@@ -11,10 +11,10 @@ export const MemberSettingsPage: React.FC = () => {
   const { user } = useAuth();
   const { member, updateProfile } = useCurrentMember();
 
-  const effectiveName = user?.full_name || member.fullName || 'SAHIL Test Member';
-  const effectiveEmail = user?.email || member.email || 'member@hrsjm.org';
+  const effectiveName = user?.full_name || member.fullName || 'Member';
+  const effectiveEmail = user?.email || member.email || '';
   const effectivePhone =
-    user?.mobile_number || (user as any)?.phone || member.phone || '9888880002';
+    user?.mobile_number || (user as any)?.phone || member.phone || '';
   const validAvatarUrl =
     getValidAvatarUrl(member.avatarUrl) || getValidAvatarUrl(user?.avatar);
 

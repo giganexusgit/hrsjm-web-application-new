@@ -223,7 +223,7 @@ export const MemberIdCardModal: React.FC<MemberIdCardModalProps> = ({
                           lineHeight: 1.1,
                         }}
                       >
-                        Human Rights And Social Justice Mission
+                        Human Rights and Social Justice Mission
                       </div>
                       <div style={{ fontSize: '8px', color: '#FAD465', fontWeight: 600 }}>
                         Regd. Under Indian Trust Act · Govt of India
@@ -454,7 +454,7 @@ export const MemberIdCardModal: React.FC<MemberIdCardModalProps> = ({
                     lineHeight: 1.2,
                   }}
                 >
-                  <b>NOTICE:</b> This card remains the property of Human Rights And Social Justice Mission. Central Registry: hrsjm.org/verify
+                  <b>NOTICE:</b> This card remains the property of Human Rights and Social Justice Mission. Central Registry: hrsjm.org/verify
                 </div>
               </div>
             )}

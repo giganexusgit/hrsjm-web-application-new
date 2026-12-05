@@ -137,7 +137,7 @@ export const HrsjmLogo: React.FC<HrsjmLogoProps> = ({
                     }`}
                   style={{ fontSize: `${Math.max(8.5, dim * 0.2)}px` }}
                 >
-                  Human Rights And Social Justice Mission
+                  Human Rights and Social Justice Mission
                 </span>
                 <span
                   className={`tracking-wide font-medium mt-0.5 ${isLight ? 'text-slate-300' : 'text-slate-500'

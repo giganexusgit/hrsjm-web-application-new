@@ -98,7 +98,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                     lineHeight: 1.25,
                   }}
                 >
-                  Human Rights And Social Justice Mission
+                  Human Rights and Social Justice Mission
                 </span>
                 <span
                   style={{

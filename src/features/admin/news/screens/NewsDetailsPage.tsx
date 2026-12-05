@@ -41,7 +41,7 @@ export const NewsDetailsPage: React.FC = () => {
         </p>
         <button onClick={() => navigate('/admin/news')} style={styles.backBtn}>
           <ArrowLeft size={16} />
-          <span>Back to News & Press</span>
+          <span>Back to News</span>
         </button>
       </div>
     );

@@ -99,16 +99,16 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ voucher, onCancelVouch
       }`}
     >
       {/* 1. Voucher No & Stream */}
-      <td className="py-3.5 px-4 align-top">
+      <td className="py-3.5 px-4 align-middle">
         <div className="flex items-start gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-[#EDF2F7] border border-[#DBE5EE] text-[#07294E] flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#FFF9E6] group-hover:border-[#FDE68A] transition-colors">
             <FileText size={14} />
           </div>
 
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-2">
               <span
-                className={`font-mono text-xs font-bold tracking-tight transition-colors ${
+                className={`font-mono text-xs font-bold tracking-tight whitespace-nowrap transition-colors ${
                   isCancelled
                     ? 'text-slate-400 line-through'
                     : 'text-[#06294D] group-hover:text-[#B45309]'
@@ -116,7 +116,9 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ voucher, onCancelVouch
               >
                 {voucher.voucher_number}
               </span>
+            </div>
 
+            <div className="flex items-center gap-1.5 flex-wrap">
               <span
                 className="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap"
                 style={{
@@ -127,17 +129,10 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ voucher, onCancelVouch
               >
                 {classified.categoryLabel}
               </span>
-            </div>
-
-            <div className="flex items-center gap-2 text-[11px] text-[#64748B] font-medium flex-wrap">
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <Calendar size={10.5} className="text-[#94A3B8] shrink-0" />
-                {formatDate(voucher.receipt_date || voucher.created_at)}
-              </span>
 
               {classified.sourceBadgeText && (
                 <span
-                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded whitespace-nowrap"
+                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap"
                   style={{
                     backgroundColor: classified.sourceBadgeBg,
                     color: classified.sourceBadgeColor,
@@ -156,6 +151,13 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ voucher, onCancelVouch
               )}
             </div>
 
+            <div className="flex items-center gap-2 text-[11px] text-[#64748B] font-medium flex-wrap">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <Calendar size={10.5} className="text-[#94A3B8] shrink-0" />
+                {formatDate(voucher.receipt_date || voucher.created_at)}
+              </span>
+            </div>
+
             {classified.sourceHighlightValue && (
               <div
                 className="text-[11px] text-[#64748B] truncate"
@@ -172,7 +174,7 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ voucher, onCancelVouch
       </td>
 
       {/* 2. Received From / Payer */}
-      <td className="py-3.5 px-4 align-top">
+      <td className="py-3.5 px-4 align-middle">
         <div className="flex items-start gap-2.5 min-w-0">
           <div className="w-7 h-7 rounded-full bg-[#06294D] text-[#FAD465] font-bold text-[10.5px] flex items-center justify-center shrink-0 mt-0.5">
             {initials}
@@ -199,7 +201,7 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ voucher, onCancelVouch
       </td>
 
       {/* 3. Account Allocation */}
-      <td className="py-3.5 px-4 align-top">
+      <td className="py-3.5 px-4 align-middle">
         <div className="min-w-0">
           <div
             className="font-semibold text-xs text-[#0B2F52] truncate"
@@ -217,7 +219,7 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ voucher, onCancelVouch
       </td>
 
       {/* 4. Payment Method */}
-      <td className="py-3.5 px-4 align-top whitespace-nowrap">
+      <td className="py-3.5 px-4 align-middle whitespace-nowrap">
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#F8FAFC] text-[#06294D] border border-[#DBE5EE] whitespace-nowrap">
           {getMethodIcon(voucher.payment_method)}
           <span>{getMethodLabel(voucher.payment_method)}</span>
@@ -225,7 +227,7 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ voucher, onCancelVouch
       </td>
 
       {/* 5. Amount & Status */}
-      <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">
+      <td className="py-3.5 px-4 align-middle text-right whitespace-nowrap">
         <div
           className={`font-sans tabular-nums font-extrabold text-[13.5px] ${
             isCancelled ? 'text-slate-400 line-through' : 'text-[#011F39]'
@@ -257,21 +259,21 @@ export const ReceiptCard: React.FC<ReceiptCardProps> = ({ voucher, onCancelVouch
           <button
             type="button"
             onClick={() => navigate(`/admin/receipts/${voucher.id}`)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EDF2F7] hover:bg-[#06294D] text-[#06294D] hover:text-white border border-[#DBE5EE] hover:border-[#06294D] text-[11px] font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#EDF2F7] hover:bg-[#06294D] text-[#06294D] hover:text-white border border-[#DBE5EE] hover:border-[#06294D] text-[11px] font-semibold transition cursor-pointer"
             title="View Voucher Slip"
           >
-            <Eye size={12.5} />
-            <span>Slip</span>
+            <Eye size={13} />
+            <span>View Slip</span>
           </button>
 
           {!isCancelled && onCancelVoucher && (
             <button
               type="button"
               onClick={() => onCancelVoucher(voucher)}
-              className="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-[#DBE5EE] hover:border-rose-200 transition cursor-pointer"
+              className="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-[#DBE5EE] hover:border-rose-200 transition cursor-pointer"
               title="Void / Cancel Voucher"
             >
-              <XCircle size={13.5} />
+              <XCircle size={14} />
             </button>
           )}
         </div>

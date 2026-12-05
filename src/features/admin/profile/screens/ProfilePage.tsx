@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   IdCard,
@@ -10,7 +10,7 @@ import {
   ChevronRight,
   ExternalLink,
 } from 'lucide-react';
-import { useProfile } from '../store/profileStore';
+import { useProfile, profileStore } from '../store/profileStore';
 import { ProfileSummaryCard } from '../components/ProfileSummaryCard';
 import { PersonalInfoCard } from '../components/PersonalInfoCard';
 import { AdminDetailsCard } from '../components/AdminDetailsCard';
@@ -37,6 +37,10 @@ export const ProfilePage: React.FC = () => {
   const [editAdminOpen, setEditAdminOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+
+  useEffect(() => {
+    profileStore.refreshProfile().catch(() => {});
+  }, []);
 
   // Consume toast if active
   const toastText = stagedMessage;

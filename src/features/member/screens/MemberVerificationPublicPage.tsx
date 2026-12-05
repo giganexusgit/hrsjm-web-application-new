@@ -259,10 +259,10 @@ export const MemberVerificationPublicPage: React.FC = () => {
                 </span>
                 <span
                   className={`font-black text-base block ${validity === 'VALID'
-                      ? 'text-emerald-700'
-                      : validity === 'EXPIRED'
-                        ? 'text-amber-700'
-                        : 'text-red-700'
+                    ? 'text-emerald-700'
+                    : validity === 'EXPIRED'
+                      ? 'text-amber-700'
+                      : 'text-red-700'
                     }`}
                 >
                   {data.cardValidity}
@@ -326,7 +326,7 @@ export const MemberVerificationPublicPage: React.FC = () => {
       <footer className="bg-[#031735] text-white py-6 border-t border-[#CAA048]/40 text-center text-xs">
         <div className="max-w-4xl mx-auto px-4">
           <p className="font-medium text-slate-300">
-            Human Rights And Social Justice Mission (HRSJM)
+            Human Rights and Social Justice Mission (HRSJM)
           </p>
         </div>
       </footer>

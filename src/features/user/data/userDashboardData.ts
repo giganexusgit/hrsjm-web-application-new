@@ -172,7 +172,7 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
 
 export const DEFAULT_ABOUT_VIDEO: AboutVideoData = {
   id: 'hrsjm-intro-video-2026',
-  title: 'Human Rights And Social Justice Mission',
+  title: 'Human Rights and Social Justice Mission',
   subtitle: 'Official Mission Overview & Community Impact',
   summaryText:
     'Human Rights and Social Justice Mission (HRSJM) works for human rights, dignity, equality and social justice through awareness, advocacy, education and community support.',

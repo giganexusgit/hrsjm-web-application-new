@@ -527,12 +527,12 @@ export const ReceiptsListPage: React.FC = () => {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#FAF7F0] border-b border-[#DCE4EC] text-[#06294D] text-[11px] font-bold uppercase tracking-[0.06em]">
-                <th className="py-3 px-4 w-[27%]">Voucher No &amp; Stream</th>
-                <th className="py-3 px-4 w-[22%]">Received From / Payer</th>
-                <th className="py-3 px-4 w-[17%]">Income Allocation</th>
-                <th className="py-3 px-4 w-[12%]">Method</th>
-                <th className="py-3 px-4 w-[13%] text-right">Amount &amp; Status</th>
-                <th className="py-3 px-4 w-[9%] text-right whitespace-nowrap">Action</th>
+                <th className="py-3.5 px-4 w-[26%] whitespace-nowrap">Voucher No &amp; Stream</th>
+                <th className="py-3.5 px-4 w-[22%] whitespace-nowrap">Received From / Payer</th>
+                <th className="py-3.5 px-4 w-[16%] whitespace-nowrap">Income Allocation</th>
+                <th className="py-3.5 px-4 w-[11%] whitespace-nowrap">Method</th>
+                <th className="py-3.5 px-4 w-[14%] text-right whitespace-nowrap">Amount &amp; Status</th>
+                <th className="py-3.5 px-4 w-[11%] text-right whitespace-nowrap">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EDF2F7]">

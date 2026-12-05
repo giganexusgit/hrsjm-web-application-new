@@ -152,8 +152,8 @@ export const SeekerLayout: React.FC = () => {
       {/* LEFT SIDEBAR (Desktop Fixed/Collapsible + Mobile Slide-Out Drawer) */}
       <aside
         className={`fixed top-0 bottom-0 left-0 z-50 bg-[#06294D] text-white flex flex-col border-r border-[#123F68] shadow-xl transition-all duration-200 ease-in-out ${mobileDrawerOpen
-            ? 'sidebar-mobile-open translate-x-0 w-72'
-            : '-translate-x-full lg:translate-x-0 w-64'
+          ? 'sidebar-mobile-open translate-x-0 w-72'
+          : '-translate-x-full lg:translate-x-0 w-64'
           } ${desktopCollapsed ? 'lg:w-20' : 'lg:w-64'}`}
         aria-label="Donation Seeker Sidebar Navigation"
       >
@@ -236,8 +236,8 @@ export const SeekerLayout: React.FC = () => {
                 }}
                 title={desktopCollapsed && !mobileDrawerOpen ? item.label : undefined}
                 className={`relative flex items-center rounded-xl text-xs font-semibold cursor-pointer transition select-none ${desktopCollapsed && !mobileDrawerOpen
-                    ? 'justify-center p-3'
-                    : 'justify-between px-3.5 py-2.5'
+                  ? 'justify-center p-3'
+                  : 'justify-between px-3.5 py-2.5'
                   } ${active
                     ? 'bg-[#123F68] text-[#FAD465] font-bold shadow-xs'
                     : 'text-[#DBE5EE] hover:text-white hover:bg-white/10'
@@ -308,8 +308,8 @@ export const SeekerLayout: React.FC = () => {
             onClick={handleSignOut}
             title={desktopCollapsed && !mobileDrawerOpen ? 'Sign Out' : undefined}
             className={`w-full flex items-center rounded-xl text-rose-300 hover:text-white hover:bg-rose-900/40 text-xs font-bold transition cursor-pointer ${desktopCollapsed && !mobileDrawerOpen
-                ? 'justify-center p-3'
-                : 'justify-center gap-2 py-2 px-3'
+              ? 'justify-center p-3'
+              : 'justify-center gap-2 py-2 px-3'
               }`}
           >
             <LogOut size={16} />
@@ -503,7 +503,7 @@ export const SeekerLayout: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex items-center gap-3">
               <div>
-                <div className="text-white font-bold text-sm">Human Rights And Social Justice Mission</div>
+                <div className="text-white font-bold text-sm">Human Rights and Social Justice Mission</div>
                 <div className="text-[11px] text-gray-400">
                   Registered Social Welfare NGO • Dedicated to Constitutional Liberties & Humanitarian Aid
                 </div>

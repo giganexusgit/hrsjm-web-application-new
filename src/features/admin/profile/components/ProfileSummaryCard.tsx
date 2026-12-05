@@ -78,17 +78,17 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 text-xs text-slate-600">
               <div className="inline-flex items-center gap-1.5">
                 <ShieldCheck size={14} className="text-slate-400 shrink-0" />
-                <span>Member ID: <strong className="font-semibold text-slate-800">{profile.memberId}</strong></span>
+                <span>Member ID: <strong className="font-semibold text-slate-800">{profile.memberId || '—'}</strong></span>
               </div>
               <span className="hidden sm:inline text-slate-300">·</span>
               <div className="inline-flex items-center gap-1.5">
                 <Clock size={14} className="text-slate-400 shrink-0" />
-                <span>Member Since: <strong className="font-semibold text-slate-800">{profile.memberSince}</strong></span>
+                <span>Member Since: <strong className="font-semibold text-slate-800">{profile.memberSince || '—'}</strong></span>
               </div>
               <span className="hidden sm:inline text-slate-300">·</span>
               <div className="inline-flex items-center gap-1.5">
                 <ShieldCheck size={14} className="text-amber-500 shrink-0" />
-                <span>Valid Till: <strong className="font-bold text-amber-700">{profile.validTill}</strong></span>
+                <span>Valid Till: <strong className="font-bold text-amber-700">{profile.validTill || '—'}</strong></span>
               </div>
             </div>
           </div>

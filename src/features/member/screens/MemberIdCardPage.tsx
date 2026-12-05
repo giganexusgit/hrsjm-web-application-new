@@ -44,14 +44,14 @@ export const MemberIdCardPage: React.FC = () => {
   const modalAvatarInputRef = useRef<HTMLInputElement>(null);
 
   // Form states
-  const effectiveName = user?.full_name || member.fullName || 'SAHIL Test Member';
-  const effectiveEmail = user?.email || member.email || 'member@hrsjm.org';
+  const effectiveName = user?.full_name || member.fullName || 'Member';
+  const effectiveEmail = user?.email || member.email || '';
   const effectivePhone =
-    user?.mobile_number || (user as any)?.phone || member.phone || '9888880002';
+    user?.mobile_number || (user as any)?.phone || member.phone || '';
   const effectiveDob =
     (user as any)?.date_of_birth || (user as any)?.dob || member.dob || 'Not provided';
   const effectiveId =
-    (user as any)?.member_id || member.membershipNumber || 'HRSJM-47611';
+    (user as any)?.member_id || member.membershipNumber || (user?.id ? `HRSJM-${user.id.slice(0, 8).toUpperCase()}` : '');
   const currentAvatarUrl =
     getValidAvatarUrl(member.avatarUrl) || getValidAvatarUrl(user?.avatar);
   const effectiveAvatar =

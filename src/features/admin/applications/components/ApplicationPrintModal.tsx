@@ -276,7 +276,7 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
                       textTransform: 'uppercase',
                     }}
                   >
-                    Human Rights And Social Justice Mission
+                    Human Rights and Social Justice Mission
                   </h1>
                   <h2
                     style={{
@@ -634,7 +634,7 @@ export const ApplicationPrintModal: React.FC<ApplicationPrintModalProps> = ({
             >
               <strong style={{ color: '#06294D' }}>Solemn Declaration &amp; Mission Pledge:</strong>
               <p style={{ margin: '4px 0 0' }}>
-                I hereby solemnly affirm and declare that the particulars furnished above are true, complete, and authentic to the best of my knowledge. I promise to abide by the Constitution, bylaws, and ethical charter of the Human Rights And Social Justice Mission. I shall relentlessly protect the constitutional and humanitarian rights of all citizens without distinction of caste, religion, gender, or status.
+                I hereby solemnly affirm and declare that the particulars furnished above are true, complete, and authentic to the best of my knowledge. I promise to abide by the Constitution, bylaws, and ethical charter of the Human Rights and Social Justice Mission. I shall relentlessly protect the constitutional and humanitarian rights of all citizens without distinction of caste, religion, gender, or status.
               </p>
             </div>
 

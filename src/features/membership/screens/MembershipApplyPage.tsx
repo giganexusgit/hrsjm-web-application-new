@@ -552,7 +552,7 @@ export const MembershipApplyPage: React.FC = () => {
                   style={{ width: '18px', height: '18px', cursor: 'pointer', marginTop: '2px' }}
                 />
                 <label htmlFor="charterAgree" style={styles.charterLabel}>
-                  <strong>Declaration & Oath of Human Rights Service:</strong> I solemnly affirm that I have never been convicted by any criminal court, nor am I associated with banned unlawful activities. I pledge to uphold the Constitution of India and the aims, objectives, and ethical discipline of the Human Rights And Social Justice Mission.
+                  <strong>Declaration & Oath of Human Rights Service:</strong> I solemnly affirm that I have never been convicted by any criminal court, nor am I associated with banned unlawful activities. I pledge to uphold the Constitution of India and the aims, objectives, and ethical discipline of the Human Rights and Social Justice Mission.
                 </label>
               </div>
               {formErrors.agreedToCharter && (

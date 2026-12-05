@@ -2,7 +2,6 @@ import type React from 'react';
 import { useState, useMemo, useSyncExternalStore, useEffect } from 'react';
 import {
   HeartHandshake,
-  Plus,
   Download,
   AlertCircle,
   ChevronLeft,
@@ -248,15 +247,6 @@ export const AssistanceListPage: React.FC = () => {
           >
             <Download size={14} />
             <span>Export CSV</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAddModalVisible(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-semibold rounded-lg bg-[#011F39] hover:bg-[#06294D] text-[#FAD465] cursor-pointer shadow-xs whitespace-nowrap"
-          >
-            <Plus size={16} color="#FAD465" />
-            <span>Create Aid Cause</span>
           </button>
         </div>
       </div>

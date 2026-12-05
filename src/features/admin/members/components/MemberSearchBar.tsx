@@ -1,5 +1,5 @@
 import type React from 'react';
-import { Search, X, SlidersHorizontal, UserPlus, ArrowUpDown, ChevronDown } from 'lucide-react';
+import { Search, X, SlidersHorizontal, ArrowUpDown, ChevronDown } from 'lucide-react';
 import type { MemberSortOption, MembershipCategoryItem } from '../types/members.types';
 
 interface MemberSearchBarProps {
@@ -11,7 +11,6 @@ interface MemberSearchBarProps {
   sortOption: MemberSortOption;
   onSortChange: (sort: MemberSortOption) => void;
   onOpenFilterModal: () => void;
-  onAddMember: () => void;
   hasActiveFilters?: boolean;
 }
 
@@ -24,7 +23,6 @@ export const MemberSearchBar: React.FC<MemberSearchBarProps> = ({
   sortOption,
   onSortChange,
   onOpenFilterModal,
-  onAddMember,
   hasActiveFilters,
 }) => {
   return (
@@ -113,16 +111,6 @@ export const MemberSearchBar: React.FC<MemberSearchBarProps> = ({
           {hasActiveFilters && (
             <span className="w-1.5 h-1.5 rounded-full bg-[#011F39] shrink-0" />
           )}
-        </button>
-
-        {/* Add Member Button */}
-        <button
-          type="button"
-          onClick={onAddMember}
-          className="h-10 px-4 text-xs sm:text-[13px] font-bold rounded-xl border border-transparent bg-[#011F39] hover:bg-[#06294D] text-[#FAD465] cursor-pointer shadow-xs hover:shadow transition-all flex items-center justify-center gap-1.5 w-full sm:w-auto shrink-0 whitespace-nowrap"
-        >
-          <UserPlus size={15} color="#FAD465" />
-          <span>Add Member</span>
         </button>
       </div>
     </div>

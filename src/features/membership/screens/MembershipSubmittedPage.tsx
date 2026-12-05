@@ -59,7 +59,7 @@ export const MembershipSubmittedPage: React.FC = () => {
 
         <h1 style={styles.title}>Welcome to the Mission Accreditation Registry</h1>
         <p style={styles.subtitle}>
-          Your formal application for induction into the Human Rights And Social Justice Mission has been safely recorded in the central national registry.
+          Your formal application for induction into the Human Rights and Social Justice Mission has been safely recorded in the central national registry.
         </p>
 
         {/* Application ID Highlight Box */}

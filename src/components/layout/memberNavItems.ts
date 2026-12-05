@@ -94,14 +94,14 @@ export const MEMBER_NAV_GROUPS: MemberNavGroup[] = [
       },
       {
         id: 'news',
-        title: 'News & Press Releases',
+        title: 'News',
         path: '/member/news',
         icon: Newspaper,
         description: 'Press briefings & official press notes',
       },
       {
         id: 'blogs',
-        title: 'Articles & Blogs',
+        title: 'Blogs',
         path: '/member/blogs',
         icon: BookOpenCheck,
         description: 'Human rights essays, case studies & analysis',

@@ -5,13 +5,14 @@ import { formatINR } from '../types/expenses.types';
 
 export const ExpenseListHeader: React.FC = () => {
   return (
-    <div className="hidden lg:grid grid-cols-12 gap-3 px-5 py-3.5 bg-[#FAF7F0] border-b border-[#DCE4EC] text-[11px] font-bold text-[#06294D] uppercase tracking-[0.12em] items-center">
-      <div className="col-span-2">Voucher &amp; Date</div>
-      <div className="col-span-2">Expense Account &amp; Category</div>
-      <div className="col-span-3">Payee &amp; Reference</div>
-      <div className="col-span-2">Source</div>
-      <div className="col-span-1 text-center">Status</div>
-      <div className="col-span-2 text-right">Amount</div>
+    <div className="hidden lg:grid grid-cols-12 gap-3 px-5 py-3.5 bg-[#FAF7F0] border-b border-[#DCE4EC] text-[11px] font-bold text-[#06294D] uppercase tracking-[0.06em] items-center">
+      <div className="col-span-2 whitespace-nowrap">Voucher &amp; Date</div>
+      <div className="col-span-2 whitespace-nowrap">Expense Account</div>
+      <div className="col-span-3 whitespace-nowrap">Payee &amp; Reference</div>
+      <div className="col-span-1 whitespace-nowrap">Source</div>
+      <div className="col-span-2 text-center whitespace-nowrap">Status</div>
+      <div className="col-span-1 text-right whitespace-nowrap">Amount</div>
+      <div className="col-span-1 text-right whitespace-nowrap">Action</div>
     </div>
   );
 };
@@ -270,16 +271,16 @@ export const ExpenseCard: React.FC<{
           )}
         </div>
 
-        {/* Col 4: Payment Source (col-span-2) */}
-        <div className="col-span-2 min-w-0">
+        {/* Col 4: Payment Source (col-span-1) */}
+        <div className="col-span-1 min-w-0">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#EDF2F7] border border-[#DBE5EE] text-[#07294E] max-w-full">
             {sourceInfo.icon}
             <span className="truncate" title={sourceInfo.label}>{sourceInfo.label}</span>
           </span>
         </div>
 
-        {/* Col 5: Status (col-span-1 text-center) */}
-        <div className="col-span-1 flex items-center justify-center">
+        {/* Col 5: Status (col-span-2 text-center) */}
+        <div className="col-span-2 flex items-center justify-center">
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border whitespace-nowrap ${
               isCancelled
@@ -302,19 +303,23 @@ export const ExpenseCard: React.FC<{
           </span>
         </div>
 
-        {/* Col 6: Amount & Chevron (col-span-2 text-right) */}
-        <div className="col-span-2 flex items-center justify-end gap-2.5 whitespace-nowrap min-w-0">
+        {/* Col 6: Amount (col-span-1 text-right) */}
+        <div className="col-span-1 text-right whitespace-nowrap min-w-0">
           <span
-            className={`font-mono font-bold text-sm sm:text-base ${
+            className={`font-sans tabular-nums font-extrabold text-[13.5px] ${
               isCancelled
                 ? 'text-slate-400 line-through'
-                : 'text-[#07294E]'
+                : 'text-[#011F39]'
             }`}
           >
             {formatINR(voucher.amount)}
           </span>
-          <div className="w-7 h-7 rounded-lg bg-[#FAF7F0] group-hover:bg-[#07294E] text-[#718096] group-hover:text-white border border-[#DCE4EC] group-hover:border-[#07294E] flex items-center justify-center transition-colors shrink-0">
-            <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+        </div>
+
+        {/* Col 7: Action (col-span-1 text-right) */}
+        <div className="col-span-1 flex items-center justify-end whitespace-nowrap">
+          <div className="w-8 h-8 rounded-lg bg-[#EDF2F7] group-hover:bg-[#06294D] text-[#06294D] group-hover:text-white border border-[#DBE5EE] group-hover:border-[#06294D] flex items-center justify-center transition-colors shrink-0">
+            <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
           </div>
         </div>
       </div>

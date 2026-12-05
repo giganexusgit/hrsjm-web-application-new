@@ -46,7 +46,7 @@ export const MembershipCategoriesPage: React.FC = () => {
           <Sparkles size={14} color="#FAD465" />
           <span>OFFICIAL ACCREDITATION TIERS</span>
         </div>
-        <h1 style={styles.heroTitle}>Join the Human Rights And Social Justice Mission</h1>
+        <h1 style={styles.heroTitle}>Join the Human Rights and Social Justice Mission</h1>
         <p style={styles.heroSubtitle}>
           Select an authorized post or membership tier to become an accredited advocate for constitutional justice, legal awareness, and community protection across India.
         </p>

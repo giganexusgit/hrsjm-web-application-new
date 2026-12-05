@@ -18,7 +18,7 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
   interactive = true,
 }) => {
   const [isFlipped, setIsFlipped] = useState(false);
-  const effectiveId = profile.memberId || 'HRSJM-00013';
+  const effectiveId = profile.memberId || profile.adminId || '';
   const vUrl = getPublicVerificationUrl(effectiveId);
   const qrMatrix = React.useMemo(() => generateQrMatrix(vUrl, 25), [vUrl]);
 
@@ -122,7 +122,7 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
                     HRSJM
                   </div>
                   <div className="font-extrabold text-[#082046] text-[6.5px] sm:text-[8px] uppercase tracking-wider leading-tight mt-0.5 whitespace-nowrap">
-                    Human Rights And Social Justice Mission
+                    Human Rights and Social Justice Mission
                   </div>
                   <div className="font-bold text-[#082046] text-[8px] sm:text-[9.5px] leading-tight mt-0.5 flex items-center gap-1">
                     <span>मानव अधिकार एवं सामाजिक न्याय मिशन</span>
@@ -243,7 +243,7 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
                 Central Registry &amp; Verification
               </div>
               <div className="text-[8px] text-slate-300">
-                Human Rights And Social Justice Mission • Regd No. HR018201200116
+                Human Rights and Social Justice Mission • Regd No. HR018201200116
               </div>
             </div>
 
@@ -252,7 +252,7 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
               <div className="col-span-2 text-[8px] text-slate-200 space-y-1">
                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[8.5px]">
                   <span>
-                    <strong className="text-[#E5B842]">Admin ID:</strong> {profile.adminId || 'ADMIN001'}
+                    <strong className="text-[#E5B842]">Admin ID:</strong> {profile.adminId || '—'}
                   </span>
                   <span>
                     <strong className="text-[#E5B842]">Blood:</strong>{' '}
