@@ -6,4 +6,4 @@ Disallow: /donor/dashboard
 Disallow: /volunteer/dashboard
 Disallow: /seeker/dashboard
 
-Sitemap: https://webapp.hrsjm.org/sitemap.xml
+Sitemap: https://app.hrsjm.org/sitemap.xml

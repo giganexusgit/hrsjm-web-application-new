@@ -25,7 +25,7 @@ function getHttpsReturnUrl(): string {
   if (typeof window !== 'undefined' && window.location.origin.startsWith('https://')) {
     return `${window.location.origin}/?cashfree_callback=true&order_id={order_id}`;
   }
-  const publicUrl = (import.meta.env.VITE_PUBLIC_APP_URL || 'https://webapp.hrsjm.org').replace(/\/+$/, '');
+  const publicUrl = (import.meta.env.VITE_PUBLIC_APP_URL || 'https://app.hrsjm.org').replace(/\/+$/, '');
   return `${publicUrl}/?cashfree_callback=true&order_id={order_id}`;
 }
 
