@@ -73,9 +73,9 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
       </div>
 
       {/* Main Content: Vertically centered Donut + Interactive Legend */}
-      <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-8 w-full min-w-0 py-1">
+      <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-4 xl:gap-6 w-full min-w-0 py-1">
         {/* SVG Donut */}
-        <div className="relative w-[144px] h-[144px] sm:w-[164px] sm:h-[164px] shrink-0">
+        <div className="relative w-[124px] h-[124px] xl:w-[146px] xl:h-[146px] shrink-0">
           <svg
             viewBox={`0 0 ${size} ${size}`}
             style={{
@@ -124,10 +124,10 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
 
           {/* Donut Center Readout */}
           <div style={styles.centerText}>
-            <span className="text-2xl sm:text-[26px] font-extrabold text-[#0B2F52] leading-none tabular-nums">
+            <span className="text-xl xl:text-2xl font-extrabold text-[#0B2F52] leading-none tabular-nums">
               {centerValue}
             </span>
-            <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-1 max-w-[86px] text-center truncate">
+            <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mt-1 max-w-[78px] text-center truncate">
               {centerTitle}
             </span>
             {hoveredPercent !== null && hoveredSeg && (
@@ -142,7 +142,7 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
         </div>
 
         {/* Interactive Legend */}
-        <div className="flex flex-col gap-2.5 flex-1 w-full min-w-0">
+        <div className="flex flex-col gap-2 flex-1 w-full min-w-[160px]">
           {computedSegments.map((seg) => {
             const displayPercent = total > 0 ? Math.round(seg.percent * 100) : 0;
             const isHovered = hoveredLabel === seg.label;
@@ -152,7 +152,7 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
                 key={seg.label}
                 onMouseEnter={() => setHoveredLabel(seg.label)}
                 onMouseLeave={() => setHoveredLabel(null)}
-                className={`rounded-lg px-3 py-2 border transition-all duration-150 cursor-pointer ${
+                className={`rounded-lg px-2.5 py-2 border transition-all duration-150 cursor-pointer ${
                   isHovered
                     ? 'bg-white border-slate-300 shadow-sm'
                     : 'bg-slate-50/70 border-slate-100 hover:bg-slate-50 hover:border-slate-200'
@@ -160,19 +160,19 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
                 style={{ opacity: isDimmed ? 0.55 : 1 }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0 flex items-center gap-2">
+                  <div className="min-w-0 flex items-center gap-1.5">
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-white shadow-xs"
+                      className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: seg.color }}
                     />
-                    <span className="text-[13px] font-semibold text-[#1E3A5F] truncate">
+                    <span className="text-[12.5px] font-semibold text-[#1E3A5F] whitespace-nowrap">
                       {seg.label}
                     </span>
                   </div>
-                  <div className="shrink-0 flex items-center gap-2 tabular-nums">
-                    <span className="text-[13px] font-bold text-[#0B2F52]">{seg.count}</span>
-                    <span className="text-[11px] font-semibold text-slate-500 bg-white border border-slate-200/80 rounded px-1.5 py-0.5 min-w-[38px] text-center">
-                      {displayPercent}%
+                  <div className="shrink-0 flex items-center gap-1 tabular-nums whitespace-nowrap">
+                    <span className="text-[12.5px] font-bold text-[#0B2F52]">{seg.count}</span>
+                    <span className="text-[11px] font-medium text-slate-400">
+                      ({displayPercent}%)
                     </span>
                   </div>
                 </div>
