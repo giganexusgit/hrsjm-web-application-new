@@ -3,6 +3,7 @@ import { TrendingUp, RefreshCw } from 'lucide-react';
 import { apiClient } from '@/services/apiClient';
 import { membersStore } from '@/features/admin/members/store/membersStore';
 import type { GrowthPoint } from '../data/dashboardDemoData';
+import { isDateInRange, type DashboardDateRange } from './DashboardCalendarPicker';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -12,6 +13,7 @@ export interface MembershipGrowthChartProps {
   totalMembers?: number;
   currentCount?: number;
   activeMembers?: number;
+  dateRange?: DashboardDateRange;
 }
 
 interface ExtendedGrowthPoint extends GrowthPoint {
@@ -100,17 +102,22 @@ export const MembershipGrowthChart: React.FC<MembershipGrowthChartProps> = ({
   totalMembers,
   currentCount,
   activeMembers,
+  dateRange,
 }) => {
   // Sync live verified members directly from the store
   const membersSnapshot = useSyncExternalStore(membersStore.subscribe, membersStore.getSnapshot);
   const liveStoreMembers = membersSnapshot.members.length > 0 ? membersSnapshot.members : membersStore.getAllMembers();
 
-  // Filter only real active/expiring_soon members
+  // Filter only real active/expiring_soon members (respecting global calendar range)
   const activeMembersList = useMemo(() => {
     return liveStoreMembers.filter(
-      (m) => (m.status || '').toUpperCase() === 'ACTIVE' || (m.status || '').toUpperCase() === 'EXPIRING_SOON' || !m.status
+      (m) =>
+        ((m.status || '').toUpperCase() === 'ACTIVE' ||
+          (m.status || '').toUpperCase() === 'EXPIRING_SOON' ||
+          !m.status) &&
+        isDateInRange(m.joinedDate, dateRange)
     );
-  }, [liveStoreMembers]);
+  }, [liveStoreMembers, dateRange]);
 
   const effectiveGrowth = initialGrowth || growthData;
   const effectiveTotal = totalMembers ?? currentCount ?? liveStoreMembers.length;
@@ -168,8 +175,18 @@ export const MembershipGrowthChart: React.FC<MembershipGrowthChartProps> = ({
     loadDataForRange(range);
   }, [range, loadDataForRange]);
 
-  // Calculate dynamic points strictly according to active members
+  // Calculate dynamic points strictly according to active members and selected calendar range
+  const hasCustomRange = Boolean(dateRange?.startDate || dateRange?.endDate);
   const points: ExtendedGrowthPoint[] = useMemo(() => {
+    if (hasCustomRange) {
+      if (dateRange?.presetId === 'today' || dateRange?.presetId === '7d') {
+        return computeDailyGrowthFromMembers(activeMembersList, 7, 1);
+      }
+      if (dateRange?.presetId === '30d' || dateRange?.presetId === 'this_month' || dateRange?.presetId === 'last_month') {
+        return computeDailyGrowthFromMembers(activeMembersList, 30, 5);
+      }
+      return computeMonthlyGrowthFromMembers(activeMembersList, 12);
+    }
     if (range === '7d') {
       return computeDailyGrowthFromMembers(activeMembersList, 7, 1);
     }
@@ -189,7 +206,7 @@ export const MembershipGrowthChart: React.FC<MembershipGrowthChartProps> = ({
       return computeMonthlyGrowthFromMembers(activeMembersList, 12);
     }
     return computeMonthlyGrowthFromMembers(activeMembersList, 6);
-  }, [range, activeMembersList, cachedData]);
+  }, [range, activeMembersList, cachedData, hasCustomRange, dateRange?.presetId]);
 
   const minVal = points.length > 0 ? Math.min(...points.map((p) => p.members)) : 0;
   const maxVal = points.length > 0 ? Math.max(...points.map((p) => p.members)) : 1;

@@ -3,13 +3,20 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { UsersRound, ArrowRight } from 'lucide-react';
 import { membersStore } from '@/features/admin/members/store/membersStore';
+import { isDateInRange, type DashboardDateRange } from './DashboardCalendarPicker';
 
-export const RecentMembersTable: React.FC = () => {
+interface RecentMembersTableProps {
+  dateRange?: DashboardDateRange;
+}
+
+export const RecentMembersTable: React.FC<RecentMembersTableProps> = ({ dateRange }) => {
   const storeSnapshot = useSyncExternalStore(
     membersStore.subscribe,
     membersStore.getSnapshot
   );
-  const members = storeSnapshot.members.slice(0, 5);
+  const members = storeSnapshot.members
+    .filter((m) => isDateInRange(m.joinedDate, dateRange))
+    .slice(0, 5);
 
   useEffect(() => {
     if (storeSnapshot.members.length === 0) {

@@ -3,8 +3,13 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, MapPin, Users, ArrowRight } from 'lucide-react';
 import { eventsStore } from '@/features/admin/events/store/eventsStore';
+import { isDateInRange, type DashboardDateRange } from './DashboardCalendarPicker';
 
-export const UpcomingEventsCard: React.FC = () => {
+interface UpcomingEventsCardProps {
+  dateRange?: DashboardDateRange;
+}
+
+export const UpcomingEventsCard: React.FC<UpcomingEventsCardProps> = ({ dateRange }) => {
   const snapshot = useSyncExternalStore(eventsStore.subscribe, eventsStore.getSnapshot);
   const events = snapshot.events || [];
 
@@ -13,7 +18,7 @@ export const UpcomingEventsCard: React.FC = () => {
   }, []);
 
   const upcomingEvents = events
-    .filter((e) => e.status === 'UPCOMING' || !e.status)
+    .filter((e) => (e.status === 'UPCOMING' || !e.status) && isDateInRange(e.startAt, dateRange))
     .slice(0, 3);
 
   const formatEventDate = (isoStr?: string) => {

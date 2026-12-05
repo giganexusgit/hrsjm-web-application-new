@@ -3,8 +3,13 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FileText, ArrowRight } from 'lucide-react';
 import { applicationsStore } from '@/features/admin/applications/store/applicationsStore';
+import { isDateInRange, type DashboardDateRange } from './DashboardCalendarPicker';
 
-export const RecentApplicationsTable: React.FC = () => {
+interface RecentApplicationsTableProps {
+  dateRange?: DashboardDateRange;
+}
+
+export const RecentApplicationsTable: React.FC<RecentApplicationsTableProps> = ({ dateRange }) => {
   const navigate = useNavigate();
   useSyncExternalStore(
     applicationsStore.subscribe,
@@ -15,7 +20,9 @@ export const RecentApplicationsTable: React.FC = () => {
     applicationsStore.fetchApplications().catch(() => {});
   }, []);
 
-  const allApplications = applicationsStore.getAllApplications();
+  const allApplications = applicationsStore
+    .getAllApplications()
+    .filter((app) => isDateInRange(app.submittedDate, dateRange));
   const pendingApplications = allApplications.filter(
     (app) =>
       app.status === 'submitted' ||
