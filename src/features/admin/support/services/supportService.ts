@@ -65,6 +65,16 @@ export const supportService = {
     return apiClient.post<SupportTicket>(ENDPOINTS.support.create, cleanBody);
   },
 
+  async uploadTicketDocument(ticketId: string, file: File, documentName: string): Promise<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('document_name', documentName);
+    formData.append('document_type', 'SUPPORT_TICKET_ATTACHMENT');
+    formData.append('related_entity_type', 'SUPPORT_TICKET');
+    formData.append('related_entity_id', ticketId);
+    return apiClient.upload<any>('/documents', formData);
+  },
+
   async createPublic(body: CreatePublicComplaintBody): Promise<{ ticketNumber: string; id?: string; message?: string }> {
     return apiClient.post<{ ticketNumber: string; id?: string; message?: string }>(
       ENDPOINTS.support.publicCreate,

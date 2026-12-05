@@ -86,7 +86,7 @@ export const ApplicationsListPage: React.FC = () => {
       searchQuery,
     };
     return applicationsStore.getFilteredApplications(combinedFilters);
-  }, [activeTab, searchQuery, extraFilters]);
+  }, [allApps, activeTab, searchQuery, extraFilters]);
 
   // Pagination calculation
   const totalPages = Math.ceil(filteredApps.length / ITEMS_PER_PAGE) || 1;

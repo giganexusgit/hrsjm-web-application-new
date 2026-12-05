@@ -111,7 +111,7 @@ export const SeekerHomePage: React.FC = () => {
   const isActualAid = Boolean(latestRequest && Number(latestRequest.requested_amount) > 0);
 
   const openWhatsAppHelpline = () => {
-    const phone = '919888880004';
+    const phone = '917021057853';
     const text = encodeURIComponent('Hello HRSJM, I need emergency social & legal assistance.');
     window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
   };

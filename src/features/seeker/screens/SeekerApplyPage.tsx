@@ -253,7 +253,7 @@ export const SeekerApplyPage: React.FC = () => {
             <span>My Applications</span>
           </Link>
           <a
-            href="tel:+919888880004"
+            href="tel:+917021057853"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#EDF2F7] hover:bg-[#DBE5EE] text-[#06294D] text-xs font-bold rounded-xl transition"
           >
             <PhoneCall size={14} className="text-[#10B981]" />
@@ -396,17 +396,15 @@ export const SeekerApplyPage: React.FC = () => {
                       key={c.key}
                       type="button"
                       onClick={() => setSelectedCause(c.key)}
-                      className={`p-3.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${
-                        isSelected
+                      className={`p-3.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${isSelected
                           ? 'bg-[#06294D] text-white border-[#06294D] shadow-sm'
                           : 'bg-[#FAF7F0] hover:bg-[#EDF2F7] text-[#0B2F52] border-[#DCE4EC]'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between w-full mb-2">
                         <div
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                            isSelected ? 'bg-white/15 text-[#FAD465]' : 'bg-white text-[#06294D] shadow-2xs'
-                          }`}
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isSelected ? 'bg-white/15 text-[#FAD465]' : 'bg-white text-[#06294D] shadow-2xs'
+                            }`}
                         >
                           <Icon size={16} />
                         </div>
@@ -486,11 +484,10 @@ export const SeekerApplyPage: React.FC = () => {
                       key={amt}
                       type="button"
                       onClick={() => setRequestedAmount(String(amt))}
-                      className={`px-3 py-1 text-xs rounded-lg font-bold border transition cursor-pointer ${
-                        requestedAmount === String(amt)
+                      className={`px-3 py-1 text-xs rounded-lg font-bold border transition cursor-pointer ${requestedAmount === String(amt)
                           ? 'bg-[#06294D] text-[#FAD465] border-[#06294D] shadow-xs'
                           : 'bg-[#FAF7F0] text-[#34516D] border-[#DCE4EC] hover:bg-[#EDF2F7]'
-                      }`}
+                        }`}
                     >
                       ₹{amt.toLocaleString('en-IN')}
                     </button>
@@ -510,11 +507,10 @@ export const SeekerApplyPage: React.FC = () => {
                         key={u.key}
                         type="button"
                         onClick={() => setUrgency(u.key)}
-                        className={`p-3 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center ${
-                          isSelected
+                        className={`p-3 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center ${isSelected
                             ? 'border-[#06294D] ring-2 ring-[#06294D]/25 shadow-xs'
                             : 'border-[#DCE4EC] hover:bg-[#FAF7F0]'
-                        }`}
+                          }`}
                         style={{
                           backgroundColor: isSelected ? u.bg : '#FFFFFF',
                         }}

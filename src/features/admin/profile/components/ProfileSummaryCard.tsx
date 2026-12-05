@@ -75,7 +75,7 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
             </div>
 
             {/* Meta Row */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
               <div className="inline-flex items-center gap-1.5">
                 <ShieldCheck size={14} className="text-slate-400 shrink-0" />
                 <span>Member ID: <strong className="font-semibold text-slate-800">{profile.memberId || '—'}</strong></span>

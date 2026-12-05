@@ -309,7 +309,7 @@ export const reportsService = {
       <body>
         <div class="header">
           <div class="org-title">Human Rights &  Social Justice Mission</div>
-          <div class="org-sub">Registered National Human Rights NGO • Regd No: HR/0092/2019 • 80G & 12A Certified</div>
+          <div class="org-sub">Registered National Human Rights NGO • Regd No:  HR018201200116 • 80G & 12A Certified</div>
           <div class="report-title">${title}</div>
           <div class="report-meta">Generated on ${new Date().toLocaleString('en-IN')} | Strict Audit & General Ledger Copy</div>
         </div>

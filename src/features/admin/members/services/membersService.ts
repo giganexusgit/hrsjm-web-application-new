@@ -97,7 +97,7 @@ export const membersService = {
    * Registers a new member via POST /memberships
    */
   async create(payload: CreateMemberPayload): Promise<any> {
-    const { auto_activate, ...dto } = payload;
+    const { auto_activate, password, ...dto } = payload;
     const res = await apiClient.post<any>('/memberships', dto);
     if (auto_activate && res?.id) {
       try {
@@ -107,6 +107,15 @@ export const membersService = {
         });
       } catch {
         // Silently tolerate if status patch fails
+      }
+    }
+    if (password?.trim() && res?.id) {
+      try {
+        await apiClient.post(`/memberships/${res.id}/reset-password`, {
+          new_password: password.trim(),
+        });
+      } catch {
+        // Silently tolerate if password set fails
       }
     }
     return res;

@@ -7,7 +7,6 @@ import type {
   ApplicationActivityLog,
 } from '../types/applications.types';
 import { applicationsService } from '../services/applicationsService';
-import { getOfficialStatutoryDocuments } from '../utils/documentGenerator';
 
 const STORAGE_KEY = 'hrsjm_local_membership_applications';
 const STORAGE_KEY_VIEWED_APPS = 'hrsjm_admin_viewed_applications_v1';
@@ -201,21 +200,6 @@ export function mapBackendToApplicationItem(backend: any): MembershipApplication
 
   documents = deduplicateAppDocuments(documents);
 
-  // Fallback: If no documents attached yet, provide official statutory verification documents
-  // for this registered candidate so the admin can review identity, residence, degree & photo
-  if (documents.length === 0) {
-    documents = getOfficialStatutoryDocuments({
-      id: backend.id,
-      applicationId: backend.membership_number || backend.id?.substring(0, 8),
-      applicantName: name,
-      submittedAt,
-      dob: personal.dob || appData.dob || user.dob,
-      address,
-      avatarUrl: user.avatar || personal.avatar || appData.avatar,
-      isApproved: status === 'approved',
-    });
-  }
-
   // Format Date of Birth
   const rawDob = personal.dob || personal.dateOfBirth || appData.dob || user.dob;
   let formattedDob = undefined;
@@ -253,13 +237,17 @@ export function mapBackendToApplicationItem(backend: any): MembershipApplication
       timestamp: submittedAt,
       status: 'submitted',
     },
-    {
-      id: `log-${backend.id}-docs`,
-      title: 'Mandatory KYC Documents Attached',
-      description: '4 statutory verification documents (Aadhaar, Address, Qualification, Photo) uploaded.',
-      timestamp: submittedAt,
-      status: 'submitted',
-    },
+    ...(documents.length > 0
+      ? [
+          {
+            id: `log-${backend.id}-docs`,
+            title: 'KYC Documents Attached',
+            description: `${documents.length} verification ${documents.length === 1 ? 'document' : 'documents'} uploaded.`,
+            timestamp: submittedAt,
+            status: 'submitted' as const,
+          },
+        ]
+      : []),
   ];
 
   if (status === 'under_review') {
@@ -435,52 +423,7 @@ export function mapAssistanceRequestToApplicationItem(item: any): MembershipAppl
     }
   }
 
-  // Fallback: If no documents attached yet, provide official statutory verification documents
-  if (documents.length === 0) {
-    const docAppId = appId.toLowerCase();
-    const isApproved = status === 'approved';
-
-    documents = [
-      {
-        id: `doc-${item.id}-idproof`,
-        title: 'Identity Proof (Aadhaar / Voter ID)',
-        fileName: `aadhaar_card_${docAppId}.pdf`,
-        fileSize: '1.8 MB',
-        uploadDate: submittedAt,
-        verified: true,
-        uri: '/docs/sample_aadhaar.pdf',
-      },
-      {
-        id: `doc-${item.id}-address`,
-        title: 'Residential Address Proof (Electricity / Domicile)',
-        fileName: `address_proof_${docAppId}.pdf`,
-        fileSize: '2.1 MB',
-        uploadDate: submittedAt,
-        verified: isApproved || status === 'under_review',
-        uri: '/docs/sample_address.pdf',
-      },
-      {
-        id: `doc-${item.id}-qualification`,
-        title: 'Humanitarian / Medical Need Proof',
-        fileName: `assistance_need_proof_${docAppId}.pdf`,
-        fileSize: '1.4 MB',
-        uploadDate: submittedAt,
-        verified: isApproved || status === 'under_review',
-        uri: '/docs/sample_qualification.pdf',
-      },
-      {
-        id: `doc-${item.id}-photo`,
-        title: 'Applicant Photograph',
-        fileName: `passport_photo_${docAppId}.jpg`,
-        fileSize: '680 KB',
-        uploadDate: submittedAt,
-        verified: true,
-        uri:
-          user.avatar ||
-          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
-      },
-    ];
-  }
+  documents = deduplicateAppDocuments(documents);
 
   return {
     id: item.id,
@@ -690,9 +633,15 @@ class ApplicationsStore {
       return result;
     }
 
-    // Status filter
+    // Status filter ('under_review' tab encompasses both 'under_review' and 'submitted')
     if (filters.status && filters.status !== 'all') {
-      result = result.filter(a => a.status === filters.status);
+      if (filters.status === 'under_review') {
+        result = result.filter(
+          a => a.status === 'under_review' || a.status === 'submitted'
+        );
+      } else {
+        result = result.filter(a => a.status === filters.status);
+      }
     }
 
     // Account Type filter

@@ -139,25 +139,31 @@ export const UserHeader: React.FC<UserHeaderProps> = ({
             <button
               type="button"
               onClick={() => setDropdownOpen(prev => !prev)}
-              className="flex items-center justify-center sm:gap-1.5 p-0.5 sm:pr-1.5 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+              className="flex items-center justify-center md:gap-2 p-0.5 md:pl-1 md:pr-2.5 md:py-1 rounded-full border border-transparent md:border-slate-200 bg-transparent md:bg-white hover:bg-slate-50 transition-colors cursor-pointer"
               aria-label="User Account Menu"
               aria-expanded={dropdownOpen}
             >
-              <div className="w-9 h-9 rounded-full p-[2px] bg-gradient-to-br from-[#FAD465] to-[#06294D] flex items-center justify-center shrink-0">
-                <div className="w-full h-full rounded-full bg-[#06294D] text-[#FAD465] flex items-center justify-center text-xs font-bold tracking-wider leading-none overflow-hidden">
-                  {validAvatarUrl && !imgError ? (
-                    <img
-                      src={validAvatarUrl}
-                      alt=""
-                      onError={() => setImgError(true)}
-                      className="w-full h-full rounded-full object-cover"
-                    />
-                  ) : (
-                    <span>{initials}</span>
-                  )}
-                </div>
+              <div className="w-9 h-9 rounded-full border-2 border-[#FAD465] bg-[#06294D] text-[#FAD465] flex items-center justify-center text-xs font-bold tracking-wider leading-none overflow-hidden shrink-0 shadow-2xs">
+                {validAvatarUrl && !imgError ? (
+                  <img
+                    src={validAvatarUrl}
+                    alt=""
+                    onError={() => setImgError(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span>{initials}</span>
+                )}
               </div>
-              <ChevronDown size={14} className="hidden sm:block text-slate-500 shrink-0" />
+              <div className="hidden md:flex flex-col text-left min-w-0 max-w-[125px]">
+                <span className="text-[12.5px] font-semibold text-[#06294D] leading-tight truncate">
+                  {user?.full_name || 'HRSJM User'}
+                </span>
+                <span className="text-[10.5px] font-medium text-slate-500 leading-tight capitalize truncate">
+                  {user?.account_type || 'Member'}
+                </span>
+              </div>
+              <ChevronDown size={14} className="hidden md:block text-slate-500 shrink-0" />
             </button>
 
             {/* Profile Dropdown Menu */}
