@@ -256,25 +256,24 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
                   </span>
                   <span>
                     <strong className="text-[#E5B842]">Blood:</strong>{' '}
-                    <span className="text-rose-300 font-bold">{profile.bloodGroup || 'O+'}</span>
+                    <span className="text-rose-300 font-bold">{profile.bloodGroup || '—'}</span>
                   </span>
                   <span>
-                    <strong className="text-[#E5B842]">DOB:</strong> {profile.dateOfBirth || '15 Aug 1988'}
+                    <strong className="text-[#E5B842]">DOB:</strong> {profile.dateOfBirth || '—'}
                   </span>
                 </div>
 
                 <div className="flex items-start gap-1 text-[7.5px] text-slate-300 leading-snug">
                   <MapPin size={9} className="text-[#FAD465] shrink-0 mt-0.5" />
                   <span>
-                    {profile.address || 'Human Rights Bhavan, Lodhi Road'},{' '}
-                    {profile.city || 'New Delhi'} - {profile.pincode || '110003'}
+                    {[profile.address, profile.city, profile.pincode].filter(Boolean).join(', ') || '—'}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1.5 text-[7.5px] text-[#FAD465]">
                   <Phone size={9} className="shrink-0" />
                   <span>
-                    Emergency: {profile.emergencyContact || '+91 98765 43211'} • Helpline: +91 11 2345 6789
+                    Emergency: {profile.emergencyContact || '—'}
                   </span>
                 </div>
               </div>

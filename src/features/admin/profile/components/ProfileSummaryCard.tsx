@@ -70,8 +70,12 @@ export const ProfileSummaryCard: React.FC<ProfileSummaryCardProps> = ({
             {/* Role & Designation */}
             <div className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-600 mb-3">
               <span className="font-semibold text-[#06294D]">{profile.role}</span>
-              <span className="text-slate-400">·</span>
-              <span className="text-slate-500">{profile.designation || 'National Executive Committee'}</span>
+              {profile.designation && (
+                <>
+                  <span className="text-slate-400">·</span>
+                  <span className="text-slate-500">{profile.designation}</span>
+                </>
+              )}
             </div>
 
             {/* Meta Row */}

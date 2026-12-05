@@ -75,7 +75,7 @@ export const PersonalInfoCard: React.FC<PersonalInfoCardProps> = ({ profile, onE
               </span>
             </div>
             <span className="text-sm font-semibold text-slate-900 break-words">
-              {profile.dateOfBirth || '15 Aug 1988'}
+              {profile.dateOfBirth || '—'}
             </span>
           </div>
 
@@ -87,7 +87,7 @@ export const PersonalInfoCard: React.FC<PersonalInfoCardProps> = ({ profile, onE
               </span>
             </div>
             <span className="text-sm font-bold text-red-700 break-words">
-              {profile.bloodGroup || 'O+'}
+              {profile.bloodGroup || '—'}
             </span>
           </div>
 
@@ -99,7 +99,7 @@ export const PersonalInfoCard: React.FC<PersonalInfoCardProps> = ({ profile, onE
               </span>
             </div>
             <span className="text-sm font-semibold text-slate-900 break-words">
-              {profile.emergencyContact || '+91 98765 43211'}
+              {profile.emergencyContact || '—'}
             </span>
           </div>
         </div>
@@ -112,8 +112,7 @@ export const PersonalInfoCard: React.FC<PersonalInfoCardProps> = ({ profile, onE
             </span>
           </div>
           <span className="text-sm font-semibold text-slate-900 leading-relaxed break-words">
-            {profile.address || 'Plot No. 14, Human Rights Bhavan, Institutional Area, Lodhi Road'},{' '}
-            {profile.city || 'New Delhi'}, {profile.state || 'Delhi'} - {profile.pincode || '110003'}
+            {[profile.address, profile.city, profile.state, profile.pincode].filter(Boolean).join(', ') || '—'}
           </span>
         </div>
       </div>

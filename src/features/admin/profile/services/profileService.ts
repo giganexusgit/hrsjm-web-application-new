@@ -506,19 +506,19 @@ export class ProfileService {
                     </div>
                     <div class="meta-row">
                       <span class="meta-label">Date of Birth:</span>
-                      <span class="meta-val">${profile.dateOfBirth || '15 Aug 1988'}</span>
+                      <span class="meta-val">${profile.dateOfBirth || '—'}</span>
                     </div>
                     <div class="meta-row">
                       <span class="meta-label">Blood Group:</span>
-                      <span class="meta-val" style="color: #FAD465;">${profile.bloodGroup || 'O+'}</span>
+                      <span class="meta-val" style="color: #FAD465;">${profile.bloodGroup || '—'}</span>
                     </div>
                     <div class="meta-row">
                       <span class="meta-label">Issue Date:</span>
-                      <span class="meta-val">${profile.issueDate || '12 Oct 2024'}</span>
+                      <span class="meta-val">${profile.issueDate || profile.memberSince || '—'}</span>
                     </div>
                     <div class="meta-row">
                       <span class="meta-label">Valid Till:</span>
-                      <span class="meta-val" style="color: #FAD465;">${profile.validTill || '31 Dec 2027'}</span>
+                      <span class="meta-val" style="color: #FAD465;">${profile.validTill || 'Lifetime / Active'}</span>
                     </div>
                   </div>
                 </div>
@@ -533,12 +533,12 @@ export class ProfileService {
                     <li>The cardholder is an authorized administrative officer empowered to represent the trust.</li>
                     <li>If found, please return to: HRSJM Central Secretariat, Lodhi Road, New Delhi - 110003.</li>
                     <li>Helpline: +91 11 2345 6789 / info@hrsjm.org</li>
-                    <li>Emergency Contact: ${profile.emergencyContact || '+91 98765 43211'}</li>
+                    <li>Emergency Contact: ${profile.emergencyContact || '—'}</li>
                   </ul>
                 </div>
 
                 <div style="font-size: 10px; color: #64748B; background: #F1F5F9; padding: 8px; border-radius: 6px; text-align: left;">
-                  <strong>Address:</strong> ${profile.address || 'Human Rights Bhavan, Lodhi Road'}, ${profile.city || 'New Delhi'} - ${profile.pincode || '110003'}, ${profile.state || 'Delhi'}
+                  <strong>Address:</strong> ${[profile.address, profile.city, profile.pincode, profile.state].filter(Boolean).join(', ') || '—'}
                 </div>
 
                 <div class="signature-block">
