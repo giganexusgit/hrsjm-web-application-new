@@ -1,4 +1,4 @@
-import React, { useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -31,6 +31,7 @@ export const EventDetailsPage: React.FC = () => {
   useSyncExternalStore(eventsStore.subscribe, eventsStore.getSnapshot);
 
   const event = id ? eventsStore.getEventById(id) : undefined;
+  const [fetchedId, setFetchedId] = useState<string | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [statusUpdating, setStatusUpdating] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -38,6 +39,44 @@ export const EventDetailsPage: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
+  const [updateFeedback, setUpdateFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [draftOverrides, setDraftOverrides] = useState<{
+    eventId: string;
+    visibility?: string;
+    status?: EventUiStatus;
+  } | null>(null);
+
+  const normalizeVisibility = (targetAudience?: string) =>
+    targetAudience === 'MEMBERS' || targetAudience === 'SEEKERS' || targetAudience === 'USERS'
+      ? targetAudience
+      : 'ALL';
+
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    eventsStore.fetchEventById(id)
+      .catch(() => eventsStore.fetchEvents(true).catch(() => {}))
+      .finally(() => {
+        if (active) setFetchedId(id);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (updateFeedback?.type !== 'success') return;
+    const timer = window.setTimeout(() => setUpdateFeedback(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [updateFeedback]);
+
+  if (!event && Boolean(id) && fetchedId !== id) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-16 text-center text-slate-500 font-medium">
+        Loading event details...
+      </div>
+    );
+  }
 
   if (!event) {
     return (
@@ -59,10 +98,25 @@ export const EventDetailsPage: React.FC = () => {
     );
   }
 
-  const handleStatusChange = async (newStatus: EventUiStatus) => {
+  const activeOverrides = draftOverrides?.eventId === event.id ? draftOverrides : null;
+  const draftVisibility = activeOverrides?.visibility ?? normalizeVisibility(event.targetAudience);
+  const draftStatus = activeOverrides?.status ?? event.status;
+
+  const handleUpdateControls = async () => {
     setStatusUpdating(true);
+    setUpdateFeedback(null);
     try {
-      await eventsStore.updateStatus(event.id, newStatus);
+      await eventsStore.updateEvent(event.id, {
+        targetAudience: draftVisibility,
+        status: draftStatus,
+      });
+      setDraftOverrides(null);
+      setUpdateFeedback({ type: 'success', message: 'Status updated successfully.' });
+    } catch (err: any) {
+      setUpdateFeedback({
+        type: 'error',
+        message: err?.message || 'Failed to update event status. Please try again.',
+      });
     } finally {
       setStatusUpdating(false);
     }
@@ -193,35 +247,63 @@ export const EventDetailsPage: React.FC = () => {
         </div>
 
         {/* Action Controls */}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 min-w-0 w-full 2xl:w-auto">
-          <div className="grid grid-cols-1 xs:grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-            <div className="inline-flex rounded-lg shadow-sm border border-slate-300 overflow-hidden bg-white w-full sm:w-auto">
-              <select
-                value={event.targetAudience === 'MEMBERS' || event.targetAudience === 'SEEKERS' || event.targetAudience === 'USERS' ? event.targetAudience : 'ALL'}
-                onChange={(e) => eventsStore.updateEvent(event.id, { targetAudience: e.target.value })}
-                className="w-full px-3 py-2 text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
-              >
-                <option value="ALL">Visibility: All Portals</option>
-                <option value="MEMBERS">Visibility: Members Only</option>
-                <option value="SEEKERS">Visibility: Seekers Only</option>
-                <option value="USERS">Visibility: General Users Only</option>
-              </select>
-            </div>
+        <div className="flex flex-col 2xl:items-end gap-2 min-w-0 w-full 2xl:w-auto">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 min-w-0 w-full 2xl:w-auto">
+            <div className="grid grid-cols-1 xs:grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+              <div className="inline-flex rounded-lg shadow-sm border border-slate-300 overflow-hidden bg-white w-full sm:w-auto">
+                <select
+                  value={draftVisibility}
+                  disabled={statusUpdating}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setDraftOverrides((prev) => ({
+                      ...(prev?.eventId === event.id ? prev : { eventId: event.id }),
+                      visibility: value,
+                    }));
+                    setUpdateFeedback(null);
+                  }}
+                  aria-label="Event visibility"
+                  className="w-full px-3 py-2 text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer disabled:opacity-60"
+                >
+                  <option value="ALL">Visibility: All Portals</option>
+                  <option value="MEMBERS">Visibility: Members Only</option>
+                  <option value="SEEKERS">Visibility: Seekers Only</option>
+                  <option value="USERS">Visibility: General Users Only</option>
+                </select>
+              </div>
 
-            <div className="inline-flex rounded-lg shadow-sm border border-slate-300 overflow-hidden bg-white w-full sm:w-auto">
-              <select
-                value={event.status}
+              <div className="inline-flex rounded-lg shadow-sm border border-slate-300 overflow-hidden bg-white w-full sm:w-auto">
+                <select
+                  value={draftStatus}
+                  disabled={statusUpdating}
+                  onChange={(e) => {
+                    const value = e.target.value as EventUiStatus;
+                    setDraftOverrides((prev) => ({
+                      ...(prev?.eventId === event.id ? prev : { eventId: event.id }),
+                      status: value,
+                    }));
+                    setUpdateFeedback(null);
+                  }}
+                  aria-label="Event status"
+                  className="w-full px-3 py-2 text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer disabled:opacity-60"
+                >
+                  <option value="UPCOMING">Status: Upcoming (Published)</option>
+                  <option value="COMPLETED">Status: Completed</option>
+                  <option value="CANCELLED">Status: Cancelled</option>
+                  <option value="DRAFT">Status: Draft (Admin Only)</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleUpdateControls}
                 disabled={statusUpdating}
-                onChange={(e) => handleStatusChange(e.target.value as EventUiStatus)}
-                className="w-full px-3 py-2 text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+                className="xs:col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-[#FAD465] bg-[#011F39] hover:bg-[#022b50] disabled:opacity-60 rounded-lg transition shadow-sm cursor-pointer whitespace-nowrap"
               >
-                <option value="UPCOMING">Status: Upcoming (Published)</option>
-                <option value="COMPLETED">Status: Completed</option>
-                <option value="CANCELLED">Status: Cancelled</option>
-                <option value="DRAFT">Status: Draft (Admin Only)</option>
-              </select>
+                <CheckCircle size={14} />
+                <span>{statusUpdating ? 'Updating...' : 'Update'}</span>
+              </button>
             </div>
-          </div>
 
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
@@ -276,6 +358,16 @@ export const EventDetailsPage: React.FC = () => {
               <Trash2 size={14} /> Delete
             </button>
           </div>
+          </div>
+          {updateFeedback && (
+            <p
+              className={`text-xs font-semibold ${
+                updateFeedback.type === 'success' ? 'text-emerald-700' : 'text-rose-600'
+              }`}
+            >
+              {updateFeedback.message}
+            </p>
+          )}
         </div>
       </div>
 
