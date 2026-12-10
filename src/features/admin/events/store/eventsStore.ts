@@ -139,6 +139,19 @@ class EventsStore {
     return this.inFlightFetch;
   }
 
+  public async fetchEventById(id: string): Promise<EventListItem | undefined> {
+    const item = await eventsService.getById(id);
+    const index = this.events.findIndex((e) => e.id === id);
+    if (index !== -1) {
+      this.events[index] = item;
+    } else {
+      this.events.unshift(item);
+      this.sortInternal();
+    }
+    this.notify();
+    return item;
+  }
+
   public async createEvent(form: CreateEventFormState): Promise<EventListItem> {
     // If newly created event is featured, unfeature any other existing featured events
     if (form.isFeatured || isEventFeatured(form.tags)) {
@@ -232,15 +245,14 @@ class EventsStore {
       }
     }
 
-    try {
-      await eventsService.update(id, updates);
-    } catch {
-      // Offline mock fallback
+    let savedEvent: EventListItem | undefined;
+    if (!id.startsWith('e-')) {
+      savedEvent = await eventsService.update(id, updates);
     }
 
     const index = this.events.findIndex((e) => e.id === id);
     if (index !== -1) {
-      const updated: EventListItem = {
+      const updated: EventListItem = savedEvent ?? {
         ...this.events[index],
         ...updates,
         isFeatured: updates.tags !== undefined ? isEventFeatured(updates.tags) : this.events[index].isFeatured,
@@ -250,6 +262,13 @@ class EventsStore {
       this.sortInternal();
       this.notify();
       return updated;
+    }
+
+    if (savedEvent) {
+      this.events.unshift(savedEvent);
+      this.sortInternal();
+      this.notify();
+      return savedEvent;
     }
     return undefined;
   }
