@@ -98,7 +98,7 @@ export const SeekerRequestsPage: React.FC = () => {
       <div className="bg-white rounded-2xl border border-[#DCE4EC] px-5 py-4 shadow-xs flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold font-['Playfair_Display',Georgia,serif] text-[#0B2F52] leading-tight">
-            Aid Application Tracker
+            My Aid
           </h1>
           <p className="text-xs text-[#718096] mt-0.5 font-medium">
             Track status and timeline of your requests

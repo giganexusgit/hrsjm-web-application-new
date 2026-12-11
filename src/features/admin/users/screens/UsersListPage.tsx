@@ -191,7 +191,7 @@ export const UsersListPage: React.FC = () => {
             className="hover:bg-[#f5c742] active:scale-95"
           >
             <UserPlus size={18} />
-            <span>Add New User</span>
+            <span>Add User</span>
           </button>
         </div>
       </div>
@@ -321,7 +321,7 @@ export const UsersListPage: React.FC = () => {
                 cursor: 'pointer',
               }}
             >
-              Clear All Filters
+              Clear Filters
             </button>
           </div>
         ) : (

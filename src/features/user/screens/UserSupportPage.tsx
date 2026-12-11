@@ -310,7 +310,7 @@ Verified Document Attachments:
             <Scale size={14} />
             <span>Official Grievance Redressal Mechanism</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold font-['Playfair_Display',Georgia,serif] text-white">Grievance &amp; Support Cell</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold font-['Playfair_Display',Georgia,serif] text-white">Complaints</h1>
           <p className="text-xs sm:text-sm text-slate-200 mt-1">
             File human rights complaints, report custodial violations, or access free legal counsel from our dedicated legal cell officers.
           </p>
@@ -360,7 +360,7 @@ Verified Document Attachments:
               {/* Screen Top Header (matches APK reference) */}
               <div className="text-center space-y-1 border-b border-slate-100 pb-4">
                 <h2 className="text-xl sm:text-2xl font-bold font-['Playfair_Display',Georgia,serif] text-[#06294D] tracking-tight">
-                  File a Complaint / Get Help
+                  Complaints
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
                   Please provide the details below. Our team will review your complaint and get in touch with you.

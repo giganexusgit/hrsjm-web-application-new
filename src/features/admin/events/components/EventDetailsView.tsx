@@ -63,7 +63,7 @@ export const EventDetailsView: React.FC<EventDetailsViewProps> = ({
           onClick={() => (onBack ? onBack() : navigate(-1))}
           className="px-4 py-2 bg-[#011F39] text-[#FAD465] text-xs font-bold rounded-xl cursor-pointer"
         >
-          Go Back
+          Back
         </button>
       </div>
     );
@@ -156,7 +156,7 @@ export const EventDetailsView: React.FC<EventDetailsViewProps> = ({
               type="button"
               onClick={handleBack}
               className="p-1.5 -ml-1.5 rounded-full hover:bg-slate-200/60 active:scale-95 transition text-[#011F39] cursor-pointer"
-              aria-label="Go Back"
+              aria-label="Back"
             >
               <ArrowLeft size={20} strokeWidth={2.4} />
             </button>

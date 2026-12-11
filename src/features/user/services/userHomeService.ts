@@ -28,8 +28,8 @@ export const userHomeService = {
           return {
             id: item.id || `event-${idx}`,
             title: item.title,
-            day: !isNaN(d.getTime()) ? String(d.getDate()).padStart(2, '0') : '25',
-            month: !isNaN(d.getTime()) ? d.toLocaleString('en-US', { month: 'short' }).toUpperCase() : 'OCT',
+            day: !isNaN(d.getTime()) ? String(d.getDate()).padStart(2, '0') : '--',
+            month: !isNaN(d.getTime()) ? d.toLocaleString('en-US', { month: 'short' }).toUpperCase() : 'TBA',
             location: item.location || 'HRSJM Community Center',
             imageAssetName: 'home/events/rights-workshop.png',
             imageUrl: item.coverImageUrl || '/assets/images/event-legal-awareness.jpg',
@@ -58,8 +58,8 @@ export const userHomeService = {
         }));
         const authorizedEvents = filterEventsForRole(normalized, 'USER');
         return authorizedEvents.map((item: any, idx: number) => {
-          let day = '25';
-          let month = 'OCT';
+          let day = '--';
+          let month = 'TBA';
           const dateField = item.start_at || item.startAt || item.date || item.start_date;
           if (dateField) {
             try {

@@ -46,7 +46,7 @@ const EmptyReceiptsState: React.FC<{
         onClick={onResetFilters}
         className="mt-3 px-4 py-2 text-xs font-bold rounded-lg border border-[#DBE5EE] bg-[#EDF2F7] hover:bg-[#DBE5EE] text-[#07294E] transition cursor-pointer"
       >
-        Clear All Filters
+        Clear Filters
       </button>
     )}
   </div>

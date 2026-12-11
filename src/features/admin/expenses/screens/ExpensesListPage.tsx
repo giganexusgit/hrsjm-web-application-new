@@ -211,7 +211,7 @@ export const ExpensesListPage: React.FC = () => {
                     onClick={handleResetFilters}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#EDF2F7] hover:bg-[#DBE5EE] text-[#06294D] border border-[#DBE5EE] transition-colors cursor-pointer"
                   >
-                    Clear All Filters
+                    Clear Filters
                   </button>
                 )}
               </div>
@@ -248,7 +248,7 @@ export const ExpensesListPage: React.FC = () => {
                   onClick={handleResetFilters}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#EDF2F7] hover:bg-[#DBE5EE] text-[#06294D] border border-[#DBE5EE] transition-colors cursor-pointer"
                 >
-                  Clear All Filters
+                  Clear Filters
                 </button>
               )}
             </div>

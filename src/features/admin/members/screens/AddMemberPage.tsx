@@ -165,7 +165,7 @@ export const AddMemberPage: React.FC = () => {
     if (!cleanPhone) {
       errs.phone = 'Mobile Number is required';
     } else if (cleanPhone.length !== 10) {
-      errs.phone = 'Phone number must be exactly 10 digits';
+      errs.phone = 'Mobile number must be exactly 10 digits';
     }
 
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {

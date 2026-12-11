@@ -134,7 +134,7 @@ export const MemberNewsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#0C2340]">
-            News & Updates
+            News
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Manage and publish news, updates and announcements.
@@ -473,7 +473,7 @@ export const MemberNewsPage: React.FC = () => {
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h3 className="text-lg font-bold text-[#0C2340]">Add News & Announcement</h3>
+                <h3 className="text-lg font-bold text-[#0C2340]">Add News</h3>
                 <p className="text-xs text-slate-500">Draft or publish an official dispatch</p>
               </div>
               <button

@@ -174,7 +174,7 @@ export const CreateNewsPage: React.FC = () => {
       </div>
 
       <div style={styles.pageTitleBox}>
-        <h1 style={styles.pageTitle}>Create News Article</h1>
+        <h1 style={styles.pageTitle}>Add News</h1>
         <p style={styles.pageSubtitle}>
           Compose national bulletins, press releases, human rights updates and statements.
         </p>

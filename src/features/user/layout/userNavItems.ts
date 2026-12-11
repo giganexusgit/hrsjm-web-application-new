@@ -37,7 +37,7 @@ export const USER_NAV_GROUPS: UserNavGroup[] = [
     items: [
       {
         id: 'user-home',
-        title: 'Home Dashboard',
+        title: 'Dashboard',
         path: '/user/dashboard',
         icon: Home,
         exact: true,
@@ -67,13 +67,13 @@ export const USER_NAV_GROUPS: UserNavGroup[] = [
     items: [
       {
         id: 'user-events',
-        title: 'Events & Activities',
+        title: 'Events',
         path: '/events',
         icon: Calendar,
       },
       {
         id: 'user-news',
-        title: 'News & Media',
+        title: 'News',
         path: '/news',
         icon: MessageSquare,
       },
@@ -90,7 +90,7 @@ export const USER_NAV_GROUPS: UserNavGroup[] = [
     items: [
       {
         id: 'user-support',
-        title: 'File a Complaint',
+        title: 'Complaints',
         path: '/support',
         icon: LifeBuoy,
       },
@@ -102,19 +102,19 @@ export const USER_NAV_GROUPS: UserNavGroup[] = [
       },
       {
         id: 'user-donations',
-        title: 'Donations & Aid',
+        title: 'Donations',
         path: '/donations',
         icon: Heart,
       },
       {
         id: 'user-transactions',
-        title: 'Transactions & Receipts',
+        title: 'History',
         path: '/user/transactions',
         icon: Receipt,
       },
       {
         id: 'user-membership',
-        title: 'Membership & Status',
+        title: 'Membership',
         path: '/user/membership',
         icon: CreditCard,
       },

@@ -234,7 +234,7 @@ const CreateEventModalContent: React.FC<{
             </div>
             <div>
               <h3 style={styles.headerTitle}>
-                {isEditMode ? 'Edit Event or Conclave' : 'Create New Event or Conclave'}
+                {isEditMode ? 'Edit Event' : 'Add Event'}
               </h3>
               <p style={styles.headerSubtitle}>
                 {isEditMode

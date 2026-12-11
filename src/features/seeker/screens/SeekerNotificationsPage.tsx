@@ -54,7 +54,7 @@ export const SeekerNotificationsPage: React.FC = () => {
         message: b.body,
         type: 'GENERAL',
         read: false,
-        created_at: b.sent_at || b.created_at || new Date().toISOString(),
+        created_at: b.sent_at || b.created_at || '',
         action_url: '/seeker/home',
       }));
     } catch {
@@ -97,7 +97,7 @@ export const SeekerNotificationsPage: React.FC = () => {
             <span>Alerts & Activity</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold font-['Playfair_Display',Georgia,serif] text-[#0B2F52] leading-tight">
-            Notifications & Status Alerts
+            Notifications
           </h1>
           <p className="text-xs text-[#718096] mt-0.5">
             Stay updated with your aid assessments, document feedback, and relief disbursements.

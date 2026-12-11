@@ -49,9 +49,9 @@ export const EditPersonalInfoModal: React.FC<EditPersonalInfoModalProps> = ({
     }
     const cleanPhone = formData.phone.replace(/\D/g, '').slice(-10);
     if (!cleanPhone) {
-      errs.phone = 'Phone number is required.';
+      errs.phone = 'Mobile number is required.';
     } else if (cleanPhone.length !== 10) {
-      errs.phone = 'Phone number must be exactly 10 digits.';
+      errs.phone = 'Mobile number must be exactly 10 digits.';
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;

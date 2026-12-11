@@ -133,7 +133,7 @@ export const EventsListPage: React.FC = () => {
               <span>Outreach & Community Conclaves</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#011F39]">
-              Events & Conclaves
+              Events Management
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
               Organize human rights conclaves, legal awareness workshops, and track delegate attendance.
@@ -147,7 +147,7 @@ export const EventsListPage: React.FC = () => {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#FAD465] hover:bg-[#e9bf36] text-[#011F39] shadow-xs transition-colors cursor-pointer"
             >
               <Plus size={16} strokeWidth={2.5} />
-              <span>Create New Event</span>
+              <span>Add Event</span>
             </button>
           </div>
         </div>

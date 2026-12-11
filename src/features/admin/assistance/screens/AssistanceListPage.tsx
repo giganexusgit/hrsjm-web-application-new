@@ -230,7 +230,7 @@ export const AssistanceListPage: React.FC = () => {
               <HeartHandshake size={18} color="#FAD465" />
             </div>
             <h1 className="m-0 text-xl sm:text-[22px] font-bold text-[#011F39] tracking-tight leading-snug break-words">
-              Donation Causes &amp; Aid Management
+              Beneficiary Management
             </h1>
           </div>
           <p className="mt-1 sm:pl-10.5 text-[13px] text-[#6B7280] leading-relaxed">
@@ -326,7 +326,7 @@ export const AssistanceListPage: React.FC = () => {
                 }}
                 className="mt-2 px-3.5 py-1.5 text-xs font-semibold rounded-md border border-[#011F39] bg-white text-[#011F39] cursor-pointer"
               >
-                Clear All Filters
+                Clear Filters
               </button>
             </div>
           )}
@@ -397,7 +397,7 @@ export const AssistanceListPage: React.FC = () => {
                           cursor: 'pointer',
                         }}
                       >
-                        Clear All Filters
+                        Clear Filters
                       </button>
                     </div>
                   </td>

@@ -45,7 +45,7 @@ export const ApplicationsSearchBar: React.FC<ApplicationsSearchBarProps> = ({
           type="text"
           value={query}
           onChange={e => onChangeQuery(e.target.value)}
-          placeholder="Search applications by applicant name, ID, phone, email..."
+          placeholder="Search applications by full name, ID, mobile number, email..."
           style={{
             width: '100%',
             boxSizing: 'border-box',

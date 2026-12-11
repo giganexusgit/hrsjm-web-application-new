@@ -857,7 +857,7 @@ export const MemberProfileModal: React.FC<MemberProfileModalProps> = ({
                           }}
                         >
                           <ExternalLink size={13} />
-                          <span>View</span>
+                          <span>View Details</span>
                         </button>
                       </div>
                     ))}

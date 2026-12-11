@@ -74,9 +74,9 @@ export const AddUserPage: React.FC = () => {
 
     const cleanPhone = phone.replace(/\D/g, '');
     if (!cleanPhone) {
-      err.phone = 'Phone number is required';
+      err.phone = 'Mobile number is required';
     } else if (cleanPhone.length !== 10) {
-      err.phone = 'Phone number must be exactly 10 digits';
+      err.phone = 'Mobile number must be exactly 10 digits';
     }
 
     if (!password) {
@@ -175,7 +175,7 @@ export const AddUserPage: React.FC = () => {
               margin: '0 0 6px',
             }}
           >
-            Create New User Account
+            Add User
           </h1>
           <p style={{ fontSize: '14px', color: '#718096', margin: 0 }}>
             Register a member, seeker, donor, or admin user directly to the platform.
@@ -322,7 +322,7 @@ export const AddUserPage: React.FC = () => {
                   marginBottom: '6px',
                 }}
               >
-                Phone Number <span style={{ color: '#DC2626' }}>*</span>
+                Mobile Number <span style={{ color: '#DC2626' }}>*</span>
               </label>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <div

@@ -159,7 +159,7 @@ export const EditBlogPage: React.FC = () => {
       </div>
 
       <div style={styles.pageTitleBox}>
-        <h1 style={styles.pageTitle}>Edit Article & Blog</h1>
+        <h1 style={styles.pageTitle}>Edit Blog</h1>
         <p style={styles.pageSubtitle}>
           Update article title, category, editorial body text, cover assets and publication status.
         </p>

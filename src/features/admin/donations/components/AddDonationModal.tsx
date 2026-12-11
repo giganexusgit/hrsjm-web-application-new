@@ -143,7 +143,7 @@ export const AddDonationModal: React.FC<AddDonationModalProps> = ({
           {/* Donor Name */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-              Donor Full Name *
+              Full Name *
             </label>
             <input
               type="text"

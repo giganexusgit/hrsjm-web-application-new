@@ -57,7 +57,7 @@ export const ReportsOverviewPage: React.FC = () => {
               <BarChart3 className="h-6 w-6" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 font-serif truncate">Reports & Platform Analytics</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 font-serif truncate">Reports & Analytics</h1>
               <p className="text-xs sm:text-sm text-slate-500 break-words mt-0.5">
                 Insights and analytics of platform activities, revenue, users, grievances and events.
               </p>
@@ -72,7 +72,7 @@ export const ReportsOverviewPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 shadow-sm transition-colors cursor-pointer"
           >
             <Printer className="h-4 w-4 text-slate-500" />
-            Print Dashboard
+            Print
           </button>
         </div>
       </div>

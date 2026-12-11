@@ -54,21 +54,21 @@ export const MEMBER_NAV_GROUPS: MemberNavGroup[] = [
       },
       {
         id: 'events',
-        title: 'Upcoming Events & Drives',
+        title: 'Events',
         path: '/member/events',
         icon: Calendar,
         description: 'Legal awareness camps, rallies & conventions',
       },
       {
         id: 'passbook',
-        title: 'My Donations & 80G Receipts',
+        title: 'Donations',
         path: '/member/passbook',
         icon: Download,
         description: 'Tax exemption receipts & donation history',
       },
       {
         id: 'support',
-        title: 'Help & Support Desk',
+        title: 'Complaints',
         path: '/member/support',
         icon: MessageSquare,
         description: 'Grievance filing & resolution tracking',
@@ -80,7 +80,7 @@ export const MEMBER_NAV_GROUPS: MemberNavGroup[] = [
     items: [
       {
         id: 'about',
-        title: 'About HRSJM Mission',
+        title: 'About HRSJM',
         path: '/member/about',
         icon: BookOpen,
         description: 'Constitution, vision, values & leadership',
@@ -127,7 +127,7 @@ export const MEMBER_NAV_GROUPS: MemberNavGroup[] = [
       },
       {
         id: 'settings',
-        title: 'Settings & Security',
+        title: 'Settings',
         path: '/member/settings',
         icon: Settings,
         description: 'Preferences, security & communication settings',

@@ -151,7 +151,7 @@ export const CreateBlogPage: React.FC = () => {
       </div>
 
       <div style={styles.pageTitleBox}>
-        <h1 style={styles.pageTitle}>Create Article & Blog</h1>
+        <h1 style={styles.pageTitle}>Add Blog</h1>
         <p style={styles.pageSubtitle}>
           Publish humanitarian thought leadership, educational articles, legal awareness essays and guides.
         </p>

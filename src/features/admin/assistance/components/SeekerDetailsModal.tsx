@@ -780,7 +780,7 @@ export const SeekerDetailsModal: React.FC<SeekerDetailsModalProps> = ({
                           }}
                         >
                           <ExternalLink size={13} />
-                          <span>View</span>
+                          <span>View Details</span>
                         </button>
                       </div>
                     </div>

@@ -120,7 +120,7 @@ export const ApplicationsListPage: React.FC = () => {
               margin: '0 0 4px',
             }}
           >
-            All Applications
+            Membership Management
           </h1>
           <p style={{ fontSize: '14px', color: '#718096', margin: 0 }}>
             Review pending membership applications and donation seeker aid requests, inspect KYC identity documents and execute approvals.

@@ -31,6 +31,7 @@ import { newsStore } from '@/features/admin/news/store/newsStore';
 import { filterEventsForRole, filterNewsForRole } from '@/features/content';
 import { assistanceService } from '@/features/admin/assistance/services/assistanceService';
 import type { AssistanceRequest } from '@/features/admin/assistance/types/assistance.types';
+import { userHomeService } from '@/features/user/services/userHomeService';
 
 // Exact APK Data Sets
 const RIGHTS_CATEGORIES = [
@@ -47,7 +48,7 @@ const WHAT_WE_DO_ITEMS = [
   { id: 'community', title: 'Community\nActivities', icon: Users },
 ];
 
-const IMPACT_STATS = {
+const DEFAULT_SEEKER_IMPACT_STATS = {
   members: '10,000+',
   complaintsHandled: '2,500+',
   casesResolved: '1,850+',
@@ -59,6 +60,7 @@ export const SeekerHomePage: React.FC = () => {
   const [videoModalOpen, setVideoModalOpen] = useState(false);
 
   const [approvedCauses, setApprovedCauses] = useState<AssistanceRequest[]>([]);
+  const [impactStats, setImpactStats] = useState(DEFAULT_SEEKER_IMPACT_STATS);
 
   useEffect(() => {
     loadAll().catch(() => { });
@@ -68,6 +70,18 @@ export const SeekerHomePage: React.FC = () => {
       .listApproved({ limit: 4 })
       .then((items) => setApprovedCauses(items || []))
       .catch(() => setApprovedCauses([]));
+    userHomeService
+      .fetchImpactStats()
+      .then((stats) => {
+        if (stats) {
+          setImpactStats({
+            members: `${Number(stats.members).toLocaleString('en-IN')}+`,
+            complaintsHandled: `${Number(stats.complaintsHandled).toLocaleString('en-IN')}+`,
+            casesResolved: `${Number(stats.casesResolved).toLocaleString('en-IN')}+`,
+          });
+        }
+      })
+      .catch(() => { });
   }, [loadAll]);
 
   const eventsSnapshot = useSyncExternalStore(eventsStore.subscribe, eventsStore.getSnapshot);
@@ -78,10 +92,10 @@ export const SeekerHomePage: React.FC = () => {
     if (!authorized || authorized.length === 0) return [];
     return authorized.slice(0, 3).map((e) => {
       const dt = new Date(e.startAt || e.created_at || '');
-      const day = !isNaN(dt.getTime()) ? String(dt.getDate()).padStart(2, '0') : '25';
+      const day = !isNaN(dt.getTime()) ? String(dt.getDate()).padStart(2, '0') : '--';
       const month = !isNaN(dt.getTime())
         ? dt.toLocaleString('en-IN', { month: 'short' }).toUpperCase()
-        : 'NOV';
+        : 'TBA';
       return {
         id: e.id,
         day,
@@ -218,7 +232,7 @@ export const SeekerHomePage: React.FC = () => {
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#FAD465] hover:bg-[#E9B82E] active:bg-[#C9971A] text-[#011F39] text-xs font-bold rounded-xl shadow-xs transition self-start md:self-auto shrink-0"
             >
               <PlusCircle size={14} />
-              <span>+ Apply for Assistance</span>
+              <span>Apply for Assistance</span>
             </Link>
           </div>
         )}
@@ -350,7 +364,7 @@ export const SeekerHomePage: React.FC = () => {
               24x7 Emergency Social & Legal Helpline
             </div>
             <div className="text-sm sm:text-base font-extrabold text-[#06294D] leading-tight truncate">
-              +91 98888 80004 / 1800-HRSJM-AID
+              +91 70210 57853 / 1800-HRSJM-AID
             </div>
           </div>
           <button
@@ -475,7 +489,7 @@ export const SeekerHomePage: React.FC = () => {
                 <Users size={16} />
               </div>
               <div className="text-lg sm:text-xl font-extrabold text-white">
-                {IMPACT_STATS.members}
+                {impactStats.members}
               </div>
               <div className="text-[10px] sm:text-[11px] text-blue-200 mt-0.5 leading-tight">
                 Active Members
@@ -487,7 +501,7 @@ export const SeekerHomePage: React.FC = () => {
                 <FileText size={16} />
               </div>
               <div className="text-lg sm:text-xl font-extrabold text-white">
-                {IMPACT_STATS.complaintsHandled}
+                {impactStats.complaintsHandled}
               </div>
               <div className="text-[10px] sm:text-[11px] text-blue-200 mt-0.5 leading-tight">
                 Complaints Handled
@@ -499,7 +513,7 @@ export const SeekerHomePage: React.FC = () => {
                 <CheckCircle2 size={16} />
               </div>
               <div className="text-lg sm:text-xl font-extrabold text-white">
-                {IMPACT_STATS.casesResolved}
+                {impactStats.casesResolved}
               </div>
               <div className="text-[10px] sm:text-[11px] text-blue-200 mt-0.5 leading-tight">
                 Cases Resolved
@@ -529,7 +543,7 @@ export const SeekerHomePage: React.FC = () => {
             {seekerEvents.map((evt) => (
               <div
                 key={evt.id}
-                onClick={() => navigate('/seeker/events')}
+                onClick={() => navigate(`/seeker/events/${evt.id}`)}
                 className="bg-white rounded-2xl border border-[#DCE4EC] overflow-hidden shadow-xs hover:border-[#FAD465] transition flex flex-col justify-between cursor-pointer group"
               >
                 <div className="relative h-32 w-full overflow-hidden bg-slate-800">
@@ -574,7 +588,7 @@ export const SeekerHomePage: React.FC = () => {
       {/* 9. STORIES OF HOPE & NEWS (Exact NewsCard component from APK) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base sm:lg font-bold font-['Playfair_Display',Georgia,serif] text-[#0B2F52]">
+          <h2 className="text-base sm:text-lg font-bold font-['Playfair_Display',Georgia,serif] text-[#0B2F52]">
             Stories of Hope & News
           </h2>
           <Link
@@ -686,7 +700,7 @@ export const SeekerHomePage: React.FC = () => {
                 title="HRSJM Overview"
                 width="100%"
                 height="100%"
-                src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=0"
+                src="https://www.youtube.com/embed/nDgIVseTkuE?autoplay=0&rel=0&modestbranding=1"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
                 className="border-0"

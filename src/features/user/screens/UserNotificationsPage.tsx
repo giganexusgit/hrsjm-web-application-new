@@ -309,7 +309,7 @@ export const UserNotificationsPage: React.FC = () => {
               <span>Official Activity & Alerts Stream</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold font-['Playfair_Display',Georgia,serif] text-white tracking-tight">
-              Notifications & Announcements
+              Notifications
             </h1>
             <p className="text-xs sm:text-sm text-[#DBE5EE] leading-relaxed">
               Real-time updates regarding your membership applications, filed grievances, humanitarian relief drives, and national conclave passes.

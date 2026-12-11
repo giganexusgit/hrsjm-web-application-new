@@ -229,7 +229,7 @@ export const MembersListPage: React.FC = () => {
   };
 
   const handleExportCsv = () => {
-    const headers = ['Membership ID', 'Full Name', 'Phone', 'Email', 'Category', 'Status', 'Joined Date', 'Valid Till', 'Address'];
+    const headers = ['Membership ID', 'Full Name', 'Mobile Number', 'Email', 'Category', 'Status', 'Joined Date', 'Valid Till', 'Address'];
     const rows = filteredMembers.map((m) => [
       m.membershipId,
       `"${m.name}"`,
@@ -288,7 +288,7 @@ export const MembersListPage: React.FC = () => {
                 letterSpacing: '-0.02em',
               }}
             >
-              Members Directory
+              Member Management
             </h1>
           </div>
           <p style={{ margin: '4px 0 0 40px', fontSize: '13px', color: '#6B7280' }}>
@@ -427,7 +427,7 @@ export const MembersListPage: React.FC = () => {
                       className="flex-1 py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-[#011F39] text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Eye size={13} />
-                      <span>View</span>
+                      <span>View Details</span>
                     </button>
                     <button
                       type="button"
@@ -538,7 +538,7 @@ export const MembersListPage: React.FC = () => {
                           cursor: 'pointer',
                         }}
                       >
-                        Clear All Filters
+                        Clear Filters
                       </button>
                     </div>
                   </td>

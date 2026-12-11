@@ -175,7 +175,7 @@ export const AllUsersDirectoryPage: React.FC = () => {
           <div style={styles.badgeRow}>
             <span style={styles.topBadge}>CENTRAL USER DIRECTORY</span>
           </div>
-          <h1 style={styles.title}>All Users Directory</h1>
+          <h1 style={styles.title}>User Management</h1>
           <p style={styles.subtitle}>
             Search, filter and inspect comprehensive profiles of all registered platform users, members, seekers, donors and administrators.
           </p>

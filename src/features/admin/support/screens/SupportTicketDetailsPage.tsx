@@ -764,7 +764,7 @@ export const SupportTicketDetailsPage: React.FC = () => {
                       title="Inspect and preview document"
                     >
                       <Eye size={14} />
-                      <span>View</span>
+                      <span>View Details</span>
                     </button>
                     <button
                       type="button"

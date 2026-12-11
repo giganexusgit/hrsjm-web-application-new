@@ -83,13 +83,13 @@ export const SettingsPage: React.FC = () => {
             Dashboard
           </span>
           <ChevronRight size={13} className="text-slate-400 shrink-0" />
-          <span className="text-slate-900 font-semibold truncate">Settings & Preferences</span>
+          <span className="text-slate-900 font-semibold truncate">Settings</span>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 w-full min-w-0">
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold font-serif text-[#011F39] truncate">
-              Settings & Preferences
+              Settings
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1 break-words">
               Configure statutory organization credentials, notification dispatches, security policies, and cluster maintenance.
