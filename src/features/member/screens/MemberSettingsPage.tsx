@@ -76,7 +76,7 @@ export const MemberSettingsPage: React.FC = () => {
     }
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
     if (!cleanPhone || cleanPhone.length !== 10) {
-      setProfileError('Phone number must be exactly 10 digits.');
+      setProfileError('Mobile number must be exactly 10 digits.');
       return;
     }
 
@@ -198,7 +198,7 @@ export const MemberSettingsPage: React.FC = () => {
       {/* 1. Page Title */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#0C2340]">
-          Profile & Settings
+          Settings
         </h1>
       </div>
 

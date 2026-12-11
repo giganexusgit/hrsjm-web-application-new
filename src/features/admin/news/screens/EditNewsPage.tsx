@@ -159,7 +159,7 @@ export const EditNewsPage: React.FC = () => {
       </div>
 
       <div style={styles.pageTitleBox}>
-        <h1 style={styles.pageTitle}>Edit News Article</h1>
+        <h1 style={styles.pageTitle}>Edit News</h1>
         <p style={styles.pageSubtitle}>
           Update article headline, editorial body, featured assets and publication status.
         </p>

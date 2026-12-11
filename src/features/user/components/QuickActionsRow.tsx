@@ -1,6 +1,6 @@
 import React from 'react';
 import type { HomeQuickAction } from '../types/userHome.types';
-import { Users, FileText, Heart, CreditCard } from 'lucide-react';
+import { Users, FileText, Heart, CreditCard, Calendar } from 'lucide-react';
 
 interface QuickActionsRowProps {
   actions: HomeQuickAction[];
@@ -15,6 +15,8 @@ const renderIcon = (iconName: string, color: string) => {
       return <FileText size={22} className={color} strokeWidth={1.8} />;
     case 'heart':
       return <Heart size={22} className={color} strokeWidth={1.8} />;
+    case 'calendar':
+      return <Calendar size={22} className={color} strokeWidth={1.8} />;
     case 'id-card':
     default:
       return <CreditCard size={22} className={color} strokeWidth={1.8} />;

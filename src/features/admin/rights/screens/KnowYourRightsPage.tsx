@@ -276,7 +276,7 @@ export const KnowYourRightsPage: React.FC = () => {
                     onClick={handleResetFilters}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer shadow-2xs"
                   >
-                    Clear All Filters
+                    Clear Filters
                   </button>
                 )}
               </div>

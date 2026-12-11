@@ -429,7 +429,7 @@ Verified Document Attachments:
           {/* Header (1:1 APK Reference) */}
           <div className="text-center space-y-1.5 border-b border-slate-100 pb-5">
             <h1 className="text-2xl sm:text-3xl font-serif font-black text-[#011F39] tracking-tight">
-              File a Complaint / Get Help
+              Complaints
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 max-w-2xl mx-auto font-medium">
               Please provide the details below. Our team will review your complaint and get in touch with you.

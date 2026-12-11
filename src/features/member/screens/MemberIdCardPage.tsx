@@ -128,7 +128,7 @@ export const MemberIdCardPage: React.FC = () => {
     setPersonalError(null);
     const cleanPhone = formData.phone.replace(/\D/g, '').slice(-10);
     if (!cleanPhone || cleanPhone.length !== 10) {
-      setPersonalError('Phone number must be exactly 10 digits.');
+      setPersonalError('Mobile number must be exactly 10 digits.');
       return;
     }
     setSavingPersonal(true);
@@ -296,7 +296,7 @@ export const MemberIdCardPage: React.FC = () => {
           <div className="flex items-center justify-between py-3.5">
             <div className="flex items-center gap-2.5 text-slate-500 font-medium">
               <Phone size={15} className="text-slate-400" />
-              <span>Phone Number</span>
+              <span>Mobile Number</span>
             </div>
             <div className="font-bold text-[#0C2340]">{effectivePhone}</div>
           </div>
@@ -524,7 +524,7 @@ export const MemberIdCardPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Phone Number
+                  Mobile Number
                 </label>
                 <input
                   type="tel"

@@ -15,7 +15,7 @@ export const GUEST_QUICK_ACTIONS: HomeQuickAction[] = [
   { id: 'join', label: 'Join HRSJM', icon: 'users', emphasized: true },
   { id: 'complaint', label: 'File a Complaint', icon: 'file-text' },
   { id: 'donate', label: 'Donate Now', icon: 'heart' },
-  { id: 'renew', label: 'Become a Member', icon: 'id-card' },
+  { id: 'events', label: 'Events', icon: 'calendar' },
 ];
 
 export const RIGHTS_CATEGORIES: RightsCategory[] = [
@@ -33,9 +33,9 @@ export const WHAT_WE_DO_ITEMS: WhatWeDoItem[] = [
 ];
 
 export const DEFAULT_IMPACT_STATS: ImpactStats = {
-  members: 100079,
-  complaintsHandled: 200000,
-  casesResolved: 199800,
+  members: 0,
+  complaintsHandled: 0,
+  casesResolved: 0,
 };
 
 export const UPCOMING_EVENTS: HomeEvent[] = [

@@ -336,7 +336,7 @@ export const UserDetailsPage: React.FC = () => {
                     type="button"
                     style={styles.contactItem}
                     onClick={() => handleCopy(user.phone!, 'phone')}
-                    title="Click to copy phone number"
+                    title="Click to copy mobile number"
                   >
                     <Phone size={14} color="#64748B" />
                     <span>{user.phone}</span>
@@ -596,7 +596,7 @@ export const UserDetailsPage: React.FC = () => {
 
             {/* Phone */}
             <div style={styles.fieldTile}>
-              <span style={styles.fieldLabel}>Mobile Phone Number</span>
+              <span style={styles.fieldLabel}>Mobile Number</span>
               <div style={styles.fieldValueRow}>
                 <Phone size={15} color="#123F68" />
                 <span style={styles.fieldValueText}>{user.phone || '—'}</span>

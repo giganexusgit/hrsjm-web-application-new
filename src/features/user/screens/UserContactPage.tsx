@@ -54,7 +54,7 @@ export const UserContactPage: React.FC = () => {
 
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
     if (phone.trim() && cleanPhone.length !== 10) {
-      setErrorMessage('Mobile phone number must be exactly 10 digits.');
+      setErrorMessage('Mobile number must be exactly 10 digits.');
       return;
     }
 
@@ -157,7 +157,7 @@ export const UserContactPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#06294D] mb-1">Mobile Phone Number</label>
+                  <label className="block text-xs font-bold text-[#06294D] mb-1">Mobile Number</label>
                   <input
                     type="tel"
                     placeholder="10-digit mobile"

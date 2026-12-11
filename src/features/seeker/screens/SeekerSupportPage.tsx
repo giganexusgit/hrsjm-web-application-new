@@ -276,7 +276,7 @@ export const SeekerSupportPage: React.FC = () => {
             <span>Citizen Helpdesk & Grievances</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold font-['Playfair_Display',Georgia,serif] text-[#0B2F52] leading-tight">
-            Helpdesk & Support Queries
+            Helpdesk
           </h1>
           <p className="text-xs text-[#718096] mt-0.5 font-medium">
             Track status, case progress, and communicate directly with assigned HRSJM field officers.
@@ -554,7 +554,7 @@ export const SeekerSupportPage: React.FC = () => {
                     className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#718096] hover:text-[#0D9488] transition"
                   >
                     <PhoneCall size={12} className="text-[#10B981]" />
-                    <span>Helpline 24×7: +91 98888 80004</span>
+                    <span>Helpline 24×7: +91 70210 57853</span>
                   </a>
                 </div>
 

@@ -105,7 +105,7 @@ export const NotificationsPage: React.FC = () => {
               <span className="truncate">Central Dispatch & System Notifications</span>
             </div>
             <h1 className="font-serif text-xl sm:text-2xl lg:text-3xl font-bold text-[#011F39] truncate">
-              Notifications & Announcements
+              Notification Management
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1 break-words">
               Monitor real-time system alerts, member applications, grievance tickets, and broadcast central circulars.

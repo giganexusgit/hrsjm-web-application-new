@@ -161,7 +161,7 @@ export const SeekerEventsPage: React.FC = () => {
             <span>Community Relief & Outreach Drives</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold font-serif text-white">
-            Relief Camps, Events & Activities
+            Events
           </h1>
           <p className="text-xs sm:text-sm text-slate-200 mt-1">
             Participate in free legal literacy camps, health checkups, food drives, and community outreach campaigns across India.

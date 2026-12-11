@@ -190,7 +190,7 @@ export const UserProfilePage: React.FC = () => {
     setPersonalError(null);
     const cleanPhone = editPhone.replace(/\D/g, '').slice(-10);
     if (!cleanPhone || cleanPhone.length !== 10) {
-      setPersonalError('Phone number must be exactly 10 digits.');
+      setPersonalError('Mobile number must be exactly 10 digits.');
       return;
     }
     setSavingPersonal(true);
@@ -421,7 +421,7 @@ export const UserProfilePage: React.FC = () => {
           <div className="px-5 py-3.5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5 text-slate-500">
               <Phone size={16} className="text-slate-400 shrink-0" />
-              <span>Phone Number</span>
+              <span>Mobile Number</span>
             </div>
             <span className="font-bold text-[#06294D] text-right">
               {phone}
@@ -659,7 +659,7 @@ export const UserProfilePage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phone Number
+                    Mobile Number
                   </label>
                   <input
                     type="tel"

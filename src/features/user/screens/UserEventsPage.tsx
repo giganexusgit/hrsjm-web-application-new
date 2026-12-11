@@ -169,7 +169,7 @@ export const UserEventsPage: React.FC = () => {
             <Calendar size={14} />
             <span>Community Conventions & Action</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-serif text-white">Events & Activities</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold font-serif text-white">Events</h1>
           <p className="text-xs sm:text-sm text-slate-200 mt-1">
             Participate in nationwide constitutional workshops, legal assistance camps, youth conventions, and human rights rallies.
           </p>

@@ -159,7 +159,7 @@ export const UserBlogsPage: React.FC = () => {
             <BookOpen size={14} />
             <span>Articles, Opinions & Analysis</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Articles & Editorial Blogs</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Blogs</h1>
           <p className="text-xs sm:text-sm text-slate-200 mt-1">
             Perspectives, field research, constitutional analyses, and citizen rights guides authored by legal scholars and human rights defenders.
           </p>

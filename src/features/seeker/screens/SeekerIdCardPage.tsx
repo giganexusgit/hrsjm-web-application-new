@@ -321,7 +321,7 @@ export const SeekerIdCardPage: React.FC = () => {
         <div className="pt-2 border-t border-[#F1F5F9] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#718096]">
           <span className="flex items-center gap-1.5">
             <Phone size={13} className="text-[#0B2F52]" />
-            <span>24x7 Verification Desk: +91 98888 80004</span>
+            <span>24x7 Verification Desk: +91 70210 57853</span>
           </span>
           <span className="font-medium text-slate-500">
             Regd. under Societies Registration Act XXI of 1860

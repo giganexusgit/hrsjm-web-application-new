@@ -515,7 +515,7 @@ export const MemberMembershipDetailsPage: React.FC = () => {
                   className="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 >
                   <Eye size={14} />
-                  <span>View</span>
+                  <span>View Details</span>
                 </button>
                 <button
                   type="button"
@@ -552,7 +552,7 @@ export const MemberMembershipDetailsPage: React.FC = () => {
                   className="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 >
                   <Eye size={14} />
-                  <span>View</span>
+                  <span>View Details</span>
                 </button>
                 <button
                   type="button"
@@ -589,7 +589,7 @@ export const MemberMembershipDetailsPage: React.FC = () => {
                   className="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 >
                   <Eye size={14} />
-                  <span>View</span>
+                  <span>View Details</span>
                 </button>
                 <button
                   type="button"

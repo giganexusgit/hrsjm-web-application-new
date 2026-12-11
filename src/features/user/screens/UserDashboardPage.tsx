@@ -85,17 +85,22 @@ export const UserDashboardPage: React.FC = () => {
   const isSeekerRejected = seekerStatus === 'blocked';
 
   // Load dynamic data on mount
+  const fetchDashboardData = React.useCallback(async () => {
+    const [events, news, blogList, video, slides, stats] = await Promise.all([
+      userHomeService.fetchUpcomingEvents(),
+      userHomeService.fetchLatestNews(),
+      userHomeService.fetchPublishedBlogs(),
+      userHomeService.fetchAboutVideo(),
+      userHomeService.fetchHeroSlides(),
+      userHomeService.fetchImpactStats(),
+    ]);
+    return { events, news, blogList, video, slides, stats };
+  }, []);
+
   const loadData = React.useCallback(async () => {
     setDashboardError(null);
     try {
-      const [events, news, blogList, video, slides, stats] = await Promise.all([
-        userHomeService.fetchUpcomingEvents(),
-        userHomeService.fetchLatestNews(),
-        userHomeService.fetchPublishedBlogs(),
-        userHomeService.fetchAboutVideo(),
-        userHomeService.fetchHeroSlides(),
-        userHomeService.fetchImpactStats(),
-      ]);
+      const { events, news, blogList, video, slides, stats } = await fetchDashboardData();
       setUpcomingEvents(Array.isArray(events) ? events : []);
       setLatestNews(Array.isArray(news) ? news : []);
       setBlogs(Array.isArray(blogList) ? blogList : []);
@@ -107,11 +112,30 @@ export const UserDashboardPage: React.FC = () => {
         err instanceof Error ? err.message : 'Unable to load latest updates. Please try again.'
       );
     }
-  }, []);
+  }, [fetchDashboardData]);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    let active = true;
+    fetchDashboardData()
+      .then(({ events, news, blogList, video, slides, stats }) => {
+        if (!active) return;
+        setUpcomingEvents(Array.isArray(events) ? events : []);
+        setLatestNews(Array.isArray(news) ? news : []);
+        setBlogs(Array.isArray(blogList) ? blogList : []);
+        if (video) setAboutVideo(video);
+        if (slides && slides.length > 0) setHeroSlides(slides);
+        if (stats) setImpactStats(stats);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setDashboardError(
+          err instanceof Error ? err.message : 'Unable to load latest updates. Please try again.'
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchDashboardData]);
 
   const handleHeroCta = (slide: HeroSlide) => {
     const action = slide?.ctaAction || 'join';
@@ -154,6 +178,9 @@ export const UserDashboardPage: React.FC = () => {
       case 'donate':
         navigate('/donations');
         break;
+      case 'events':
+        navigate('/events');
+        break;
       default:
         break;
     }
@@ -182,8 +209,15 @@ export const UserDashboardPage: React.FC = () => {
       {hasPendingMemberApp && (
         <div
           onClick={() => navigate('/user/membership?tab=status')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/user/membership?tab=status');
+            }
+          }}
+          tabIndex={0}
           className="flex items-start gap-3.5 p-4 rounded-2xl bg-[#FFFDF5] border-[1.5px] border-[#F59E0B] shadow-xs hover:shadow-md transition-all cursor-pointer"
-          role="alert"
+          role="button"
         >
           <div className="w-9 h-9 rounded-full bg-[#FEF3C7] flex items-center justify-center shrink-0 text-[#0D47A1]">
             <ClipboardList size={20} strokeWidth={2} />
@@ -292,7 +326,7 @@ export const UserDashboardPage: React.FC = () => {
                 onClick={() => setSeekerModalOpen(true)}
                 className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-[#0F172A] hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                See My Application ↗
+                View Details
               </button>
 
               {isSeekerRejected && (

@@ -38,22 +38,22 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     groupTitle: 'MAIN NAVIGATION',
     items: [
       { id: 'dashboard', title: 'Dashboard', path: '/admin/dashboard', icon: House },
-      { id: 'membership_applications', title: 'All Applications', path: '/admin/membership-applications', icon: FileText },
-      { id: 'members', title: 'Members Directory', path: '/admin/members', icon: UserCheck },
-      { id: 'assistance', title: 'Donation Causes & Aid', path: '/admin/assistance', icon: HeartHandshake },
-      { id: 'complaints', title: 'Support & Complaints', path: '/admin/support', icon: MessageSquare },
+      { id: 'membership_applications', title: 'Membership', path: '/admin/membership-applications', icon: FileText },
+      { id: 'members', title: 'Members', path: '/admin/members', icon: UserCheck },
+      { id: 'assistance', title: 'Beneficiaries', path: '/admin/assistance', icon: HeartHandshake },
+      { id: 'complaints', title: 'Complaints', path: '/admin/support', icon: MessageSquare },
     ],
   },
   {
     groupTitle: 'USER MODULE',
     items: [
-      { id: 'all_users', title: 'All Users Directory', path: '/admin/all-users', icon: Users },
+      { id: 'all_users', title: 'Users', path: '/admin/all-users', icon: Users },
     ],
   },
   {
     groupTitle: 'CONTENT & MEDIA',
     items: [
-      { id: 'events', title: 'Events Management', path: '/admin/events', icon: Calendar },
+      { id: 'events', title: 'Events', path: '/admin/events', icon: Calendar },
       { id: 'news', title: 'News', path: '/admin/news', icon: Newspaper },
       { id: 'blogs', title: 'Blogs', path: '/admin/blogs', icon: BookOpen },
       { id: 'rights', title: 'Know Your Rights', path: '/admin/rights', icon: Scale },
@@ -62,19 +62,19 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     groupTitle: 'FINANCE & ACCOUNTS',
     items: [
-      { id: 'expenses', title: 'Payment', path: '/admin/expenses', icon: Receipt },
-      { id: 'receipts', title: 'Receipt', path: '/admin/receipts', icon: ArrowDownToLine },
+      { id: 'expenses', title: 'Payments', path: '/admin/expenses', icon: Receipt },
+      { id: 'receipts', title: 'Receipts', path: '/admin/receipts', icon: ArrowDownToLine },
       { id: 'accounting', title: 'Accounting & Ledger', path: '/admin/accounting', icon: Briefcase },
-      { id: 'reports', title: 'Financial Reports', path: '/admin/reports', icon: BarChart3 },
-      { id: 'donations', title: 'Donations Management', path: '/admin/donations', icon: Gift },
+      { id: 'reports', title: 'Reports', path: '/admin/reports', icon: BarChart3 },
+      { id: 'donations', title: 'Donations', path: '/admin/donations', icon: Gift },
     ],
   },
   {
     groupTitle: 'PLATFORM & SYSTEM',
     items: [
-      { id: 'profile', title: 'My Profile & ID Card', path: '/admin/profile', icon: IdCard },
+      { id: 'profile', title: 'My Profile', path: '/admin/profile', icon: IdCard },
       { id: 'notifications', title: 'Notifications', path: '/admin/notifications', icon: Bell, badge: '3' },
-      { id: 'settings', title: 'Settings & Preferences', path: '/admin/settings', icon: Settings },
+      { id: 'settings', title: 'Settings', path: '/admin/settings', icon: Settings },
     ],
   },
 ];

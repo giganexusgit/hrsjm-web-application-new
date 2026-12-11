@@ -35,13 +35,13 @@ interface NavItem {
 
 const SEEKER_SIDEBAR_ITEMS: NavItem[] = [
   { name: 'home', path: '/seeker/home', label: 'Home Dashboard', icon: House },
-  { name: 'requests', path: '/seeker/requests', label: 'My Aid Tracker', icon: FileText },
+  { name: 'requests', path: '/seeker/requests', label: 'My Aid', icon: FileText },
   { name: 'apply', path: '/seeker/apply', label: 'Apply for Aid', icon: PlusCircle },
   { name: 'rights', path: '/seeker/rights', label: 'Know Your Rights', icon: Scale },
-  { name: 'events', path: '/seeker/events', label: 'Events & Camps', icon: Calendar },
-  { name: 'support', path: '/seeker/support', label: 'Helpdesk & Support', icon: MessageSquare },
-  { name: 'complaint', path: '/seeker/complaint', label: 'File Grievance', icon: AlertCircle },
-  { name: 'profile', path: '/seeker/profile', label: 'My Profile & Settings', icon: User },
+  { name: 'events', path: '/seeker/events', label: 'Events', icon: Calendar },
+  { name: 'support', path: '/seeker/support', label: 'Helpdesk', icon: MessageSquare },
+  { name: 'complaint', path: '/seeker/complaint', label: 'Complaints', icon: AlertCircle },
+  { name: 'profile', path: '/seeker/profile', label: 'My Profile', icon: User },
   { name: 'id-card', path: '/seeker/profile/id-card', label: 'Digital Seeker ID', icon: CreditCard },
   { name: 'notifications', path: '/seeker/notifications', label: 'Notifications', icon: Bell },
 ];
@@ -63,7 +63,7 @@ export const SeekerLayout: React.FC = () => {
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [loadAll]);
 
   // Scroll to top on route change
   useEffect(() => {
@@ -101,7 +101,7 @@ export const SeekerLayout: React.FC = () => {
   };
 
   const openWhatsAppHelpline = () => {
-    const phone = '919888880004';
+    const phone = '917021057853';
     const text = encodeURIComponent('Hello HRSJM, I need emergency social & legal assistance.');
     window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
   };
@@ -294,7 +294,7 @@ export const SeekerLayout: React.FC = () => {
                   className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-bold shadow-xs transition cursor-pointer"
                 >
                   <Phone size={12} />
-                  <span>+91 98888 80004</span>
+                  <span>+91 70210 57853</span>
                 </button>
               </div>
             </div>
@@ -365,7 +365,7 @@ export const SeekerLayout: React.FC = () => {
                   title="24x7 Social & Legal Helpline on WhatsApp"
                 >
                   <Phone size={13} className="text-[#0D47A1]" />
-                  <span>24x7 Helpline: +91 98888 80004</span>
+                  <span>24x7 Helpline: +91 70210 57853</span>
                 </button>
 
                 {/* Apply For Aid Quick Button */}
@@ -522,7 +522,7 @@ export const SeekerLayout: React.FC = () => {
                 onClick={openWhatsAppHelpline}
                 className="text-[#FAD465] font-semibold hover:underline cursor-pointer"
               >
-                24x7 Helpline: +91 98888 80004
+                24x7 Helpline: +91 70210 57853
               </button>
             </div>
           </div>

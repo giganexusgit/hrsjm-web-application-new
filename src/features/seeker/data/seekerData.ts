@@ -140,7 +140,7 @@ export const SEEKER_EVENTS: SeekerEventItem[] = [
     location: 'HRSJM Community Hall, Bandra West, Mumbai',
     description:
       'Interactive guidance session on constitutional rights, domestic violence protection, free legal aid clinics, and state welfare schemes with senior advocates.',
-    contact: '+91 98888 80004',
+    contact: '+91 70210 57853',
     isUpcoming: true,
   },
   {
@@ -154,7 +154,7 @@ export const SEEKER_EVENTS: SeekerEventItem[] = [
     location: 'Civil Lines Welfare Center, Pune, Maharashtra',
     description:
       'Free general health checkup, diagnostic tests, eye screening, and prescription medicine distribution for verified low-income families and donation seekers.',
-    contact: '+91 98888 80004',
+    contact: '+91 70210 57853',
     isUpcoming: true,
   },
   {
@@ -168,7 +168,7 @@ export const SEEKER_EVENTS: SeekerEventItem[] = [
     location: 'Dr. Ambedkar Bhavan, Nagpur, Maharashtra',
     description:
       'On-the-spot assistance for filing social welfare complaints, Aadhaar/Ration card rectification, and humanitarian aid request review.',
-    contact: '+91 98888 80004',
+    contact: '+91 70210 57853',
     isUpcoming: true,
   },
 ];

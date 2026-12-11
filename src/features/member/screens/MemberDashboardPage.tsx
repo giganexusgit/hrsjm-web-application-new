@@ -85,6 +85,13 @@ export const MemberDashboardPage: React.FC = () => {
     'Pending',
   );
 
+  const handleCardKeyDown = (e: React.KeyboardEvent, action: () => void) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      action();
+    }
+  };
+
   return (
     <div className="space-y-6 font-sans pb-16">
       {/* ════════════════════════════════════════════════════════════
@@ -122,10 +129,13 @@ export const MemberDashboardPage: React.FC = () => {
       {/* ════════════════════════════════════════════════════════════
           2. MAIN CONTENT: Full-width cards with 1:1 APK Parity
       ════════════════════════════════════════════════════════════ */}
-      <main className="w-full space-y-5 sm:space-y-6">
+      <div className="w-full space-y-5 sm:space-y-6">
         {/* Active Member Status Card */}
         <div
+          role="button"
+          tabIndex={0}
           onClick={() => navigate('/member/details')}
+          onKeyDown={(e) => handleCardKeyDown(e, () => navigate('/member/details'))}
           className="bg-white rounded-2xl sm:rounded-3xl border border-[#DCE4EC] p-3.5 sm:p-4 shadow-sm flex items-center justify-between gap-3 cursor-pointer hover:border-[#FAD465] hover:shadow-md transition"
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -159,7 +169,10 @@ export const MemberDashboardPage: React.FC = () => {
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
           {/* Action 1: Know Your Rights */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => navigate('/member/rights')}
+            onKeyDown={(e) => handleCardKeyDown(e, () => navigate('/member/rights'))}
             className="bg-white rounded-2xl border border-[#DCE4EC] p-3 sm:p-4 flex flex-col items-center justify-center text-center shadow-sm hover:border-[#FAD465] hover:shadow-md transition cursor-pointer min-h-[96px] sm:min-h-[110px]"
           >
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#FFF9E6] border-[1.5px] border-[#C9971A] flex items-center justify-center text-[#06294D] mb-2 sm:mb-2.5 shadow-xs">
@@ -172,7 +185,10 @@ export const MemberDashboardPage: React.FC = () => {
 
           {/* Action 2: File a Complaint */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => navigate('/member/support')}
+            onKeyDown={(e) => handleCardKeyDown(e, () => navigate('/member/support'))}
             className="bg-white rounded-2xl border border-[#DCE4EC] p-3 sm:p-4 flex flex-col items-center justify-center text-center shadow-sm hover:border-[#FAD465] hover:shadow-md transition cursor-pointer min-h-[96px] sm:min-h-[110px]"
           >
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#FFF9E6] border-[1.5px] border-[#C9971A] flex items-center justify-center text-[#06294D] mb-2 sm:mb-2.5 shadow-xs">
@@ -185,7 +201,10 @@ export const MemberDashboardPage: React.FC = () => {
 
           {/* Action 3: Events */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => navigate('/member/events')}
+            onKeyDown={(e) => handleCardKeyDown(e, () => navigate('/member/events'))}
             className="bg-white rounded-2xl border border-[#DCE4EC] p-3 sm:p-4 flex flex-col items-center justify-center text-center shadow-sm hover:border-[#FAD465] hover:shadow-md transition cursor-pointer min-h-[96px] sm:min-h-[110px]"
           >
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#FFF9E6] border-[1.5px] border-[#C9971A] flex items-center justify-center text-[#06294D] mb-2 sm:mb-2.5 shadow-xs">
@@ -238,7 +257,7 @@ export const MemberDashboardPage: React.FC = () => {
                 {member.stats?.ticketsCount ?? 0}
               </span>
               <span className="text-slate-500 text-[10.5px] sm:text-xs font-medium leading-tight mt-0.5">
-                Complaint Submitted
+                Complaints Submitted
               </span>
             </div>
           </div>
@@ -262,7 +281,10 @@ export const MemberDashboardPage: React.FC = () => {
 
           {featuredEvent ? (
             <div
-              onClick={() => navigate('/member/events')}
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate(`/member/events/${featuredEvent.id}`)}
+              onKeyDown={(e) => handleCardKeyDown(e, () => navigate(`/member/events/${featuredEvent.id}`))}
               className="bg-white rounded-2xl border border-[#DCE4EC] p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 hover:shadow-md transition cursor-pointer"
             >
               {/* Event Media with Date Badge */}
@@ -307,7 +329,7 @@ export const MemberDashboardPage: React.FC = () => {
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      navigate('/member/events');
+                      navigate(`/member/events/${featuredEvent.id}`);
                     }}
                     className="bg-[#EAA532] hover:bg-[#d49124] text-[#011F39] font-bold text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition cursor-pointer shadow-xs"
                   >
@@ -332,7 +354,10 @@ export const MemberDashboardPage: React.FC = () => {
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           {/* Promo Card 1: Upcoming Events */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => navigate('/member/events')}
+            onKeyDown={(e) => handleCardKeyDown(e, () => navigate('/member/events'))}
             className="bg-white rounded-2xl border border-[#DCE4EC] p-4 shadow-sm flex flex-col justify-between hover:shadow-md transition cursor-pointer min-h-[110px]"
           >
             <div>
@@ -354,7 +379,10 @@ export const MemberDashboardPage: React.FC = () => {
 
           {/* Promo Card 2: Make a Difference */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => setIsDonateModalOpen(true)}
+            onKeyDown={(e) => handleCardKeyDown(e, () => setIsDonateModalOpen(true))}
             className="bg-white rounded-2xl border border-[#DCE4EC] p-4 shadow-sm flex flex-col justify-between hover:shadow-md transition cursor-pointer min-h-[110px]"
           >
             <div>
@@ -374,7 +402,7 @@ export const MemberDashboardPage: React.FC = () => {
             </div>
           </div>
         </div>
-      </main>
+      </div>
 
       {/* Cashfree Donation Modal for Member */}
       {isDonateModalOpen && (

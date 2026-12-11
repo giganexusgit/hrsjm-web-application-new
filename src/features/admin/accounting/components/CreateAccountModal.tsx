@@ -109,7 +109,7 @@ export const CreateAccountModal: React.FC<CreateAccountModalProps> = ({
         >
           <div>
             <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 700, color: '#FAD465' }}>
-              Add New Account
+              Add Account
             </h3>
             <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#93C5FD' }}>
               Create an account in the organization Chart of Accounts

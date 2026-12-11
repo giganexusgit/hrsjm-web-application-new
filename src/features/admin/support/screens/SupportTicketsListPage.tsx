@@ -329,7 +329,7 @@ export const SupportTicketsListPage: React.FC = () => {
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold font-serif text-[#011F39] leading-tight m-0">
-            Support &amp; Complaints
+            Complaints Management
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
             Manage citizen grievances, membership issues, donation queries and legal consultations
@@ -437,7 +437,7 @@ export const SupportTicketsListPage: React.FC = () => {
                 style={styles.emptyCreateBtn}
               >
                 <Plus size={15} />
-                <span>Create New Ticket</span>
+                <span>Add Complaint</span>
               </button>
             )}
           </div>

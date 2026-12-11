@@ -158,7 +158,7 @@ export const UserNewsPage: React.FC = () => {
             <MessageSquare size={14} />
             <span>Media Desk & Public Statements</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">News & Media</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">News</h1>
           <p className="text-xs sm:text-sm text-slate-200 mt-1">
             Stay updated with official press briefings, nationwide rights campaigns, field reports, and media releases from HRSJM.
           </p>

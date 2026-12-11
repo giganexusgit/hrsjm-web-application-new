@@ -59,7 +59,7 @@ export const MemberNotificationsPage: React.FC = () => {
       <section style={styles.heroBanner}>
         <div style={styles.heroLeft}>
           <div style={styles.heroBadge}>MEMBER INBOX & BULLETINS</div>
-          <h1 style={styles.heroTitle}>Notifications & Bulletins</h1>
+          <h1 style={styles.heroTitle}>Notifications</h1>
           <p style={styles.heroSub}>
             Direct alerts regarding your membership status, physical kit dispatch, 80G tax receipts,
             and executive directives from the National Council.
@@ -144,7 +144,7 @@ export const MemberNotificationsPage: React.FC = () => {
               title="Delete all notifications in 1 click"
             >
               <Trash2 size={16} />
-              <span>Clear All</span>
+              <span>Clear</span>
             </button>
           )}
         </div>

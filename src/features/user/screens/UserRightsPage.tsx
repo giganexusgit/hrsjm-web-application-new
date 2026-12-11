@@ -476,7 +476,7 @@ export const UserRightsPage: React.FC<UserRightsPageProps> = ({
             }}
             className="mt-4 px-4 py-2 rounded-xl text-xs font-bold text-[#06294D] bg-slate-100 hover:bg-slate-200 cursor-pointer transition-colors"
           >
-            Clear All Filters
+            Clear Filters
           </button>
         </div>
       ) : (

@@ -121,7 +121,7 @@ export const EditUserPage: React.FC = () => {
 
     const cleanPhone = phone.replace(/\D/g, '');
     if (phone.trim() && cleanPhone.length !== 10) {
-      err.phone = 'Phone number must be exactly 10 digits';
+      err.phone = 'Mobile number must be exactly 10 digits';
     }
 
     setErrors(err);
@@ -364,7 +364,7 @@ export const EditUserPage: React.FC = () => {
                   marginBottom: '6px',
                 }}
               >
-                Phone Number
+                Mobile Number
               </label>
               <div style={{ position: 'relative' }}>
                 <Phone

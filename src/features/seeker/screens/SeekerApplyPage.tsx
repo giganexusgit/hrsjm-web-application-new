@@ -798,7 +798,7 @@ export const SeekerApplyPage: React.FC = () => {
             <div className="pt-1 space-y-1.5">
               <div className="text-xs font-bold text-[#06294D] flex items-center gap-2">
                 <PhoneCall size={13} className="text-emerald-600" />
-                <span>+91 98888 80004 / 1800-HRSJM</span>
+                <span>+91 70210 57853 / 1800-HRSJM</span>
               </div>
               <div className="text-xs text-[#718096] flex items-center gap-2">
                 <Mail size={13} className="text-[#0D47A1]" />

@@ -153,7 +153,7 @@ export const MembershipSubmitted: React.FC<MembershipSubmittedProps> = ({
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div>
-            <span className="text-[10px] text-slate-400 block font-semibold">Applicant Name</span>
+            <span className="text-[10px] text-slate-400 block font-semibold">Full Name</span>
             <span className="font-bold text-slate-800">{step1Data.fullName}</span>
           </div>
           <div>

@@ -741,7 +741,7 @@ export const AssistanceDetailsPage: React.FC = () => {
                           }}
                         >
                           <ExternalLink size={13} />
-                          <span>View</span>
+                          <span>View Details</span>
                         </button>
                       </div>
                     </div>
