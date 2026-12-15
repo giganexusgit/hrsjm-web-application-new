@@ -9,6 +9,7 @@ import {
   Printer,
   ChevronRight,
   ExternalLink,
+  Trash2,
 } from 'lucide-react';
 import { useProfile, profileStore } from '../store/profileStore';
 import { ProfileSummaryCard } from '../components/ProfileSummaryCard';
@@ -177,6 +178,34 @@ export const ProfilePage: React.FC = () => {
                 </span>
                 <span style={styles.securityNote}>Unrestricted dashboard access</span>
               </div>
+            </div>
+          </div>
+
+          {/* Account Management */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 w-full min-w-0 box-border">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] flex items-center justify-center shrink-0">
+                  <Trash2 size={18} color="#DC2626" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold text-[#011F39] m-0">Account Management</h2>
+                  <p className="text-xs text-slate-500 m-0 mt-0.5">
+                    Permanently request deletion of your HRSJM account.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.href = 'https://hrsjm.org/delete-account';
+                }}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FEF2F2] hover:bg-red-100 border border-[#FCA5A5] text-[#DC2626] text-xs sm:text-sm font-bold cursor-pointer transition-colors self-start sm:self-auto shrink-0"
+              >
+                <Trash2 size={15} color="#DC2626" />
+                <span>Delete Account</span>
+              </button>
             </div>
           </div>
         </div>

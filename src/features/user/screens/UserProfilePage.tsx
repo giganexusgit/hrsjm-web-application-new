@@ -559,6 +559,20 @@ export const UserProfilePage: React.FC = () => {
         </div>
       </div>
 
+      {/* Account Deletion */}
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => {
+            window.location.href = 'https://hrsjm.org/delete-account';
+          }}
+          className="w-full py-3 rounded-2xl bg-[#FEF2F2] hover:bg-red-100 border border-[#FCA5A5] text-[#DC2626] font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
+        >
+          <Trash2 size={16} />
+          <span>Delete Account</span>
+        </button>
+      </div>
+
       {/* Modal: Edit Personal Information */}
       {isEditPersonalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in">

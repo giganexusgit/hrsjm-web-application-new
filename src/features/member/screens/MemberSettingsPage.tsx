@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Pencil } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Pencil, Trash2 } from 'lucide-react';
 import { useAuth, executeSignOut } from '@/features/auth/store/authStore';
 import { useCurrentMember } from '../store/memberStore';
 import { authService } from '@/features/auth/services/authService';
@@ -474,7 +474,21 @@ export const MemberSettingsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 8. Log Out Button */}
+      {/* 8. Delete Account Button */}
+      <div className="pt-2">
+        <button
+          type="button"
+          onClick={() => {
+            window.location.href = 'https://hrsjm.org/delete-account';
+          }}
+          className="w-full py-3.5 rounded-2xl bg-[#FEF2F2] hover:bg-red-100 border border-[#FCA5A5] text-[#DC2626] font-bold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2"
+        >
+          <Trash2 size={16} />
+          <span>Delete Account</span>
+        </button>
+      </div>
+
+      {/* 9. Log Out Button */}
       <div className="pt-2">
         <button
           type="button"
