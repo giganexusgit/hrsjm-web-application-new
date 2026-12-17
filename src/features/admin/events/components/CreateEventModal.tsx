@@ -14,7 +14,6 @@ import {
   Check,
   CheckCircle,
   Upload,
-  Star,
 } from 'lucide-react';
 import {
   EVENT_CATEGORIES,
@@ -517,58 +516,6 @@ const CreateEventModalContent: React.FC<{
                   <option value="PUBLISH">Publish</option>
                   <option value="DRAFT">Draft</option>
                 </select>
-              </div>
-            </div>
-
-            {/* Featured Event Toggle Card */}
-            <div
-              style={{
-                ...styles.toggleCard,
-                borderColor: formData.isFeatured ? '#F59E0B' : '#E2E8F0',
-                backgroundColor: formData.isFeatured ? '#FFFDF5' : '#FFFFFF',
-              }}
-            >
-              <div style={styles.toggleRow}>
-                <div style={{ flex: 1, paddingRight: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Star
-                      size={16}
-                      color={formData.isFeatured ? '#D97706' : '#64748B'}
-                      fill={formData.isFeatured ? '#F59E0B' : 'none'}
-                    />
-                    <h4 style={{ ...styles.toggleTitle, color: formData.isFeatured ? '#92400E' : '#011F39' }}>
-                      Featured Event (Website Banner)
-                    </h4>
-                  </div>
-                  <p style={styles.toggleSubtitle}>
-                    {formData.isFeatured
-                      ? '⭐ Active: This event will be displayed in the Featured Event banner on the website. (Any previously featured event will be automatically turned off).'
-                      : 'Only 1 event can be featured on the website at a time. Turn this ON to make this the featured event.'}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={formData.isFeatured}
-                  aria-label="Featured Event Toggle"
-                  onClick={() =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      isFeatured: !prev.isFeatured,
-                    }))
-                  }
-                  style={{
-                    ...styles.toggleBtn,
-                    backgroundColor: formData.isFeatured ? '#D97706' : '#CBD5E1',
-                  }}
-                >
-                  <span
-                    style={{
-                      ...styles.toggleThumb,
-                      transform: formData.isFeatured ? 'translateX(20px)' : 'translateX(2px)',
-                    }}
-                  />
-                </button>
               </div>
             </div>
 
