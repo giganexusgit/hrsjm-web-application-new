@@ -1106,16 +1106,28 @@ export const UserMembershipPage: React.FC = () => {
                         const fName = f?.name || (pendingDocuments.documents as any)[`${key}Name`] || `${key}.pdf`;
                         const fSize = f?.size ? `${Math.round(f.size / 1024)} KB` : '1.5 MB';
                         const fUri = pendingDocuments.documents?.urls?.[key] || (key === 'photoProof' ? step1Data.photoUrl : undefined);
+                        const typeMap: Record<string, string> = {
+                          photoProof: 'PHOTOGRAPH',
+                          identityProof: 'AADHAAR_CARD',
+                          signatureProof: 'SIGNATURE',
+                          addressProof: 'ELECTRICITY_BILL',
+                          paymentScreenshot: 'PAYMENT_SCREENSHOT',
+                          qualificationProof: 'QUALIFICATION',
+                        };
                         return {
-                          type: key,
+                          type: typeMap[key] || key,
                           title:
                             key === 'identityProof'
-                              ? 'Identity Proof (Aadhaar / Voter ID)'
+                              ? 'Full Aadhaar Card (Front and Back)'
                               : key === 'addressProof'
-                              ? 'Address Proof (Electricity / Rent / ID)'
+                              ? 'Current Electricity Bill'
+                              : key === 'signatureProof'
+                              ? 'Applicant Signature (Image)'
+                              : key === 'paymentScreenshot'
+                              ? 'Membership Fee Payment Screenshot'
                               : key === 'qualificationProof'
                               ? 'Qualification Certificate'
-                              : 'Passport Photograph',
+                              : 'Recent Passport Size Photograph',
                           fileName: fName,
                           fileSize: fSize,
                           uri: fUri,
@@ -1145,10 +1157,18 @@ export const UserMembershipPage: React.FC = () => {
               const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(targetDocAppId));
               await Promise.allSettled(
                 fileEntries.map(([key, file]) => {
+                  const docNameMap: Record<string, string> = {
+                    photoProof: 'Recent Passport Size Photograph',
+                    identityProof: 'Full Aadhaar Card (Front and Back)',
+                    signatureProof: 'Applicant Signature (Image)',
+                    addressProof: 'Current Electricity Bill',
+                    paymentScreenshot: 'Membership Fee Payment Screenshot',
+                    qualificationProof: 'Qualification Certificate',
+                  };
                   const fd = new FormData();
                   fd.append('file', file as File);
-                  fd.append('document_name', (file as File).name || key);
-                  fd.append('document_type', key);
+                  fd.append('document_name', docNameMap[key] || (file as File).name || key);
+                  fd.append('document_type', 'MEMBERSHIP_DOCUMENT');
                   if (isUuid) {
                     fd.append('related_entity_type', 'MEMBERSHIP');
                     fd.append('related_entity_id', String(targetDocAppId));

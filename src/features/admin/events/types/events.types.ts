@@ -6,6 +6,8 @@
 
 export type EventUiStatus = 'UPCOMING' | 'COMPLETED' | 'CANCELLED' | 'DRAFT';
 
+export type EventLifecycleStatus = 'UPCOMING' | 'ONGOING' | 'PAST' | 'CANCELLED' | 'DRAFT';
+
 export type EventStatusFilter = 'ALL' | EventUiStatus;
 
 export type EventFormat = 'IN_PERSON' | 'ONLINE' | 'HYBRID';
@@ -26,6 +28,7 @@ export interface EventListItem {
   location: string;
   address?: string;
   coverImageUrl?: string | null;
+  secondaryImageUrl?: string | null;
   startAt: string; // ISO 8601
   endAt?: string | null; // ISO 8601
   allDay?: boolean;
@@ -39,6 +42,7 @@ export interface EventListItem {
   language?: string;
   tags?: string[];
   status: EventUiStatus;
+  computedStatus?: EventLifecycleStatus;
   isFeatured?: boolean;
   isEnabled?: boolean;
   isDonationEnabled?: boolean;
@@ -60,6 +64,7 @@ export interface CreateEventFormState {
   title: string;
   description: string;
   coverImageUri: string | null;
+  secondaryImageUri?: string | null;
   category: string;
   eventType: EventFormat;
   eventDate: string; // YYYY-MM-DD

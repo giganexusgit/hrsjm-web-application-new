@@ -24,8 +24,13 @@ export interface MemberDocumentItem {
   name: string;
   type: string;
   url?: string;
+  fileName?: string;
+  mimeType?: string;
+  documentSlot?: string;
   uploadedAt?: string;
   fileSize?: string;
+  verificationStatus?: 'PENDING' | 'APPROVED' | 'REJECTED';
+  rejectionRemarks?: string | null;
 }
 
 export interface Member {

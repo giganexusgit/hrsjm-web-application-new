@@ -13,6 +13,11 @@ import {
   type EventListItem,
   isEventFeatured,
 } from '../types/events.types';
+import {
+  buildIstIsoString,
+  classifyEvent,
+  isUpcomingOrOngoing,
+} from '../utils/eventClassification';
 
 export const EventsListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -33,9 +38,21 @@ export const EventsListPage: React.FC = () => {
 
   // Filter events
   const filteredEvents = events.filter((e) => {
-    // Status
-    if (selectedStatus !== 'ALL' && e.status !== selectedStatus) {
-      return false;
+    // Status (using automatic IST lifecycle classification)
+    if (selectedStatus !== 'ALL') {
+      const lifecycle = classifyEvent(e);
+      if (selectedStatus === 'UPCOMING' && !isUpcomingOrOngoing(lifecycle)) {
+        return false;
+      }
+      if (selectedStatus === 'COMPLETED' && lifecycle !== 'PAST') {
+        return false;
+      }
+      if (selectedStatus === 'CANCELLED' && lifecycle !== 'CANCELLED') {
+        return false;
+      }
+      if (selectedStatus === 'DRAFT' && lifecycle !== 'DRAFT') {
+        return false;
+      }
     }
     // Category
     if (selectedCategory !== 'ALL' && e.category !== selectedCategory) {
@@ -65,12 +82,21 @@ export const EventsListPage: React.FC = () => {
   const handleEditSubmit = async (form: CreateEventFormState, eventId: string) => {
     try {
       const startAt = form.eventDate && form.startTime
-        ? new Date(`${form.eventDate}T${form.startTime}:00`).toISOString()
+        ? buildIstIsoString(form.eventDate, form.startTime)
         : editingEvent?.startAt;
       const endDateStr = form.endDate || form.eventDate;
-      const endAt = endDateStr && form.endTime
-        ? new Date(`${endDateStr}T${form.endTime}:00`).toISOString()
+      let endAt = endDateStr && form.endTime
+        ? buildIstIsoString(endDateStr, form.endTime)
         : undefined;
+      if (startAt && endAt && Date.parse(endAt) < Date.parse(startAt)) {
+        endAt = new Date(Date.parse(endAt) + 24 * 60 * 60 * 1000).toISOString();
+      }
+      const computed = classifyEvent({
+        status: form.status === 'DRAFT' ? 'DRAFT' : 'UPCOMING',
+        startAt: startAt || new Date().toISOString(),
+        endAt: endAt || null,
+        allDay: form.allDay,
+      });
 
       await eventsStore.updateEvent(eventId, {
         title: form.title.trim(),
@@ -79,6 +105,7 @@ export const EventsListPage: React.FC = () => {
         category: form.category,
         eventType: form.eventType,
         coverImageUrl: form.coverImageUri,
+        secondaryImageUrl: form.secondaryImageUri ?? null,
         startAt,
         endAt,
         allDay: form.allDay,
@@ -89,7 +116,7 @@ export const EventsListPage: React.FC = () => {
         perPersonLimit: form.perPersonLimit ? parseInt(form.perPersonLimit, 10) : editingEvent?.perPersonLimit,
         targetAudience: form.targetAudience,
         tags: form.tags,
-        status: form.status === 'PUBLISH' ? 'UPCOMING' : 'DRAFT',
+        status: form.status === 'PUBLISH' ? (computed === 'PAST' ? 'COMPLETED' : 'UPCOMING') : 'DRAFT',
       });
       setEditingEvent(null);
     } catch {

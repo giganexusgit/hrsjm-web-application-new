@@ -24,6 +24,7 @@ import {
   type EventListItem,
   isEventFeatured,
 } from '../types/events.types';
+import { toIstDateAndTime } from '../utils/eventClassification';
 
 export interface CreateEventModalProps {
   isOpen: boolean;
@@ -33,26 +34,24 @@ export interface CreateEventModalProps {
   isLoading?: boolean;
 }
 
-const getTodayString = () => new Date().toISOString().slice(0, 10);
+const getTodayString = () => toIstDateAndTime().date;
 
 const getInitialFormData = (initialEvent?: EventListItem | null): CreateEventFormState => {
   if (initialEvent) {
-    const start = initialEvent.startAt ? new Date(initialEvent.startAt) : new Date();
-    const end = initialEvent.endAt ? new Date(initialEvent.endAt) : start;
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const toDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    const toTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const startIst = toIstDateAndTime(initialEvent.startAt);
+    const endIst = toIstDateAndTime(initialEvent.endAt || initialEvent.startAt);
 
     return {
       title: initialEvent.title || '',
       description: initialEvent.description || '',
       coverImageUri: initialEvent.coverImageUrl || '',
+      secondaryImageUri: initialEvent.secondaryImageUrl || '',
       category: initialEvent.category || 'Seminar',
       eventType: (initialEvent.eventType as EventFormat) || 'IN_PERSON',
-      eventDate: toDate(start),
-      startTime: toTime(start),
-      endDate: toDate(end),
-      endTime: toTime(end),
+      eventDate: startIst.date,
+      startTime: startIst.time,
+      endDate: endIst.date,
+      endTime: endIst.time,
       allDay: Boolean(initialEvent.allDay),
       location: initialEvent.location || '',
       address: initialEvent.address || '',
@@ -76,6 +75,7 @@ const getInitialFormData = (initialEvent?: EventListItem | null): CreateEventFor
     title: '',
     description: '',
     coverImageUri: '',
+    secondaryImageUri: '',
     category: 'Seminar',
     eventType: 'IN_PERSON',
     eventDate: getTodayString(),
@@ -124,26 +124,33 @@ const CreateEventModalContent: React.FC<{
   const [isActiveSubmit, setIsActiveSubmit] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string>('');
+  const secondaryFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [secondaryFileName, setSecondaryFileName] = useState<string>('');
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileSelect = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    field: 'coverImageUri' | 'secondaryImageUri',
+    errorKey: string,
+    setFileName: (name: string) => void
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setErrors((err) => ({ ...err, coverImage: 'Please select a valid image file (PNG, JPG, WEBP).' }));
+      setErrors((err) => ({ ...err, [errorKey]: 'Please select a valid image file (PNG, JPG, WEBP).' }));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setErrors((err) => ({ ...err, coverImage: 'Image size must be 5 MB or less.' }));
+      setErrors((err) => ({ ...err, [errorKey]: 'Image size must be 5 MB or less.' }));
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        setFormData((prev) => ({ ...prev, coverImageUri: reader.result as string }));
-        setSelectedFileName(file.name);
+        setFormData((prev) => ({ ...prev, [field]: reader.result as string }));
+        setFileName(file.name);
         setErrors((err) => {
           const updated = { ...err };
-          delete updated.coverImage;
+          delete updated[errorKey];
           return updated;
         });
       }
@@ -197,8 +204,16 @@ const CreateEventModalContent: React.FC<{
     if (!formData.endTime) {
       errs.endTime = 'End time is required.';
     }
-    if (formData.startTime && formData.endTime && formData.endTime <= formData.startTime) {
-      errs.endTime = 'End time must be after start time.';
+    const effectiveEndDate = formData.endDate || formData.eventDate;
+    if (
+      formData.eventDate &&
+      effectiveEndDate &&
+      formData.startTime &&
+      formData.endTime &&
+      effectiveEndDate === formData.eventDate &&
+      formData.endTime <= formData.startTime
+    ) {
+      errs.endTime = 'End time must be after start time (or select a later end date).';
     }
     if (formData.isDonationEnabled && formData.donationMessage.length > 200) {
       errs.donationMessage = 'Donation message must not exceed 200 characters.';
@@ -599,7 +614,9 @@ const CreateEventModalContent: React.FC<{
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
-                  onChange={handleImageSelect}
+                  onChange={(e) =>
+                    handleImageFileSelect(e, 'coverImageUri', 'coverImage', setSelectedFileName)
+                  }
                   style={{ display: 'none' }}
                 />
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -721,6 +738,111 @@ const CreateEventModalContent: React.FC<{
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Optional Image (After Main Heading) */}
+              <div style={{ ...styles.formGroup, marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #E2E8F0' }}>
+                <label style={styles.label}>
+                  Image After Main Heading <span style={styles.optionalHint}>(Optional)</span>
+                </label>
+                <p style={{ fontSize: '12px', color: '#64748B', margin: '0 0 8px 0' }}>
+                  Displayed below the main event title on the event details page.
+                </p>
+                <input
+                  ref={secondaryFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) =>
+                    handleImageFileSelect(
+                      e,
+                      'secondaryImageUri',
+                      'secondaryImage',
+                      setSecondaryFileName
+                    )
+                  }
+                  style={{ display: 'none' }}
+                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => secondaryFileInputRef.current?.click()}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '9px 16px',
+                      borderRadius: '10px',
+                      backgroundColor: '#011F39',
+                      color: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      border: '1px solid #011F39',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <Upload size={15} />
+                    <span>{formData.secondaryImageUri ? 'Change Image' : 'Select Image'}</span>
+                  </button>
+                  <span style={{ fontSize: '12px', color: '#64748B' }}>
+                    {secondaryFileName ||
+                      (formData.secondaryImageUri ? 'Image selected' : 'PNG, JPG, or WEBP (max 5 MB)')}
+                  </span>
+                </div>
+
+                {formData.secondaryImageUri && (
+                  <div
+                    style={{
+                      marginTop: '12px',
+                      position: 'relative',
+                      display: 'inline-block',
+                      borderRadius: '12px',
+                      overflow: 'hidden',
+                      border: '1px solid #E2E8F0',
+                      maxWidth: '100%',
+                    }}
+                  >
+                    <img
+                      src={formData.secondaryImageUri}
+                      alt="After heading preview"
+                      style={{
+                        display: 'block',
+                        maxHeight: '160px',
+                        width: 'auto',
+                        maxWidth: '100%',
+                        objectFit: 'cover',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData((prev) => ({ ...prev, secondaryImageUri: null }));
+                        setSecondaryFileName('');
+                        if (secondaryFileInputRef.current) secondaryFileInputRef.current.value = '';
+                      }}
+                      style={{
+                        position: 'absolute',
+                        top: '6px',
+                        right: '6px',
+                        width: '24px',
+                        height: '24px',
+                        borderRadius: '50%',
+                        backgroundColor: 'rgba(15, 23, 42, 0.75)',
+                        border: 'none',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                      }}
+                      title="Remove image"
+                    >
+                      <X size={14} color="#FFFFFF" />
+                    </button>
+                  </div>
+                )}
+                {errors.secondaryImage && (
+                  <span style={styles.errorText}>{errors.secondaryImage}</span>
+                )}
               </div>
             </div>
           </div>

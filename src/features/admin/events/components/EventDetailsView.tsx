@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { eventsStore } from '../store/eventsStore';
 import type { EventListItem } from '../types/events.types';
+import { classifyEvent } from '../utils/eventClassification';
 import { EventDonationModal } from './EventDonationModal';
 import { useAuth } from '@/features/auth/store/authStore';
 import { ShareModal } from '@/components/common/ShareModal';
@@ -45,6 +46,7 @@ export const EventDetailsView: React.FC<EventDetailsViewProps> = ({
 
   const event = propEvent || (eventId ? eventsStore.getEventById(eventId) : null);
   const [coverFailed, setCoverFailed] = useState(false);
+  const [secondaryFailed, setSecondaryFailed] = useState(false);
   const [isDonationModalOpen, setIsDonationModalOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
 
@@ -130,15 +132,20 @@ export const EventDetailsView: React.FC<EventDetailsViewProps> = ({
   );
   const locationText = (event.location || event.address || 'HRSJM Mission').trim();
   const categoryLabel = (event.category || 'COMMUNITY').toUpperCase();
+  const lifecycleStatus = classifyEvent(event);
   const statusLabel =
-    event.status === 'COMPLETED'
-      ? 'Completed'
-      : event.status === 'CANCELLED'
+    lifecycleStatus === 'PAST'
+      ? 'Event Held'
+      : lifecycleStatus === 'ONGOING'
+      ? 'Ongoing'
+      : lifecycleStatus === 'CANCELLED'
       ? 'Cancelled'
+      : lifecycleStatus === 'DRAFT'
+      ? 'Draft'
       : 'Upcoming';
 
-  const isCompleted = event.status === 'COMPLETED';
-  const isCancelled = event.status === 'CANCELLED';
+  const isCompleted = lifecycleStatus === 'PAST';
+  const isCancelled = lifecycleStatus === 'CANCELLED';
 
   const statusDesc = isCompleted
     ? 'This event has finished. Thank you to everyone who participated.'
@@ -203,6 +210,18 @@ export const EventDetailsView: React.FC<EventDetailsViewProps> = ({
             </span>
           </div>
         </div>
+
+        {/* Optional Secondary Image (After Main Heading) */}
+        {event.secondaryImageUrl && !secondaryFailed && (
+          <div className="w-full aspect-16/9 sm:h-64 rounded-2xl sm:rounded-3xl overflow-hidden bg-slate-200 shadow-2xs border border-slate-200/60">
+            <img
+              src={event.secondaryImageUrl}
+              alt={`${event.title} highlight`}
+              onError={() => setSecondaryFailed(true)}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
 
         {/* Schedule & Location Card (matches Image 2) */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs space-y-3">

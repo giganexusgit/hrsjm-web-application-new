@@ -5,9 +5,21 @@
  */
 import { apiClient, ENDPOINTS } from '@/api';
 import { type EventListItem, type CreateEventFormState, isEventFeatured } from '../types/events.types';
+import {
+  buildIstIsoString,
+  classifyEvent,
+  isPastEvent,
+  isUpcomingOrOngoing,
+} from '../utils/eventClassification';
 
 export function mapBackendEventToUi(item: any): EventListItem {
   const tags = Array.isArray(item.tags) ? item.tags : [];
+  const startAt = item.start_at || item.startAt || new Date().toISOString();
+  const endAt = item.end_at || item.endAt || null;
+  const allDay = item.all_day ?? item.allDay ?? false;
+  const status = item.status || 'UPCOMING';
+  const computedStatus = classifyEvent({ status, startAt, endAt, allDay });
+
   return {
     id: item.id,
     title: item.title,
@@ -16,9 +28,10 @@ export function mapBackendEventToUi(item: any): EventListItem {
     location: item.location || '',
     address: item.address,
     coverImageUrl: item.cover_image_url || item.coverImageUrl,
-    startAt: item.start_at || item.startAt || new Date().toISOString(),
-    endAt: item.end_at || item.endAt || null,
-    allDay: item.all_day ?? item.allDay ?? false,
+    secondaryImageUrl: item.secondary_image_url || item.secondaryImageUrl || null,
+    startAt,
+    endAt,
+    allDay,
     organizer: item.organized_by || item.organizer || 'HRSJM Mission',
     description: item.description || '',
     shortInformation: item.short_information || item.shortInformation,
@@ -28,7 +41,8 @@ export function mapBackendEventToUi(item: any): EventListItem {
     targetAudience: item.target_audience || item.targetAudience,
     language: item.language,
     tags,
-    status: item.status || 'UPCOMING',
+    status,
+    computedStatus,
     isFeatured: isEventFeatured(tags),
     isEnabled: item.is_enabled ?? item.isEnabled ?? true,
     isDonationEnabled: item.is_donation_enabled ?? item.isDonationEnabled ?? false,
@@ -47,19 +61,28 @@ export function isAdminCreatedEvent(_event: EventListItem): boolean {
 }
 
 export const eventsService = {
-  async list(params: { status?: string; category?: string; search?: string } = {}): Promise<EventListItem[]> {
+  async list(params: { status?: string; category?: string; search?: string; timeframe?: 'UPCOMING' | 'PAST' } = {}): Promise<EventListItem[]> {
     try {
       const data = await apiClient.get<any>(ENDPOINTS.events.list, {
         params: {
           status: params.status && params.status !== 'ALL' ? params.status : undefined,
           category: params.category && params.category !== 'ALL' ? params.category : undefined,
           search: params.search?.trim() || undefined,
+          timeframe: params.timeframe,
         },
       });
 
-      if (Array.isArray(data)) return data.map(mapBackendEventToUi);
-      if (data && Array.isArray(data.items)) return data.items.map(mapBackendEventToUi);
-      return [];
+      let mapped: EventListItem[] = [];
+      if (Array.isArray(data)) mapped = data.map(mapBackendEventToUi);
+      else if (data && Array.isArray(data.items)) mapped = data.items.map(mapBackendEventToUi);
+
+      if (params.timeframe === 'UPCOMING') {
+        return mapped.filter((e) => isUpcomingOrOngoing(classifyEvent(e)));
+      }
+      if (params.timeframe === 'PAST') {
+        return mapped.filter((e) => isPastEvent(classifyEvent(e)));
+      }
+      return mapped;
     } catch (err) {
       console.warn('Backend events fetch failed, falling back:', err);
       throw err;
@@ -73,13 +96,30 @@ export const eventsService = {
 
   async create(form: CreateEventFormState): Promise<EventListItem> {
     const startAt = form.eventDate && form.startTime
-      ? new Date(`${form.eventDate}T${form.startTime}:00`).toISOString()
+      ? buildIstIsoString(form.eventDate, form.startTime)
       : new Date().toISOString();
 
     const endDateStr = form.endDate || form.eventDate;
-    const endAt = endDateStr && form.endTime
-      ? new Date(`${endDateStr}T${form.endTime}:00`).toISOString()
+    let endAt = endDateStr && form.endTime
+      ? buildIstIsoString(endDateStr, form.endTime)
       : undefined;
+
+    if (endAt && Date.parse(endAt) < Date.parse(startAt)) {
+      endAt = new Date(Date.parse(endAt) + 24 * 60 * 60 * 1000).toISOString();
+    }
+
+    const computedAtCreation = classifyEvent({
+      status: form.status === 'DRAFT' ? 'DRAFT' : 'UPCOMING',
+      startAt,
+      endAt: endAt || null,
+      allDay: form.allDay,
+    });
+    const resolvedStatus =
+      form.status === 'DRAFT'
+        ? 'DRAFT'
+        : computedAtCreation === 'PAST'
+        ? 'COMPLETED'
+        : 'UPCOMING';
 
     const capacityNum = form.totalSeats ? parseInt(form.totalSeats, 10) : undefined;
     const perPersonNum = form.perPersonLimit ? parseInt(form.perPersonLimit, 10) : undefined;
@@ -103,7 +143,7 @@ export const eventsService = {
       target_audience: form.targetAudience?.trim() || undefined,
       language: form.language?.trim() || undefined,
       tags: form.tags,
-      status: form.status === 'PUBLISH' ? 'UPCOMING' : 'DRAFT',
+      status: resolvedStatus,
       is_enabled: form.isEnabled !== undefined ? Boolean(form.isEnabled) : true,
       is_donation_enabled: Boolean(form.isDonationEnabled),
       donation_message: form.isDonationEnabled && form.donationMessage ? form.donationMessage.trim() : null,

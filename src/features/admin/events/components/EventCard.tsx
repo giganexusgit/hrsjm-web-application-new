@@ -1,6 +1,7 @@
 import type React from 'react';
 import { Clock, MapPin, Globe, ExternalLink, Trash2, Calendar, Edit, Star } from 'lucide-react';
 import { type EventListItem, isEventFeatured } from '../types/events.types';
+import { classifyEvent } from '../utils/eventClassification';
 
 interface EventCardProps {
   event: EventListItem;
@@ -39,7 +40,8 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, onEdit, on
   };
 
   const getStatusConfig = () => {
-    switch (event.status) {
+    const lifecycle = classifyEvent(event);
+    switch (lifecycle) {
       case 'UPCOMING':
         return {
           bg: 'bg-amber-50',
@@ -48,13 +50,21 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, onEdit, on
           dot: 'bg-amber-500',
           label: 'UPCOMING',
         };
-      case 'COMPLETED':
+      case 'ONGOING':
+        return {
+          bg: 'bg-sky-50',
+          text: 'text-sky-800',
+          border: 'border-sky-200',
+          dot: 'bg-sky-500',
+          label: 'ONGOING',
+        };
+      case 'PAST':
         return {
           bg: 'bg-emerald-50',
           text: 'text-emerald-800',
           border: 'border-emerald-200',
           dot: 'bg-emerald-500',
-          label: 'COMPLETED',
+          label: 'EVENT HELD',
         };
       case 'CANCELLED':
         return {
@@ -186,24 +196,21 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, onEdit, on
 
         {/* Card Footer Actions */}
         <div className="pt-3 border-t border-slate-100 mt-auto flex items-center justify-between gap-2">
-          <span className="text-[11px] text-slate-500 truncate max-w-[120px]" title={event.organizer || 'HRSJM Central'}>
-            By: <strong className="text-slate-700">{event.organizer || 'HRSJM Central'}</strong>
-          </span>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(event.id);
+              }}
+              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors cursor-pointer"
+              title="Delete event"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {onDelete && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(event.id);
-                }}
-                className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors cursor-pointer"
-                title="Delete event"
-              >
-                <Trash2 size={14} />
-              </button>
-            )}
+          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
 
             {onEdit && (
               <button

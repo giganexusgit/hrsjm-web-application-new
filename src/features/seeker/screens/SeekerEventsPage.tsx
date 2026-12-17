@@ -14,10 +14,15 @@ import type { EventListItem } from '@/features/admin/events/types/events.types';
 import { filterEventsForRole } from '@/features/content';
 import { EventDonationModal } from '@/features/admin/events/components/EventDonationModal';
 import { EventDetailsView } from '@/features/admin/events/components/EventDetailsView';
+import {
+  classifyEvent,
+  isPastEvent,
+  isUpcomingOrOngoing,
+  IST_TIMEZONE,
+} from '@/features/admin/events/utils/eventClassification';
 
 const EVENT_CATEGORIES = [
   'All',
-  'Upcoming',
   'Relief Activity',
   'Workshop',
   'Awareness',
@@ -29,10 +34,6 @@ const EVENT_CATEGORIES = [
 
 const matchesEventFilter = (selected: string, event: EventListItem): boolean => {
   if (!selected || selected === 'All') return true;
-
-  if (selected === 'Upcoming') {
-    return event.status === 'UPCOMING';
-  }
 
   const sel = selected.toLowerCase().trim();
   const cat = (event.category || '').toLowerCase();
@@ -99,6 +100,7 @@ export const SeekerEventsPage: React.FC = () => {
 
   const [loading, setLoading] = useState(snapshot.events.length === 0);
   const [search, setSearch] = useState('');
+  const [activeTab, setActiveTab] = useState<'UPCOMING' | 'PAST'>('UPCOMING');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedEvent, setSelectedEvent] = useState<EventListItem | null>(null);
   const [contributeEvent, setContributeEvent] = useState<EventListItem | null>(null);
@@ -118,8 +120,20 @@ export const SeekerEventsPage: React.FC = () => {
     };
   }, []);
 
+  const { upcomingEvents, pastEvents } = useMemo(() => {
+    const upcoming: EventListItem[] = [];
+    const past: EventListItem[] = [];
+    for (const e of events) {
+      const lifecycle = classifyEvent(e);
+      if (isUpcomingOrOngoing(lifecycle)) upcoming.push(e);
+      else if (isPastEvent(lifecycle)) past.push(e);
+    }
+    return { upcomingEvents: upcoming, pastEvents: past };
+  }, [events]);
+
   const filteredEvents = useMemo(() => {
-    return events.filter((e) => {
+    const source = activeTab === 'UPCOMING' ? upcomingEvents : pastEvents;
+    return source.filter((e) => {
       const matchesCat = matchesEventFilter(selectedCategory, e);
       const matchesSearch =
         !search.trim() ||
@@ -128,7 +142,7 @@ export const SeekerEventsPage: React.FC = () => {
         (e.description && e.description.toLowerCase().includes(search.toLowerCase()));
       return matchesCat && matchesSearch;
     });
-  }, [events, selectedCategory, search]);
+  }, [activeTab, upcomingEvents, pastEvents, selectedCategory, search]);
 
   const handleRegister = (eventId: string) => {
     setRegisteredEvents((prev) => new Set([...prev, eventId]));
@@ -141,10 +155,10 @@ export const SeekerEventsPage: React.FC = () => {
       if (!isoString) return { day: '25', month: 'OCT', year: '2026', time: '10:00 AM' };
       const d = new Date(isoString);
       return {
-        day: String(d.getDate()).padStart(2, '0'),
-        month: d.toLocaleString('en-US', { month: 'short' }).toUpperCase(),
-        year: String(d.getFullYear()),
-        time: d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+        day: String(d.toLocaleDateString('en-IN', { timeZone: IST_TIMEZONE, day: '2-digit' })),
+        month: d.toLocaleDateString('en-US', { timeZone: IST_TIMEZONE, month: 'short' }).toUpperCase(),
+        year: String(d.toLocaleDateString('en-IN', { timeZone: IST_TIMEZONE, year: 'numeric' })),
+        time: d.toLocaleTimeString('en-IN', { timeZone: IST_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: true }),
       };
     } catch {
       return { day: '25', month: 'OCT', year: '2026', time: '10:00 AM' };
@@ -197,6 +211,46 @@ export const SeekerEventsPage: React.FC = () => {
         </div>
       )}
 
+      {/* Upcoming Events / Past Events Tabs */}
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('UPCOMING')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'UPCOMING'
+              ? 'bg-[#06294D] text-[#FAD465] shadow-xs'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
+          }`}
+        >
+          <span>Upcoming Events</span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
+              activeTab === 'UPCOMING' ? 'bg-[#FAD465]/20 text-[#FAD465]' : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {upcomingEvents.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('PAST')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'PAST'
+              ? 'bg-[#06294D] text-[#FAD465] shadow-xs'
+              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
+          }`}
+        >
+          <span>Past Events</span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
+              activeTab === 'PAST' ? 'bg-[#FAD465]/20 text-[#FAD465]' : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {pastEvents.length}
+          </span>
+        </button>
+      </div>
+
       {/* Category Pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
         {EVENT_CATEGORIES.map((cat) => (
@@ -233,6 +287,13 @@ export const SeekerEventsPage: React.FC = () => {
           {filteredEvents.map((event) => {
             const { day, month, time } = parseEventDate(event.startAt);
             const isRegistered = registeredEvents.has(event.id);
+            const lifecycle = classifyEvent(event);
+            const statusBadge =
+              lifecycle === 'ONGOING'
+                ? { label: 'Ongoing', cls: 'bg-sky-600 text-white' }
+                : lifecycle === 'PAST'
+                ? { label: 'Event Held', cls: 'bg-emerald-700 text-white' }
+                : { label: 'Upcoming', cls: 'bg-amber-500 text-[#011F39]' };
 
             return (
               <div
@@ -256,11 +317,16 @@ export const SeekerEventsPage: React.FC = () => {
                     </span>
                   </div>
 
-                  {isRegistered && (
-                    <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600 text-white shadow-md">
-                      Enrolled ✓
+                  <div className="absolute top-3 right-3 flex flex-col items-end gap-1">
+                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold shadow-md ${statusBadge.cls}`}>
+                      {statusBadge.label}
                     </span>
-                  )}
+                    {isRegistered && (
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600 text-white shadow-md">
+                        Enrolled ✓
+                      </span>
+                    )}
+                  </div>
 
                   <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded text-[10px] font-bold bg-[#06294D]/90 text-white uppercase tracking-wider backdrop-blur-xs">
                     {event.category || 'Relief Camp'}

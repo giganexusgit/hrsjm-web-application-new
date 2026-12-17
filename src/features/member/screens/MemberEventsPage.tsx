@@ -16,6 +16,11 @@ import { filterEventsForRole } from '@/features/content';
 import { useCurrentMember } from '../store/memberStore';
 import { EventDonationModal } from '@/features/admin/events/components/EventDonationModal';
 import { EventDetailsView } from '@/features/admin/events/components/EventDetailsView';
+import {
+  classifyEvent,
+  isPastEvent,
+  isUpcomingOrOngoing,
+} from '@/features/admin/events/utils/eventClassification';
 
 export const MemberEventsPage: React.FC = () => {
   const { member } = useCurrentMember();
@@ -48,12 +53,12 @@ export const MemberEventsPage: React.FC = () => {
     [events]
   );
 
-  // Compute 2x2 KPI metrics from live admin-created events
+  // Compute 2x2 KPI metrics from live admin-created events using IST classification
   const stats = useMemo(() => {
     const total = roleAuthorizedEvents.length;
-    const upcoming = roleAuthorizedEvents.filter((e) => e.status === 'UPCOMING').length;
-    const completed = roleAuthorizedEvents.filter((e) => e.status === 'COMPLETED').length;
-    const cancelled = roleAuthorizedEvents.filter((e) => e.status === 'CANCELLED').length;
+    const upcoming = roleAuthorizedEvents.filter((e) => isUpcomingOrOngoing(classifyEvent(e))).length;
+    const completed = roleAuthorizedEvents.filter((e) => isPastEvent(classifyEvent(e))).length;
+    const cancelled = roleAuthorizedEvents.filter((e) => classifyEvent(e) === 'CANCELLED').length;
     return {
       total,
       upcoming,
@@ -65,7 +70,7 @@ export const MemberEventsPage: React.FC = () => {
   const statusFilters = [
     { key: 'ALL', label: 'All' },
     { key: 'UPCOMING', label: 'Upcoming' },
-    { key: 'COMPLETED', label: 'Completed' },
+    { key: 'COMPLETED', label: 'Past Events' },
     { key: 'CANCELLED', label: 'Cancelled' },
   ] as const;
 
@@ -74,10 +79,10 @@ export const MemberEventsPage: React.FC = () => {
       return false;
     }
     if (selectedStatus !== 'ALL') {
-      const eStatus = (e.status || 'UPCOMING').toUpperCase();
-      if (selectedStatus === 'UPCOMING' && eStatus !== 'UPCOMING') return false;
-      if (selectedStatus === 'COMPLETED' && eStatus !== 'COMPLETED') return false;
-      if (selectedStatus === 'CANCELLED' && eStatus !== 'CANCELLED') return false;
+      const lifecycle = classifyEvent(e);
+      if (selectedStatus === 'UPCOMING' && !isUpcomingOrOngoing(lifecycle)) return false;
+      if (selectedStatus === 'COMPLETED' && !isPastEvent(lifecycle)) return false;
+      if (selectedStatus === 'CANCELLED' && lifecycle !== 'CANCELLED') return false;
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();

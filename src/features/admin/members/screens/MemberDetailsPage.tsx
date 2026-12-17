@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -17,8 +17,16 @@ import {
   Printer,
   Save,
   AlertCircle,
+  Eye,
+  Download,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  X,
 } from 'lucide-react';
 import { membersStore } from '../store/membersStore';
+import { membersService } from '../services/membersService';
+import type { MemberDocumentItem } from '../types/members.types';
 import { MemberStatusBadge } from '../components/MemberStatusBadge';
 import { MemberIdCardModal } from '../components/MemberIdCardModal';
 import { EditMemberModal } from '../components/EditMemberModal';
@@ -48,6 +56,59 @@ export const MemberDetailsPage: React.FC = () => {
   const [showIdCardModal, setShowIdCardModal] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [printModalOpen, setPrintModalOpen] = useState(false);
+  const [liveDocs, setLiveDocs] = useState<MemberDocumentItem[]>([]);
+  const [loadingDocs, setLoadingDocs] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<{ name: string; url: string; mimeType?: string } | null>(null);
+  const [rejectingDocId, setRejectingDocId] = useState<string | null>(null);
+  const [rejectionRemarks, setRejectionRemarks] = useState('');
+  const [docActionBusyId, setDocActionBusyId] = useState<string | null>(null);
+  const [docActionError, setDocActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!member?.id) return;
+    let active = true;
+    setLoadingDocs(true);
+    membersService
+      .getDocuments(member.id)
+      .then((res) => {
+        if (!active) return;
+        const raw = Array.isArray(res?.documents) ? res.documents : [];
+        if (raw.length > 0) {
+          setLiveDocs(
+            raw.map((d: any) => ({
+              id: d.id,
+              name: d.document_name || d.title || d.name || 'Membership Document',
+              type: d.document_slot || d.document_type || 'MEMBERSHIP_DOCUMENT',
+              url: d.storage_path || d.uri || d.url,
+              fileName: d.file_name || d.original_file_name,
+              mimeType: d.mime_type,
+              documentSlot: d.document_slot,
+              fileSize:
+                typeof d.file_size === 'number'
+                  ? `${(d.file_size / (1024 * 1024)).toFixed(2)} MB`
+                  : d.fileSize || '1.0 MB',
+              uploadedAt: d.created_at
+                ? new Date(d.created_at).toLocaleDateString('en-GB', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                  })
+                : 'Recently',
+              verificationStatus: d.verification_status || 'PENDING',
+              rejectionRemarks: d.rejection_remarks || null,
+            }))
+          );
+        } else {
+          setLiveDocs(member.documents || []);
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingDocs(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [member?.id, member?.documents]);
   const [confirmationModal, setConfirmationModal] = useState<{
     visible: boolean;
     type: ConfirmationType;
@@ -135,6 +196,94 @@ export const MemberDetailsPage: React.FC = () => {
       setIsSavingKit(false);
     }
   };
+
+  const resolveDocumentBlobUrl = async (doc: MemberDocumentItem): Promise<string | null> => {
+    if (doc.url && (doc.url.startsWith('data:') || doc.url.startsWith('http'))) {
+      return doc.url;
+    }
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(doc.id);
+    if (isUuid) {
+      const token =
+        window.localStorage?.getItem('hrsjm_access_token') ||
+        window.sessionStorage?.getItem('hrsjm_access_token');
+      const res = await fetch(`/api/v1/documents/${doc.id}/download`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error('Unable to load document file.');
+      const blob = await res.blob();
+      return URL.createObjectURL(blob);
+    }
+    return doc.url || null;
+  };
+
+  const handleViewDocument = async (doc: MemberDocumentItem) => {
+    setDocActionError(null);
+    try {
+      const resolvedUrl = await resolveDocumentBlobUrl(doc);
+      if (!resolvedUrl) {
+        setDocActionError(`No file URL is available for ${doc.name}.`);
+        return;
+      }
+      setPreviewDoc({ name: doc.name, url: resolvedUrl, mimeType: doc.mimeType });
+    } catch (err: unknown) {
+      setDocActionError(err instanceof Error ? err.message : 'Unable to preview document.');
+    }
+  };
+
+  const handleDownloadDocument = async (doc: MemberDocumentItem) => {
+    setDocActionError(null);
+    try {
+      const resolvedUrl = await resolveDocumentBlobUrl(doc);
+      if (!resolvedUrl) {
+        setDocActionError(`No downloadable file is available for ${doc.name}.`);
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = resolvedUrl;
+      a.download = doc.fileName || `${doc.name.replace(/[^a-zA-Z0-9]/g, '_')}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (err: unknown) {
+      setDocActionError(err instanceof Error ? err.message : 'Unable to download document.');
+    }
+  };
+
+  const handleVerifyDocument = async (
+    docId: string,
+    status: 'APPROVED' | 'REJECTED',
+    remarks?: string
+  ) => {
+    if (!member) return;
+    if (status === 'REJECTED' && (!remarks || !remarks.trim())) {
+      setDocActionError('Please enter rejection remarks before rejecting a document.');
+      return;
+    }
+    setDocActionBusyId(docId);
+    setDocActionError(null);
+    try {
+      await membersService.verifyDocument(member.id, docId, status, remarks?.trim());
+      setLiveDocs((prev) =>
+        prev.map((d) =>
+          d.id === docId
+            ? {
+                ...d,
+                verificationStatus: status,
+                rejectionRemarks: status === 'REJECTED' ? remarks?.trim() || null : null,
+              }
+            : d
+        )
+      );
+      setRejectingDocId(null);
+      setRejectionRemarks('');
+    } catch (err: unknown) {
+      setDocActionError(err instanceof Error ? err.message : 'Failed to update document verification status.');
+    } finally {
+      setDocActionBusyId(null);
+    }
+  };
+
+  const displayedDocs = liveDocs.length > 0 ? liveDocs : member.documents || [];
 
   const handleConfirmAction = async (notes?: string) => {
     if (confirmationModal.type === 'TOGGLE_STATUS') {
@@ -353,7 +502,7 @@ export const MemberDetailsPage: React.FC = () => {
           {[
             { id: 'overview' as DetailsTab, label: 'Overview & Profile', icon: IdCard },
             { id: 'idcard' as DetailsTab, label: 'Printable ID Card', icon: Printer },
-            { id: 'documents' as DetailsTab, label: 'KYC Documents', icon: FileText, count: member.documents?.length || 0 },
+            { id: 'documents' as DetailsTab, label: 'KYC Documents', icon: FileText, count: displayedDocs.length },
             { id: 'fulfilment' as DetailsTab, label: 'Kit Fulfilment Tracking', icon: Package },
           ].map((t) => {
             const Icon = t.icon;
@@ -598,58 +747,271 @@ export const MemberDetailsPage: React.FC = () => {
 
           {activeTab === 'documents' && (
             <div>
-              <h3 style={{ margin: '0 0 16px 0', fontSize: '16px', fontWeight: 700, color: '#011F39' }}>
-                Submitted Member Documents
-              </h3>
-              {member.documents && member.documents.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {member.documents.map((doc) => (
-                    <div
-                      key={doc.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '14px 18px',
-                        borderRadius: '10px',
-                        border: '1px solid #E5E7EB',
-                        backgroundColor: '#F9FAFB',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <FileText size={22} color="#011F39" />
-                        <div>
-                          <div style={{ fontSize: '14px', fontWeight: 600, color: '#1F2937' }}>
-                            {doc.name}
-                          </div>
-                          <div style={{ fontSize: '12.5px', color: '#6B7280' }}>
-                            {doc.type} • {doc.fileSize || '1.2 MB'} • Uploaded {doc.uploadedAt || 'Recently'}
-                          </div>
-                        </div>
-                      </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#011F39' }}>
+                  Submitted Member Documents
+                </h3>
+                {loadingDocs && (
+                  <span style={{ fontSize: '12px', color: '#6B7280' }}>Refreshing documents...</span>
+                )}
+              </div>
 
-                      <button
-                        type="button"
-                        onClick={() => alert(`Opening ${doc.name}`)}
+              {docActionError && (
+                <div style={{ marginBottom: '12px', padding: '10px 14px', borderRadius: '8px', backgroundColor: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', fontSize: '12.5px', fontWeight: 600 }}>
+                  {docActionError}
+                </div>
+              )}
+
+              {displayedDocs.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {displayedDocs.map((doc) => {
+                    const vStatus = doc.verificationStatus || 'PENDING';
+                    const statusBadge =
+                      vStatus === 'APPROVED'
+                        ? { label: 'Approved', bg: '#ECFDF5', color: '#047857', border: '#A7F3D0', Icon: CheckCircle2 }
+                        : vStatus === 'REJECTED'
+                        ? { label: 'Rejected', bg: '#FEF2F2', color: '#B91C1C', border: '#FECACA', Icon: XCircle }
+                        : { label: 'Pending', bg: '#FFFBEB', color: '#B45309', border: '#FDE68A', Icon: Clock };
+                    const StatusIcon = statusBadge.Icon;
+                    const isRejecting = rejectingDocId === doc.id;
+                    const isBusy = docActionBusyId === doc.id;
+
+                    return (
+                      <div
+                        key={doc.id}
                         style={{
-                          padding: '6px 14px',
-                          fontSize: '12.5px',
-                          fontWeight: 600,
-                          borderRadius: '6px',
-                          border: '1px solid #011F39',
-                          backgroundColor: '#FFFFFF',
-                          color: '#011F39',
-                          cursor: 'pointer',
+                          padding: '14px 18px',
+                          borderRadius: '10px',
+                          border: '1px solid #E5E7EB',
+                          backgroundColor: '#F9FAFB',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
                         }}
                       >
-                        View File
-                      </button>
-                    </div>
-                  ))}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <FileText size={22} color="#011F39" />
+                            <div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                <span style={{ fontSize: '14px', fontWeight: 600, color: '#1F2937' }}>
+                                  {doc.name}
+                                </span>
+                                <span
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    padding: '2px 8px',
+                                    borderRadius: '999px',
+                                    fontSize: '11px',
+                                    fontWeight: 700,
+                                    backgroundColor: statusBadge.bg,
+                                    color: statusBadge.color,
+                                    border: `1px solid ${statusBadge.border}`,
+                                  }}
+                                >
+                                  <StatusIcon size={12} />
+                                  {statusBadge.label}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '2px' }}>
+                                {doc.type} • {doc.fileSize || '1.0 MB'} • Uploaded {doc.uploadedAt || 'Recently'}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              onClick={() => handleViewDocument(doc)}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                padding: '6px 12px',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                borderRadius: '6px',
+                                border: '1px solid #011F39',
+                                backgroundColor: '#FFFFFF',
+                                color: '#011F39',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <Eye size={14} />
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadDocument(doc)}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                padding: '6px 12px',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                borderRadius: '6px',
+                                border: '1px solid #CBD5E1',
+                                backgroundColor: '#FFFFFF',
+                                color: '#334155',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <Download size={14} />
+                              Download
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy || vStatus === 'APPROVED'}
+                              onClick={() => handleVerifyDocument(doc.id, 'APPROVED')}
+                              style={{
+                                padding: '6px 12px',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                borderRadius: '6px',
+                                border: 'none',
+                                backgroundColor: vStatus === 'APPROVED' ? '#A7F3D0' : '#059669',
+                                color: vStatus === 'APPROVED' ? '#065F46' : '#FFFFFF',
+                                cursor: isBusy || vStatus === 'APPROVED' ? 'default' : 'pointer',
+                              }}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                setRejectingDocId(isRejecting ? null : doc.id);
+                                setRejectionRemarks(doc.rejectionRemarks || '');
+                              }}
+                              style={{
+                                padding: '6px 12px',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                borderRadius: '6px',
+                                border: 'none',
+                                backgroundColor: '#DC2626',
+                                color: '#FFFFFF',
+                                cursor: isBusy ? 'wait' : 'pointer',
+                              }}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+
+                        {vStatus === 'REJECTED' && doc.rejectionRemarks && !isRejecting && (
+                          <div style={{ padding: '8px 12px', borderRadius: '6px', backgroundColor: '#FEF2F2', border: '1px solid #FECACA', fontSize: '12px', color: '#991B1B' }}>
+                            <strong>Rejection Remarks:</strong> {doc.rejectionRemarks}
+                          </div>
+                        )}
+
+                        {isRejecting && (
+                          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', paddingTop: '6px', borderTop: '1px solid #E5E7EB' }}>
+                            <input
+                              type="text"
+                              value={rejectionRemarks}
+                              onChange={(e) => setRejectionRemarks(e.target.value)}
+                              placeholder="Enter rejection remarks (e.g., blurry image, back side missing)..."
+                              style={{
+                                flex: 1,
+                                minWidth: '220px',
+                                padding: '7px 10px',
+                                borderRadius: '6px',
+                                border: '1px solid #FCA5A5',
+                                fontSize: '12.5px',
+                              }}
+                            />
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleVerifyDocument(doc.id, 'REJECTED', rejectionRemarks)}
+                              style={{
+                                padding: '7px 14px',
+                                borderRadius: '6px',
+                                border: 'none',
+                                backgroundColor: '#B91C1C',
+                                color: '#FFFFFF',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Confirm Reject
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRejectingDocId(null);
+                                setRejectionRemarks('');
+                              }}
+                              style={{
+                                padding: '7px 12px',
+                                borderRadius: '6px',
+                                border: '1px solid #CBD5E1',
+                                backgroundColor: '#FFFFFF',
+                                color: '#475569',
+                                fontSize: '12px',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div style={{ padding: '36px', textAlign: 'center', color: '#9CA3AF' }}>
                   No uploaded verification files attached to this member.
+                </div>
+              )}
+
+              {previewDoc && (
+                <div
+                  onClick={() => setPreviewDoc(null)}
+                  style={{
+                    position: 'fixed',
+                    inset: 0,
+                    zIndex: 50,
+                    backgroundColor: 'rgba(0,0,0,0.6)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '16px',
+                  }}
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: '14px',
+                      maxWidth: '720px',
+                      width: '100%',
+                      padding: '18px',
+                      boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                      <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#011F39' }}>{previewDoc.name}</h4>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewDoc(null)}
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748B' }}
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                    {previewDoc.mimeType === 'application/pdf' || previewDoc.url.startsWith('data:application/pdf') ? (
+                      <iframe src={previewDoc.url} title={previewDoc.name} style={{ width: '100%', height: '480px', border: '1px solid #E2E8F0', borderRadius: '8px' }} />
+                    ) : (
+                      <img src={previewDoc.url} alt={previewDoc.name} style={{ maxHeight: '480px', maxWidth: '100%', display: 'block', margin: '0 auto', borderRadius: '8px' }} />
+                    )}
+                  </div>
                 </div>
               )}
             </div>

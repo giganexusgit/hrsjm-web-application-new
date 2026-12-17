@@ -157,6 +157,38 @@ export const membersService = {
   },
 
   /**
+   * Approves or rejects an individual membership document via PATCH /memberships/:id/documents/:docId/verify
+   */
+  async verifyDocument(
+    membershipId: string,
+    docId: string,
+    status: 'APPROVED' | 'REJECTED',
+    rejectionRemarks?: string
+  ) {
+    return apiClient.patch<any>(`/memberships/${membershipId}/documents/${docId}/verify`, {
+      status,
+      rejection_remarks: status === 'REJECTED' ? rejectionRemarks : undefined,
+    });
+  },
+
+  /**
+   * Replaces / resubmits a membership document via POST /memberships/:id/documents/:docId/resubmit
+   */
+  async resubmitDocument(
+    membershipId: string,
+    docId: string,
+    payload: {
+      document_name?: string;
+      file_name: string;
+      mime_type?: string;
+      file_size?: number;
+      file_uri: string;
+    }
+  ) {
+    return apiClient.post<any>(`/memberships/${membershipId}/documents/${docId}/resubmit`, payload);
+  },
+
+  /**
    * Resets member password in database via POST /memberships/:id/reset-password
    */
   async resetPassword(id: string, newPassword?: string) {

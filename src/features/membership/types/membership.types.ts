@@ -58,7 +58,7 @@ export interface AddressInfoForm {
 }
 
 export interface UploadedDocumentItem {
-  type: 'identity' | 'address' | 'qualification' | 'photo';
+  type: 'identity' | 'address' | 'qualification' | 'photo' | 'signature' | 'paymentScreenshot';
   name: string;
   fileName: string;
   fileSize: string;
@@ -72,6 +72,8 @@ export interface DocumentsForm {
   addressProof?: UploadedDocumentItem;
   qualificationProof?: UploadedDocumentItem;
   photograph?: UploadedDocumentItem;
+  signature?: UploadedDocumentItem;
+  paymentScreenshot?: UploadedDocumentItem;
 }
 
 export interface MemberRegistrationDraft {

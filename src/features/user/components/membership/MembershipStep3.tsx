@@ -4,20 +4,26 @@ import {
   Upload,
   AlertCircle,
   Lock,
+  Eye,
+  X,
 } from 'lucide-react';
 import type { MembershipPostData } from '../../data/membershipCategoriesData';
 import type { Step1FormData } from './MembershipStep1';
 import type { Step2FormData } from './MembershipStep2';
 
 export interface DocumentState {
-  identityProof?: File | null;
-  identityProofName?: string;
-  addressProof?: File | null;
-  addressProofName?: string;
-  qualificationProof?: File | null;
-  qualificationProofName?: string;
   photoProof?: File | null;
   photoProofName?: string;
+  identityProof?: File | null;
+  identityProofName?: string;
+  signatureProof?: File | null;
+  signatureProofName?: string;
+  addressProof?: File | null;
+  addressProofName?: string;
+  paymentScreenshot?: File | null;
+  paymentScreenshotName?: string;
+  qualificationProof?: File | null;
+  qualificationProofName?: string;
   urls?: Record<string, string>;
 }
 
@@ -52,29 +58,41 @@ export const MembershipStep3: React.FC<MembershipStep3Props> = ({
   const [agreeConduct, setAgreeConduct] = useState(false);
   const [agreeAccuracy, setAgreeAccuracy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<{ title: string; uri: string; fileName: string } | null>(null);
 
   const handleFileUpload = (
     field: keyof DocumentState,
     nameField: keyof DocumentState,
     e: React.ChangeEvent<HTMLInputElement>,
+    imageOnly = false,
   ) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const dataUrl = event.target?.result as string;
-        setDocuments(prev => ({
-          ...prev,
-          [field]: file,
-          [nameField]: file.name,
-          urls: {
-            ...(prev.urls || {}),
-            [field]: dataUrl,
-          },
-        }));
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    const isImage = /\.(jpg|jpeg|png)$/i.test(file.name) || ['image/jpeg', 'image/jpg', 'image/png'].includes(file.type);
+    const isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+    if ((imageOnly && !isImage) || (!imageOnly && !isImage && !isPdf)) {
+      setErrorMsg(imageOnly ? 'Only JPG or PNG images are supported for this document.' : 'Only PDF, JPG, or PNG files are supported.');
+      return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMsg('File size must be 5MB or less.');
+      return;
+    }
+    setErrorMsg(null);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target?.result as string;
+      setDocuments(prev => ({
+        ...prev,
+        [field]: file,
+        [nameField]: file.name,
+        urls: {
+          ...(prev.urls || {}),
+          [field]: dataUrl,
+        },
+      }));
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -131,84 +149,138 @@ export const MembershipStep3: React.FC<MembershipStep3Props> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* 1. Identity Proof */}
-          <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 transition-colors">
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-blue-700 shrink-0" />
-                <span className="text-xs font-bold text-[#06294D]">Identity Proof</span>
+          {[
+            {
+              field: 'photoProof' as const,
+              nameField: 'photoProofName' as const,
+              title: '1. Recent Passport Size Photograph',
+              badge: 'JPG / PNG',
+              placeholder: 'Upload passport photo (JPG/PNG)',
+              accept: '.jpg,.jpeg,.png',
+              imageOnly: true,
+              name: documents.photoProofName,
+              previewUri: documents.urls?.photoProof || step1Data.photoUrl,
+            },
+            {
+              field: 'identityProof' as const,
+              nameField: 'identityProofName' as const,
+              title: '2. Full Aadhaar Card (Front and Back)',
+              badge: 'PDF / JPG / PNG',
+              placeholder: 'Upload front & back PDF/JPG/PNG',
+              accept: '.pdf,.jpg,.jpeg,.png',
+              imageOnly: false,
+              name: documents.identityProofName,
+              previewUri: documents.urls?.identityProof,
+            },
+            {
+              field: 'signatureProof' as const,
+              nameField: 'signatureProofName' as const,
+              title: '3. Applicant Signature (Image)',
+              badge: 'JPG / PNG',
+              placeholder: 'Upload signature image (JPG/PNG)',
+              accept: '.jpg,.jpeg,.png',
+              imageOnly: true,
+              name: documents.signatureProofName,
+              previewUri: documents.urls?.signatureProof,
+            },
+            {
+              field: 'addressProof' as const,
+              nameField: 'addressProofName' as const,
+              title: '4. Current Electricity Bill',
+              badge: 'PDF / JPG / PNG',
+              placeholder: 'Upload current electricity bill',
+              accept: '.pdf,.jpg,.jpeg,.png',
+              imageOnly: false,
+              name: documents.addressProofName,
+              previewUri: documents.urls?.addressProof,
+            },
+            {
+              field: 'paymentScreenshot' as const,
+              nameField: 'paymentScreenshotName' as const,
+              title: '5. Membership Fee Payment Screenshot',
+              badge: 'PDF / JPG / PNG',
+              placeholder: 'Upload fee payment screenshot',
+              accept: '.pdf,.jpg,.jpeg,.png',
+              imageOnly: false,
+              name: documents.paymentScreenshotName,
+              previewUri: documents.urls?.paymentScreenshot,
+            },
+          ].map((slot) => (
+            <div key={slot.field} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 transition-colors">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-blue-700 shrink-0" />
+                  <span className="text-xs font-bold text-[#06294D]">{slot.title}</span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">
+                  {slot.badge}
+                </span>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                Aadhaar / Voter ID
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 mb-2 truncate">
-              {documents.identityProofName || 'Upload front & back PDF/JPG'}
-            </p>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer shadow-2xs">
-              <Upload className="w-3 h-3" />
-              <span>{documents.identityProofName ? 'Re-upload Document' : 'Upload Identity Proof'}</span>
-              <input
-                type="file"
-                accept=".pdf,image/*"
-                onChange={e => handleFileUpload('identityProof', 'identityProofName', e)}
-                className="hidden"
-              />
-            </label>
-          </div>
-
-          {/* 2. Address Proof */}
-          <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 transition-colors">
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-emerald-700 shrink-0" />
-                <span className="text-xs font-bold text-[#06294D]">Address Proof</span>
+              <p className="text-[11px] text-slate-500 mb-2 truncate">
+                {slot.name || slot.placeholder}
+              </p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer shadow-2xs">
+                  <Upload className="w-3 h-3" />
+                  <span>{slot.name ? 'Replace Document' : 'Upload Document'}</span>
+                  <input
+                    type="file"
+                    accept={slot.accept}
+                    onChange={e => handleFileUpload(slot.field, slot.nameField, e, slot.imageOnly)}
+                    className="hidden"
+                  />
+                </label>
+                {slot.previewUri && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewDoc({
+                        title: slot.title,
+                        uri: slot.previewUri!,
+                        fileName: slot.name || slot.title,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-bold text-[#06294D] hover:bg-slate-100 cursor-pointer shadow-2xs"
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>Preview</span>
+                  </button>
+                )}
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">
-                Electricity / Rent / ID
-              </span>
             </div>
-            <p className="text-[11px] text-slate-500 mb-2 truncate">
-              {documents.addressProofName || 'Upload residential proof'}
-            </p>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer shadow-2xs">
-              <Upload className="w-3 h-3" />
-              <span>{documents.addressProofName ? 'Re-upload Document' : 'Upload Address Proof'}</span>
-              <input
-                type="file"
-                accept=".pdf,image/*"
-                onChange={e => handleFileUpload('addressProof', 'addressProofName', e)}
-                className="hidden"
-              />
-            </label>
-          </div>
-
-          {/* 3. Educational Qualification */}
-          <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 transition-colors">
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#06294D] shrink-0" />
-                <span className="text-xs font-bold text-[#06294D]">Qualification Certificate</span>
-              </div>
-              <span className="px-2 py-0.5 rounded-full bg-[#EDF2F7] text-[#06294D] text-[10px] font-bold">
-                {selectedPost.qualification}
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 mb-2 truncate">
-              {documents.qualificationProofName || 'Upload certificate / marksheet'}
-            </p>
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer shadow-2xs">
-              <Upload className="w-3 h-3" />
-              <span>{documents.qualificationProofName ? 'Re-upload Certificate' : 'Upload Certificate'}</span>
-              <input
-                type="file"
-                accept=".pdf,image/*"
-                onChange={e => handleFileUpload('qualificationProof', 'qualificationProofName', e)}
-                className="hidden"
-              />
-            </label>
-          </div>
+          ))}
         </div>
+
+        {previewDoc && (
+          <div
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setPreviewDoc(null)}
+          >
+            <div
+              className="bg-white rounded-2xl max-w-xl w-full p-4 shadow-2xl space-y-3"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div>
+                  <h4 className="text-sm font-bold text-[#06294D]">{previewDoc.title}</h4>
+                  <p className="text-xs text-slate-500">{previewDoc.fileName}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(null)}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {previewDoc.uri.startsWith('data:application/pdf') || previewDoc.fileName.toLowerCase().endsWith('.pdf') ? (
+                <iframe src={previewDoc.uri} title={previewDoc.title} className="w-full h-80 rounded-xl border border-slate-200" />
+              ) : (
+                <img src={previewDoc.uri} alt={previewDoc.title} className="max-h-80 mx-auto rounded-xl object-contain" />
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Statutory Declarations (Checkboxes from APK) */}

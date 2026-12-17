@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { useCurrentMember } from '../store/memberStore';
 import { useAuth } from '@/features/auth/store/authStore';
+import { membersService } from '@/features/admin/members/services/membersService';
+import type { MemberDocumentItem } from '@/features/admin/members/types/members.types';
 import heroBannerImg from '@/assets/images/membership_details_hero.png';
 import memberHeroRally from '@/assets/images/member-hero-rally.jpg';
 import {
@@ -40,11 +42,89 @@ export const MemberMembershipDetailsPage: React.FC = () => {
 
   const [activeModal, setActiveModal] = useState<'idcard' | 'guidelines' | null>(null);
   const [downloadingDocId, setDownloadingDocId] = useState<string | null>(null);
+  const [kycDocs, setKycDocs] = useState<MemberDocumentItem[]>([]);
+  const [resubmittingDocId, setResubmittingDocId] = useState<string | null>(null);
+  const [resubmitFeedback, setResubmitFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     fetchMember();
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [fetchMember]);
+
+  useEffect(() => {
+    if (!member?.id) return;
+    let active = true;
+    membersService.getDocuments(member.id).then((res) => {
+      if (!active) return;
+      const raw = Array.isArray(res?.documents) ? res.documents : [];
+      setKycDocs(
+        raw.map((d: any) => ({
+          id: d.id,
+          name: d.document_name || d.title || d.name || 'Membership Document',
+          type: d.document_slot || d.document_type || 'MEMBERSHIP_DOCUMENT',
+          url: d.storage_path || d.uri || d.url,
+          fileName: d.file_name || d.original_file_name,
+          mimeType: d.mime_type,
+          verificationStatus: d.verification_status || 'PENDING',
+          rejectionRemarks: d.rejection_remarks || null,
+        }))
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [member?.id]);
+
+  const handleMemberResubmit = async (doc: MemberDocumentItem, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !member?.id) return;
+    const isValid =
+      /\.(pdf|jpg|jpeg|png)$/i.test(file.name) ||
+      ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'].includes(file.type);
+    if (!isValid) {
+      setResubmitFeedback('Only PDF, JPG, and PNG files are supported.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setResubmitFeedback('File size must be 5MB or less.');
+      return;
+    }
+
+    setResubmittingDocId(doc.id);
+    setResubmitFeedback(null);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const fileUri = String(reader.result || '');
+        await membersService.resubmitDocument(member.id, doc.id, {
+          document_name: doc.name,
+          file_name: file.name,
+          mime_type: file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'),
+          file_size: file.size,
+          file_uri: fileUri,
+        });
+        setKycDocs((prev) =>
+          prev.map((d) =>
+            d.id === doc.id
+              ? {
+                  ...d,
+                  fileName: file.name,
+                  url: fileUri,
+                  verificationStatus: 'PENDING',
+                  rejectionRemarks: null,
+                }
+              : d
+          )
+        );
+        setResubmitFeedback(`"${doc.name}" resubmitted for verification.`);
+      } catch (err: unknown) {
+        setResubmitFeedback(err instanceof Error ? err.message : 'Failed to resubmit document.');
+      } finally {
+        setResubmittingDocId(null);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Priority fallback chain: auth user -> member store -> local profile -> APK defaults
   const effectiveName = user?.full_name || member.fullName || 'SAHIL Test Member';
@@ -380,6 +460,74 @@ export const MemberMembershipDetailsPage: React.FC = () => {
               </span>
             </div>
           </div>
+
+          {kycDocs.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden w-full p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm sm:text-base font-black text-[#011F39]">
+                  Submitted Verification Documents
+                </h3>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  PDF, JPG, PNG supported
+                </span>
+              </div>
+
+              {resubmitFeedback && (
+                <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-[#011F39]">
+                  {resubmitFeedback}
+                </div>
+              )}
+
+              <div className="divide-y divide-slate-100">
+                {kycDocs.map((doc) => {
+                  const vStatus = doc.verificationStatus || 'PENDING';
+                  const badgeCls =
+                    vStatus === 'APPROVED'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : vStatus === 'REJECTED'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200';
+
+                  return (
+                    <div key={doc.id} className="py-3 first:pt-1 last:pb-1 space-y-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs sm:text-sm font-bold text-[#011F39] truncate">
+                              {doc.name}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
+                              {vStatus === 'APPROVED' ? 'Approved' : vStatus === 'REJECTED' ? 'Rejected' : 'Pending'}
+                            </span>
+                          </div>
+                          {doc.fileName && (
+                            <p className="text-[11px] text-slate-500 truncate mt-0.5">{doc.fileName}</p>
+                          )}
+                        </div>
+
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#06294D] text-xs font-bold cursor-pointer shrink-0 self-start sm:self-auto">
+                          <span>{resubmittingDocId === doc.id ? 'Uploading...' : vStatus === 'REJECTED' ? 'Resubmit Document' : 'Replace File'}</span>
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            disabled={resubmittingDocId === doc.id}
+                            onChange={(e) => handleMemberResubmit(doc, e)}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      {vStatus === 'REJECTED' && doc.rejectionRemarks && (
+                        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                          <strong>Rejection Remarks:</strong> {doc.rejectionRemarks}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* ════════════════════════════════════════════════════════════
@@ -481,6 +629,74 @@ export const MemberMembershipDetailsPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {kycDocs.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden w-full p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm sm:text-base font-black text-[#011F39]">
+                  Submitted Verification Documents
+                </h3>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  PDF, JPG, PNG supported
+                </span>
+              </div>
+
+              {resubmitFeedback && (
+                <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-[#011F39]">
+                  {resubmitFeedback}
+                </div>
+              )}
+
+              <div className="divide-y divide-slate-100">
+                {kycDocs.map((doc) => {
+                  const vStatus = doc.verificationStatus || 'PENDING';
+                  const badgeCls =
+                    vStatus === 'APPROVED'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : vStatus === 'REJECTED'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200';
+
+                  return (
+                    <div key={doc.id} className="py-3 first:pt-1 last:pb-1 space-y-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs sm:text-sm font-bold text-[#011F39] truncate">
+                              {doc.name}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
+                              {vStatus === 'APPROVED' ? 'Approved' : vStatus === 'REJECTED' ? 'Rejected' : 'Pending'}
+                            </span>
+                          </div>
+                          {doc.fileName && (
+                            <p className="text-[11px] text-slate-500 truncate mt-0.5">{doc.fileName}</p>
+                          )}
+                        </div>
+
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#06294D] text-xs font-bold cursor-pointer shrink-0 self-start sm:self-auto">
+                          <span>{resubmittingDocId === doc.id ? 'Uploading...' : vStatus === 'REJECTED' ? 'Resubmit Document' : 'Replace File'}</span>
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            disabled={resubmittingDocId === doc.id}
+                            onChange={(e) => handleMemberResubmit(doc, e)}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      {vStatus === 'REJECTED' && doc.rejectionRemarks && (
+                        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                          <strong>Rejection Remarks:</strong> {doc.rejectionRemarks}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* ════════════════════════════════════════════════════════════
@@ -603,6 +819,74 @@ export const MemberMembershipDetailsPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {kycDocs.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden w-full p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm sm:text-base font-black text-[#011F39]">
+                  Submitted Verification Documents
+                </h3>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  PDF, JPG, PNG supported
+                </span>
+              </div>
+
+              {resubmitFeedback && (
+                <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-[#011F39]">
+                  {resubmitFeedback}
+                </div>
+              )}
+
+              <div className="divide-y divide-slate-100">
+                {kycDocs.map((doc) => {
+                  const vStatus = doc.verificationStatus || 'PENDING';
+                  const badgeCls =
+                    vStatus === 'APPROVED'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : vStatus === 'REJECTED'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200';
+
+                  return (
+                    <div key={doc.id} className="py-3 first:pt-1 last:pb-1 space-y-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs sm:text-sm font-bold text-[#011F39] truncate">
+                              {doc.name}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}>
+                              {vStatus === 'APPROVED' ? 'Approved' : vStatus === 'REJECTED' ? 'Rejected' : 'Pending'}
+                            </span>
+                          </div>
+                          {doc.fileName && (
+                            <p className="text-[11px] text-slate-500 truncate mt-0.5">{doc.fileName}</p>
+                          )}
+                        </div>
+
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#06294D] text-xs font-bold cursor-pointer shrink-0 self-start sm:self-auto">
+                          <span>{resubmittingDocId === doc.id ? 'Uploading...' : vStatus === 'REJECTED' ? 'Resubmit Document' : 'Replace File'}</span>
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            disabled={resubmittingDocId === doc.id}
+                            onChange={(e) => handleMemberResubmit(doc, e)}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      {vStatus === 'REJECTED' && doc.rejectionRemarks && (
+                        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                          <strong>Rejection Remarks:</strong> {doc.rejectionRemarks}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* ════════════════════════════════════════════════════════════

@@ -6,9 +6,49 @@ import {
   isEventFeatured,
 } from '../types/events.types';
 import { eventsService } from '../services/eventsService';
+import {
+  buildIstIsoString,
+  classifyEvent,
+  isPastEvent,
+  isUpcomingOrOngoing,
+} from '../utils/eventClassification';
 
 const STORAGE_KEY = 'hrsjm_local_events_v1';
+const SECONDARY_IMAGES_KEY = 'hrsjm_event_secondary_images_v1';
 const CACHE_TTL_MS = 60_000;
+
+function readSecondaryImages(): Record<string, string> {
+  try {
+    if (typeof window === 'undefined') return {};
+    const raw = window.localStorage?.getItem(SECONDARY_IMAGES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSecondaryImage(eventId: string, url: string | null | undefined): void {
+  try {
+    if (typeof window === 'undefined') return;
+    const map = readSecondaryImages();
+    if (url) {
+      map[eventId] = url;
+    } else {
+      delete map[eventId];
+    }
+    window.localStorage?.setItem(SECONDARY_IMAGES_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function withSecondaryImage(event: EventListItem): EventListItem {
+  if (event.secondaryImageUrl) return event;
+  const saved = readSecondaryImages()[event.id];
+  return saved ? { ...event, secondaryImageUrl: saved } : event;
+}
 
 class EventsStore {
   private events: EventListItem[] = [];
@@ -25,6 +65,28 @@ class EventsStore {
       events: this.events,
       version: this.version,
     };
+
+    if (typeof window !== 'undefined') {
+      window.setInterval(() => {
+        this.refreshComputedStatuses();
+      }, 30_000);
+    }
+  }
+
+  private refreshComputedStatuses(): void {
+    let changed = false;
+    const now = Date.now();
+    this.events = this.events.map((e) => {
+      const nextComputed = classifyEvent(e, now);
+      if (e.computedStatus !== nextComputed) {
+        changed = true;
+        return { ...e, computedStatus: nextComputed };
+      }
+      return e;
+    });
+    if (changed) {
+      this.notify();
+    }
   }
 
   private sortInternal(): void {
@@ -86,6 +148,14 @@ class EventsStore {
     return [...this.events];
   }
 
+  public getUpcomingEvents(now: Date | number = Date.now()): EventListItem[] {
+    return this.events.filter((e) => isUpcomingOrOngoing(classifyEvent(e, now)));
+  }
+
+  public getPastEvents(now: Date | number = Date.now()): EventListItem[] {
+    return this.events.filter((e) => isPastEvent(classifyEvent(e, now)));
+  }
+
   public getEventById(id: string): EventListItem | undefined {
     return this.events.find((e) => e.id === id);
   }
@@ -95,12 +165,14 @@ class EventsStore {
     let completed = 0;
     let cancelled = 0;
     let drafts = 0;
+    const now = Date.now();
 
     for (const e of this.events) {
-      if (e.status === 'UPCOMING') upcoming++;
-      else if (e.status === 'COMPLETED') completed++;
-      else if (e.status === 'CANCELLED') cancelled++;
-      else if (e.status === 'DRAFT') drafts++;
+      const lifecycle = classifyEvent(e, now);
+      if (isUpcomingOrOngoing(lifecycle)) upcoming++;
+      else if (lifecycle === 'PAST') completed++;
+      else if (lifecycle === 'CANCELLED') cancelled++;
+      else if (lifecycle === 'DRAFT') drafts++;
     }
 
     return {
@@ -124,7 +196,7 @@ class EventsStore {
       try {
         const items = await eventsService.list();
         if (Array.isArray(items)) {
-          this.events = items;
+          this.events = items.map(withSecondaryImage);
           this.sortInternal();
           this.lastFetchedAt = Date.now();
           this.notify();
@@ -140,7 +212,7 @@ class EventsStore {
   }
 
   public async fetchEventById(id: string): Promise<EventListItem | undefined> {
-    const item = await eventsService.getById(id);
+    const item = withSecondaryImage(await eventsService.getById(id));
     const index = this.events.findIndex((e) => e.id === id);
     if (index !== -1) {
       this.events[index] = item;
@@ -178,13 +250,22 @@ class EventsStore {
     } catch {
       // Offline mock fallback
       const startAt = form.eventDate && form.startTime
-        ? new Date(`${form.eventDate}T${form.startTime}:00`).toISOString()
+        ? buildIstIsoString(form.eventDate, form.startTime)
         : new Date().toISOString();
 
       const endDateStr = form.endDate || form.eventDate;
-      const endAt = endDateStr && form.endTime
-        ? new Date(`${endDateStr}T${form.endTime}:00`).toISOString()
+      let endAt = endDateStr && form.endTime
+        ? buildIstIsoString(endDateStr, form.endTime)
         : undefined;
+      if (endAt && Date.parse(endAt) < Date.parse(startAt)) {
+        endAt = new Date(Date.parse(endAt) + 24 * 60 * 60 * 1000).toISOString();
+      }
+      const computed = classifyEvent({
+        status: form.status === 'DRAFT' ? 'DRAFT' : 'UPCOMING',
+        startAt,
+        endAt: endAt || null,
+        allDay: form.allDay || false,
+      });
 
       newEvent = {
         id: `e-${Date.now().toString(36)}`,
@@ -194,6 +275,7 @@ class EventsStore {
         category: form.category || 'Seminar',
         eventType: form.eventType || 'IN_PERSON',
         coverImageUrl: form.coverImageUri || 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop&q=80',
+        secondaryImageUrl: form.secondaryImageUri || null,
         startAt,
         endAt,
         allDay: form.allDay || false,
@@ -206,12 +288,18 @@ class EventsStore {
         targetAudience: form.targetAudience || 'Open to All',
         language: form.language || 'English, Hindi',
         tags: form.tags,
-        status: form.status === 'DRAFT' ? 'DRAFT' : 'UPCOMING',
+        status: form.status === 'DRAFT' ? 'DRAFT' : computed === 'PAST' ? 'COMPLETED' : 'UPCOMING',
+        computedStatus: computed,
         isDonationEnabled: Boolean(form.isDonationEnabled),
         donationMessage: form.isDonationEnabled && form.donationMessage ? form.donationMessage.trim() : null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
+    }
+
+    if (form.secondaryImageUri) {
+      writeSecondaryImage(newEvent.id, form.secondaryImageUri);
+      newEvent = { ...newEvent, secondaryImageUrl: form.secondaryImageUri };
     }
 
     this.events.unshift(newEvent);
@@ -250,14 +338,22 @@ class EventsStore {
       savedEvent = await eventsService.update(id, updates);
     }
 
+    if (updates.secondaryImageUrl !== undefined) {
+      writeSecondaryImage(id, updates.secondaryImageUrl);
+    }
+
     const index = this.events.findIndex((e) => e.id === id);
     if (index !== -1) {
-      const updated: EventListItem = savedEvent ?? {
+      const baseUpdated: EventListItem = savedEvent ?? {
         ...this.events[index],
         ...updates,
         isFeatured: updates.tags !== undefined ? isEventFeatured(updates.tags) : this.events[index].isFeatured,
         updated_at: new Date().toISOString(),
       };
+      const updated: EventListItem =
+        updates.secondaryImageUrl !== undefined
+          ? { ...baseUpdated, secondaryImageUrl: updates.secondaryImageUrl }
+          : withSecondaryImage(baseUpdated);
       this.events[index] = updated;
       this.sortInternal();
       this.notify();
