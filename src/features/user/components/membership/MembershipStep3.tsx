@@ -42,22 +42,24 @@ interface MembershipStep3Props {
 
 export const MembershipStep3: React.FC<MembershipStep3Props> = ({
   selectedPost,
-  step1Data,
   onSubmit,
   onBack,
   submitting,
 }) => {
   const [documents, setDocuments] = useState<DocumentState>({
+    photoProofName: undefined,
     identityProofName: undefined,
+    signatureProofName: undefined,
     addressProofName: undefined,
+    paymentScreenshotName: undefined,
     qualificationProofName: undefined,
-    photoProofName: step1Data.photoUrl ? 'applicant_photo.jpg' : undefined,
   });
 
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [agreeConduct, setAgreeConduct] = useState(false);
   const [agreeAccuracy, setAgreeAccuracy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof DocumentState, string>>>({});
   const [previewDoc, setPreviewDoc] = useState<{ title: string; uri: string; fileName: string } | null>(null);
 
   const handleFileUpload = (
@@ -67,18 +69,29 @@ export const MembershipStep3: React.FC<MembershipStep3Props> = ({
     imageOnly = false,
   ) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     const isImage = /\.(jpg|jpeg|png)$/i.test(file.name) || ['image/jpeg', 'image/jpg', 'image/png'].includes(file.type);
     const isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
     if ((imageOnly && !isImage) || (!imageOnly && !isImage && !isPdf)) {
-      setErrorMsg(imageOnly ? 'Only JPG or PNG images are supported for this document.' : 'Only PDF, JPG, or PNG files are supported.');
+      const msg = imageOnly ? 'Only JPG or PNG images are supported for this document.' : 'Only PDF, JPG, or PNG files are supported.';
+      setFieldErrors(prev => ({ ...prev, [field]: msg }));
+      setErrorMsg(msg);
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg('File size must be 5MB or less.');
+      const msg = 'File size must be 5MB or less.';
+      setFieldErrors(prev => ({ ...prev, [field]: msg }));
+      setErrorMsg(msg);
       return;
     }
     setErrorMsg(null);
+    setFieldErrors(prev => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
     const reader = new FileReader();
     reader.onload = (event) => {
       const dataUrl = event.target?.result as string;
@@ -97,6 +110,30 @@ export const MembershipStep3: React.FC<MembershipStep3Props> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const missingErrors: Partial<Record<keyof DocumentState, string>> = {};
+    if (!documents.photoProof && !documents.urls?.photoProof) {
+      missingErrors.photoProof = 'Please upload your Recent Passport Size Photograph.';
+    }
+    if (!documents.identityProof && !documents.urls?.identityProof) {
+      missingErrors.identityProof = 'Please upload your Full Aadhaar Card (Front & Back).';
+    }
+    if (!documents.signatureProof && !documents.urls?.signatureProof) {
+      missingErrors.signatureProof = 'Please upload your Applicant Signature (Photo).';
+    }
+    if (!documents.addressProof && !documents.urls?.addressProof) {
+      missingErrors.addressProof = 'Please upload your Current Electricity Bill (Address Proof).';
+    }
+    if (!documents.paymentScreenshot && !documents.urls?.paymentScreenshot) {
+      missingErrors.paymentScreenshot = 'Please upload your Membership Fee Payment Screenshot.';
+    }
+
+    if (Object.keys(missingErrors).length > 0) {
+      setFieldErrors(missingErrors);
+      setErrorMsg('Please upload all 5 mandatory documents before submitting.');
+      return;
+    }
+
+    setFieldErrors({});
     if (!agreeTerms || !agreeConduct || !agreeAccuracy) {
       setErrorMsg('Please accept all statutory declarations before submitting.');
       return;
@@ -137,14 +174,14 @@ export const MembershipStep3: React.FC<MembershipStep3Props> = ({
         </div>
       </div>
 
-      {/* Document Verification Cards (Optional / Uploadable) */}
+      {/* Document Verification Cards (All 5 Mandatory) */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-2">
           <h4 className="text-xs font-bold text-[#06294D] uppercase tracking-wider">
-            Verification Documents (Upload now or submit later)
+            Mandatory Verification Documents <span className="text-rose-600">*</span>
           </h4>
-          <span className="text-[10.5px] text-slate-500 font-medium">
-            Files optional during initial application
+          <span className="text-[10.5px] text-rose-700 font-semibold">
+            All 5 documents are required (Max 5MB each)
           </span>
         </div>
 
@@ -159,12 +196,12 @@ export const MembershipStep3: React.FC<MembershipStep3Props> = ({
               accept: '.jpg,.jpeg,.png',
               imageOnly: true,
               name: documents.photoProofName,
-              previewUri: documents.urls?.photoProof || step1Data.photoUrl,
+              previewUri: documents.urls?.photoProof,
             },
             {
               field: 'identityProof' as const,
               nameField: 'identityProofName' as const,
-              title: '2. Full Aadhaar Card (Front and Back)',
+              title: '2. Full Aadhaar Card (Front & Back)',
               badge: 'PDF / JPG / PNG',
               placeholder: 'Upload front & back PDF/JPG/PNG',
               accept: '.pdf,.jpg,.jpeg,.png',
@@ -206,11 +243,20 @@ export const MembershipStep3: React.FC<MembershipStep3Props> = ({
               previewUri: documents.urls?.paymentScreenshot,
             },
           ].map((slot) => (
-            <div key={slot.field} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 transition-colors">
+            <div
+              key={slot.field}
+              className={`p-3.5 rounded-2xl border transition-colors ${
+                fieldErrors[slot.field]
+                  ? 'border-rose-400 bg-rose-50/40'
+                  : 'border-slate-200 bg-slate-50/70 hover:bg-slate-50'
+              }`}
+            >
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-blue-700 shrink-0" />
-                  <span className="text-xs font-bold text-[#06294D]">{slot.title}</span>
+                  <span className="text-xs font-bold text-[#06294D]">
+                    {slot.title} <span className="text-rose-600">* Required</span>
+                  </span>
                 </div>
                 <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">
                   {slot.badge}
@@ -219,6 +265,12 @@ export const MembershipStep3: React.FC<MembershipStep3Props> = ({
               <p className="text-[11px] text-slate-500 mb-2 truncate">
                 {slot.name || slot.placeholder}
               </p>
+              {fieldErrors[slot.field] && (
+                <p className="text-[11px] text-rose-600 font-semibold mb-2 flex items-center gap-1" role="alert">
+                  <AlertCircle className="w-3 h-3 shrink-0" />
+                  <span>{fieldErrors[slot.field]}</span>
+                </p>
+              )}
               <div className="flex items-center gap-2 flex-wrap">
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer shadow-2xs">
                   <Upload className="w-3 h-3" />

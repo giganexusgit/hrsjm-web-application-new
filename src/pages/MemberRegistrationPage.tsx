@@ -481,6 +481,22 @@ export const MemberRegistrationPage: React.FC = () => {
   const validateStep3 = (): boolean => {
     const errors: Record<string, string> = {};
 
+    if (!documents.photograph) {
+      errors.photo = 'Please upload your Recent Passport Size Photograph.';
+    }
+    if (!documents.identityProof) {
+      errors.identity = 'Please upload your Full Aadhaar Card (Front and Back).';
+    }
+    if (!documents.signature) {
+      errors.signature = 'Please upload your Applicant Signature (Image).';
+    }
+    if (!documents.addressProof) {
+      errors.address = 'Please upload your Current Electricity Bill.';
+    }
+    if (!documents.paymentScreenshot) {
+      errors.paymentScreenshot = 'Please upload your Membership Fee Payment Screenshot.';
+    }
+
     if (!agreeTerms) {
       errors.terms = 'Please accept the Terms & Conditions of HRSJM';
     }
@@ -612,6 +628,24 @@ export const MemberRegistrationPage: React.FC = () => {
               fileSize: documents.paymentScreenshot.fileSize,
               fileUri: documents.paymentScreenshot.fileUri,
             }] : []),
+            ...(documents.signature ? [{
+              id: `doc-${record.id}-signature`,
+              title: documents.signature.name || 'Applicant Signature (Image)',
+              fileName: documents.signature.fileName || 'signature.png',
+              fileSize: documents.signature.fileSize || '450 KB',
+              uploadDate: 'Today',
+              verified: true,
+              uri: documents.signature.fileUri || documents.signature.dataUrl,
+            }] : []),
+            ...(documents.paymentScreenshot ? [{
+              id: `doc-${record.id}-payment`,
+              title: documents.paymentScreenshot.name || 'Membership Fee Payment Screenshot',
+              fileName: documents.paymentScreenshot.fileName || 'payment_screenshot.jpg',
+              fileSize: documents.paymentScreenshot.fileSize || '650 KB',
+              uploadDate: 'Today',
+              verified: true,
+              uri: documents.paymentScreenshot.fileUri || documents.paymentScreenshot.dataUrl,
+            }] : []),
             ...(documents.qualificationProof ? [{
               type: 'QUALIFICATION',
               title: documents.qualificationProof.name,
@@ -651,6 +685,24 @@ export const MemberRegistrationPage: React.FC = () => {
               uploadDate: 'Today',
               verified: true,
               uri: documents.addressProof.fileUri || documents.addressProof.dataUrl,
+            }] : []),
+            ...(documents.signature ? [{
+              id: `doc-${record.id}-signature`,
+              title: documents.signature.name || 'Applicant Signature (Image)',
+              fileName: documents.signature.fileName || 'signature.png',
+              fileSize: documents.signature.fileSize || '450 KB',
+              uploadDate: 'Today',
+              verified: true,
+              uri: documents.signature.fileUri || documents.signature.dataUrl,
+            }] : []),
+            ...(documents.paymentScreenshot ? [{
+              id: `doc-${record.id}-payment`,
+              title: documents.paymentScreenshot.name || 'Membership Fee Payment Screenshot',
+              fileName: documents.paymentScreenshot.fileName || 'payment_screenshot.jpg',
+              fileSize: documents.paymentScreenshot.fileSize || '650 KB',
+              uploadDate: 'Today',
+              verified: true,
+              uri: documents.paymentScreenshot.fileUri || documents.paymentScreenshot.dataUrl,
             }] : []),
             ...(documents.qualificationProof ? [{
               id: `doc-${record.id}-qualification`,
@@ -1935,10 +1987,17 @@ export const MemberRegistrationPage: React.FC = () => {
                             size={18}
                             className={slot.doc ? 'text-emerald-600 shrink-0' : 'text-slate-400 shrink-0'}
                           />
-                          <span className="text-xs font-bold text-[#011F39]">{slot.label}</span>
+                          <span className="text-xs font-bold text-[#011F39]">
+                            {slot.label} <span className="text-rose-600">* Required</span>
+                          </span>
                         </div>
                       </div>
                       <span className="text-[10px] text-slate-500 block mb-2">{slot.hint}</span>
+                      {documentErrors[slot.key] && (
+                        <p className="text-[11px] text-rose-600 font-semibold mb-2" role="alert">
+                          {documentErrors[slot.key]}
+                        </p>
+                      )}
 
                       {slot.doc ? (
                         <div className="space-y-2 mt-2">

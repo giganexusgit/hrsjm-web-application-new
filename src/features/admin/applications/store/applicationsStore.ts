@@ -24,7 +24,11 @@ export function deduplicateAppDocuments(docs: any[]): any[] {
     const s = `${name} ${fileName} ${uri}`.toLowerCase();
 
     let cat = name.toLowerCase().trim();
-    if (s.includes('photograph') || s.includes('photo') || s.includes('avatar') || s.includes('profile')) {
+    if (s.includes('signature') || s.includes('sign')) {
+      cat = 'SIGNATURE';
+    } else if (s.includes('payment') || s.includes('screenshot') || s.includes('receipt') || s.includes('utr')) {
+      cat = 'PAYMENT_SCREENSHOT';
+    } else if (s.includes('photograph') || s.includes('photo') || s.includes('avatar') || s.includes('profile')) {
       cat = 'PHOTOGRAPH';
     } else if (s.includes('aadhar') || s.includes('aadhaar') || s.includes('identity') || s.includes('id_proof') || s.includes('id-proof')) {
       cat = 'ID_PROOF';
@@ -175,8 +179,8 @@ export function mapBackendToApplicationItem(backend: any): MembershipApplication
       }));
   }
 
-  // Check localStorage for saved docs for this app or user
-  if (typeof window !== 'undefined' && window.localStorage) {
+  // Fallback to localStorage only when backend did not return any documents
+  if (documents.length === 0 && typeof window !== 'undefined' && window.localStorage) {
     try {
       const localAppDocs =
         window.localStorage.getItem(`hrsjm_app_docs_${backend.id}`) ||

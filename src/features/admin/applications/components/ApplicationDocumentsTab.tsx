@@ -58,6 +58,58 @@ export const ApplicationDocumentsTab: React.FC<ApplicationDocumentsTabProps> = (
     return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   };
 
+  const handleDownloadDocument = async (doc: ApplicationDocument) => {
+    try {
+      const rawUri = String(doc.uri || '').trim();
+      if (rawUri.startsWith('data:') || rawUri.startsWith('blob:')) {
+        const link = document.createElement('a');
+        link.href = rawUri;
+        link.download = doc.fileName || 'document.pdf';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return;
+      }
+
+      const token =
+        window.localStorage?.getItem('hrsjm_access_token') ||
+        window.sessionStorage?.getItem('hrsjm_access_token');
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(doc.id || ''));
+
+      let downloadUrl = '';
+      if (isUuid) {
+        downloadUrl = `/api/v1/documents/${doc.id}/download`;
+      } else if (rawUri) {
+        const clean = rawUri.replace(/^\/+/, '');
+        downloadUrl = clean.startsWith('api/v1/')
+          ? `/${clean}`
+          : clean.startsWith('uploads/')
+          ? `/api/v1/${clean}`
+          : rawUri;
+      }
+
+      if (!downloadUrl) return;
+
+      const res = await fetch(downloadUrl, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        throw new Error(`Download failed (${res.status})`);
+      }
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = doc.fileName || 'document.pdf';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    } catch (err) {
+      console.error('[ApplicationDocumentsTab] Download failed:', err);
+    }
+  };
+
   // Initial documents resolution from valid real application documents only (no mock fallback)
   const [docList, setDocList] = useState<ApplicationDocument[]>(() => {
     if (Array.isArray(application.documents) && application.documents.length > 0) {
@@ -428,12 +480,7 @@ export const ApplicationDocumentsTab: React.FC<ApplicationDocumentsTabProps> = (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <button
                     type="button"
-                    onClick={() => {
-                      const link = document.createElement('a');
-                      link.href = doc.uri || '#';
-                      link.download = doc.fileName || 'document.pdf';
-                      link.click();
-                    }}
+                    onClick={() => handleDownloadDocument(doc)}
                     style={{
                       padding: '6px 10px',
                       backgroundColor: '#FFFFFF',

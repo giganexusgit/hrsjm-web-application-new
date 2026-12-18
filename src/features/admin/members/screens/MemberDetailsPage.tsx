@@ -80,7 +80,7 @@ export const MemberDetailsPage: React.FC = () => {
               name: d.document_name || d.title || d.name || 'Membership Document',
               type: d.document_slot || d.document_type || 'MEMBERSHIP_DOCUMENT',
               url: d.storage_path || d.uri || d.url,
-              fileName: d.file_name || d.original_file_name,
+              fileName: d.original_file_name || d.file_name,
               mimeType: d.mime_type,
               documentSlot: d.document_slot,
               fileSize:
@@ -213,7 +213,26 @@ export const MemberDetailsPage: React.FC = () => {
       const blob = await res.blob();
       return URL.createObjectURL(blob);
     }
-    return doc.url || null;
+    if (doc.url) {
+      const clean = doc.url.replace(/^\/+/, '');
+      const normalized = clean.startsWith('api/v1/')
+        ? `/${clean}`
+        : clean.startsWith('uploads/')
+        ? `/api/v1/${clean}`
+        : doc.url;
+      const token =
+        window.localStorage?.getItem('hrsjm_access_token') ||
+        window.sessionStorage?.getItem('hrsjm_access_token');
+      const res = await fetch(normalized, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        return URL.createObjectURL(blob);
+      }
+      return normalized;
+    }
+    return null;
   };
 
   const handleViewDocument = async (doc: MemberDocumentItem) => {
@@ -816,7 +835,8 @@ export const MemberDetailsPage: React.FC = () => {
                                 </span>
                               </div>
                               <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '2px' }}>
-                                {doc.type} • {doc.fileSize || '1.0 MB'} • Uploaded {doc.uploadedAt || 'Recently'}
+                                {doc.fileName ? `${doc.fileName} • ` : ''}
+                                {doc.type} • {doc.fileSize || '—'} • Uploaded {doc.uploadedAt || 'Recently'}
                               </div>
                             </div>
                           </div>

@@ -32,6 +32,7 @@ export const ApplicationDocumentViewerModal: React.FC<ApplicationDocumentViewerM
   const [zoom, setZoom] = useState(1);
   const [imageError, setImageError] = useState(false);
   const [activeView, setActiveView] = useState<'preview' | 'certificate'>('preview');
+  const [authBlobUri, setAuthBlobUri] = useState<string>('');
 
   useEffect(() => {
     setImageError(false);
@@ -42,7 +43,7 @@ export const ApplicationDocumentViewerModal: React.FC<ApplicationDocumentViewerM
   useLockBodyScroll(Boolean(isOpen && document));
 
   const rawUri = (document?.uri || '').trim();
-  const resolvedUri = React.useMemo(() => {
+  const baseResolvedUri = React.useMemo(() => {
     if (!rawUri) {
       if (document?.fileName) {
         return `/api/v1/uploads/${document.fileName}`;
@@ -66,6 +67,48 @@ export const ApplicationDocumentViewerModal: React.FC<ApplicationDocumentViewerM
     }
     return `/api/v1/uploads/${clean}`;
   }, [rawUri, document?.fileName]);
+
+  useEffect(() => {
+    let active = true;
+    let createdUrl = '';
+    setAuthBlobUri('');
+
+    if (!isOpen || !document) return;
+    if (baseResolvedUri.startsWith('data:') || baseResolvedUri.startsWith('blob:')) {
+      return;
+    }
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(document.id || ''));
+    const fetchUrl = isUuid ? `/api/v1/documents/${document.id}/download` : baseResolvedUri;
+    if (!fetchUrl) return;
+
+    const token =
+      window.localStorage?.getItem('hrsjm_access_token') ||
+      window.sessionStorage?.getItem('hrsjm_access_token');
+
+    fetch(fetchUrl, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.blob();
+      })
+      .then((blob) => {
+        if (!active) return;
+        createdUrl = URL.createObjectURL(blob);
+        setAuthBlobUri(createdUrl);
+      })
+      .catch(() => {
+        // Fallback to baseResolvedUri if direct fetch fails
+      });
+
+    return () => {
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [isOpen, document?.id, baseResolvedUri]);
+
+  const resolvedUri = authBlobUri || baseResolvedUri;
 
   if (!isOpen || !document) return null;
 
