@@ -690,6 +690,7 @@ export const EventDetailsPage: React.FC = () => {
         onClose={() => setShareModalOpen(false)}
         title={event.title}
         summary={event.description}
+        url={`https://hrsjm.org/events/${event.id}`}
         thumbnailUrl={event.coverImageUrl || undefined}
         category={event.category}
       />
