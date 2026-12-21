@@ -10,6 +10,8 @@ import {
   Newspaper,
   BookOpen,
   Scale,
+  Award,
+  ShieldAlert,
   Receipt,
   ArrowDownToLine,
   Briefcase,
@@ -57,6 +59,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { id: 'news', title: 'News', path: '/admin/news', icon: Newspaper },
       { id: 'blogs', title: 'Blogs', path: '/admin/blogs', icon: BookOpen },
       { id: 'rights', title: 'Know Your Rights', path: '/admin/rights', icon: Scale },
+      { id: 'success_stories', title: 'Success Stories', path: '/admin/success-stories', icon: Award },
+      { id: 'whistleblower_desk', title: 'Whistleblower Desk', path: '/admin/whistleblower-desk', icon: ShieldAlert },
+      { id: 'comments', title: 'Comments', path: '/admin/comments', icon: MessageSquare },
     ],
   },
   {

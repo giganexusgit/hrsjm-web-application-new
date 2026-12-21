@@ -25,6 +25,8 @@ import {
   isEventFeatured,
 } from '../types/events.types';
 import { toIstDateAndTime } from '../utils/eventClassification';
+import { EnableCommentsToggle } from '../../comments/components/EnableCommentsToggle';
+import { commentsService } from '../../comments/services/commentsService';
 
 export interface CreateEventModalProps {
   isOpen: boolean;
@@ -66,6 +68,7 @@ const getInitialFormData = (initialEvent?: EventListItem | null): CreateEventFor
       status: initialEvent.status === 'DRAFT' ? 'DRAFT' : 'PUBLISH',
       isFeatured: isEventFeatured(initialEvent.tags),
       isEnabled: initialEvent.isEnabled !== undefined ? Boolean(initialEvent.isEnabled) : true,
+      commentsEnabled: Boolean(initialEvent.commentsEnabled),
       isDonationEnabled: Boolean(initialEvent.isDonationEnabled),
       donationMessage: initialEvent.donationMessage || '',
     };
@@ -96,6 +99,7 @@ const getInitialFormData = (initialEvent?: EventListItem | null): CreateEventFor
     status: 'PUBLISH',
     isFeatured: false,
     isEnabled: true,
+    commentsEnabled: false,
     isDonationEnabled: false,
     donationMessage: '',
   };
@@ -126,6 +130,25 @@ const CreateEventModalContent: React.FC<{
   const [selectedFileName, setSelectedFileName] = useState<string>('');
   const secondaryFileInputRef = useRef<HTMLInputElement | null>(null);
   const [secondaryFileName, setSecondaryFileName] = useState<string>('');
+
+  useEffect(() => {
+    if (!initialEvent?.id) return;
+    let active = true;
+    commentsService
+      .getPostSetting('EVENT', initialEvent.id)
+      .then((setting) => {
+        if (active) {
+          setFormData((prev) => ({
+            ...prev,
+            commentsEnabled: Boolean(setting.comments_enabled),
+          }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [initialEvent?.id]);
 
   const handleImageFileSelect = (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -844,6 +867,13 @@ const CreateEventModalContent: React.FC<{
                   <span style={styles.errorText}>{errors.secondaryImage}</span>
                 )}
               </div>
+            </div>
+
+            <div style={styles.card}>
+              <EnableCommentsToggle
+                checked={Boolean(formData.commentsEnabled)}
+                onChange={(next) => setFormData((prev) => ({ ...prev, commentsEnabled: next }))}
+              />
             </div>
           </div>
 

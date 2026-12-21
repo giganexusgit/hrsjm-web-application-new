@@ -90,6 +90,27 @@ export const ENDPOINTS = {
     recordView: (id: string) => `/rights/${id}/views`,
   },
 
+  // Success Stories
+  successStories: {
+    list: '/success-stories',
+    publicList: '/success-stories/public',
+    getById: (id: string) => `/success-stories/${id}`,
+    create: '/success-stories',
+    update: (id: string) => `/success-stories/${id}`,
+    publish: (id: string) => `/success-stories/${id}/publish`,
+    unpublish: (id: string) => `/success-stories/${id}/unpublish`,
+    delete: (id: string) => `/success-stories/${id}`,
+  },
+
+  // Whistleblower Desk Letters
+  whistleblowerLetters: {
+    list: '/whistleblower-letters',
+    getById: (id: string) => `/whistleblower-letters/${id}`,
+    create: '/whistleblower-letters',
+    update: (id: string) => `/whistleblower-letters/${id}`,
+    delete: (id: string) => `/whistleblower-letters/${id}`,
+  },
+
   // Support Tickets & Member Complaints
   support: {
     list: '/support-tickets',

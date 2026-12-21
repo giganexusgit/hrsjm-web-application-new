@@ -163,6 +163,7 @@ export const EventDetailsPage: React.FC = () => {
       tags: form.tags,
       status: form.status === 'DRAFT' ? 'DRAFT' : 'UPCOMING',
       isEnabled: form.isEnabled !== undefined ? Boolean(form.isEnabled) : true,
+      commentsEnabled: Boolean(form.commentsEnabled),
       isDonationEnabled: Boolean(form.isDonationEnabled),
       donationMessage: form.isDonationEnabled && form.donationMessage ? form.donationMessage.trim() : null,
     });

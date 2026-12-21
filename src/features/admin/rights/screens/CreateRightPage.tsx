@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { rightsStore } from '../store/rightsStore';
 import { RightsPreviewModal } from '../components/RightsPreviewModal';
+import { EnableCommentsToggle } from '../../comments/components/EnableCommentsToggle';
+import { commentsService } from '../../comments/services/commentsService';
 import {
   DEFAULT_RIGHTS_CATEGORIES,
   DEFAULT_RIGHTS_AUTHORS,
@@ -43,6 +45,7 @@ export const CreateRightPage: React.FC = () => {
   const [previewArticle, setPreviewArticle] = useState<RightsArticle | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
+  const [commentsEnabled, setCommentsEnabled] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFileName, setSelectedFileName] = useState('');
   const [imageError, setImageError] = useState<string | null>(null);
@@ -110,10 +113,19 @@ export const CreateRightPage: React.FC = () => {
     }
     setIsSubmitting(true);
     try {
-      await rightsStore.create({
+      const created = await rightsStore.create({
         ...form,
         status: 'DRAFT',
       });
+      const postSlug = (created as { slug?: string; id: string }).slug || created.id;
+      await commentsService
+        .savePostSetting({
+          module_type: 'KNOW_YOUR_RIGHTS',
+          post_id: postSlug,
+          post_title: form.title.trim(),
+          comments_enabled: commentsEnabled,
+        })
+        .catch(() => undefined);
       navigate('/admin/rights');
     } finally {
       setIsSubmitting(false);
@@ -124,10 +136,19 @@ export const CreateRightPage: React.FC = () => {
     if (!validate()) return;
     setIsSubmitting(true);
     try {
-      await rightsStore.create({
+      const created = await rightsStore.create({
         ...form,
         status: 'PUBLISHED',
       });
+      const postSlug = (created as { slug?: string; id: string }).slug || created.id;
+      await commentsService
+        .savePostSetting({
+          module_type: 'KNOW_YOUR_RIGHTS',
+          post_id: postSlug,
+          post_title: form.title.trim(),
+          comments_enabled: commentsEnabled,
+        })
+        .catch(() => undefined);
       navigate('/admin/rights');
     } finally {
       setIsSubmitting(false);
@@ -545,18 +566,7 @@ export const CreateRightPage: React.FC = () => {
               />
             </div>
 
-            <div style={styles.toggleRow}>
-              <div>
-                <div style={styles.toggleLabel}>Allow Public Comments</div>
-                <div style={styles.toggleDesc}>Permit citizens to ask questions</div>
-              </div>
-              <input
-                type="checkbox"
-                checked={form.allowComments}
-                onChange={(e) => setForm((p) => ({ ...p, allowComments: e.target.checked }))}
-                style={styles.checkbox}
-              />
-            </div>
+            <EnableCommentsToggle checked={commentsEnabled} onChange={setCommentsEnabled} />
           </div>
         </div>
       </div>

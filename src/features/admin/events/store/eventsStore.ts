@@ -6,6 +6,7 @@ import {
   isEventFeatured,
 } from '../types/events.types';
 import { eventsService } from '../services/eventsService';
+import { commentsService } from '../../comments/services/commentsService';
 import {
   buildIstIsoString,
   classifyEvent,
@@ -305,6 +306,14 @@ class EventsStore {
     this.events.unshift(newEvent);
     this.sortInternal();
     this.notify();
+    commentsService
+      .savePostSetting({
+        module_type: 'EVENT',
+        post_id: newEvent.id,
+        post_title: form.title.trim(),
+        comments_enabled: Boolean(form.commentsEnabled),
+      })
+      .catch(() => undefined);
     return newEvent;
   }
 
@@ -340,6 +349,17 @@ class EventsStore {
 
     if (updates.secondaryImageUrl !== undefined) {
       writeSecondaryImage(id, updates.secondaryImageUrl);
+    }
+
+    if (updates.commentsEnabled !== undefined) {
+      commentsService
+        .savePostSetting({
+          module_type: 'EVENT',
+          post_id: id,
+          post_title: updates.title?.trim() || this.events.find((e) => e.id === id)?.title,
+          comments_enabled: Boolean(updates.commentsEnabled),
+        })
+        .catch(() => undefined);
     }
 
     const index = this.events.findIndex((e) => e.id === id);

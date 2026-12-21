@@ -16,6 +16,8 @@ import {
   type CreateBlogFieldErrors,
 } from '../types/blog.types';
 import { BlogPreviewModal } from '../components/BlogPreviewModal';
+import { EnableCommentsToggle } from '../../comments/components/EnableCommentsToggle';
+import { commentsService } from '../../comments/services/commentsService';
 
 const SHORT_DESC_MAX = 200;
 const CONTENT_MAX = 5000;
@@ -35,6 +37,7 @@ export const CreateBlogPage: React.FC = () => {
     featured: false,
     tagsText: 'Legal Awareness, Human Rights',
   }));
+  const [commentsEnabled, setCommentsEnabled] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string>('');
@@ -115,6 +118,15 @@ export const CreateBlogPage: React.FC = () => {
     try {
       const draftPayload = { ...form, status: 'DRAFT' as const };
       const created = await blogsStore.addBlog(draftPayload);
+      const createdSlug = (created as { slug?: string; id: string }).slug || created.id;
+      await commentsService
+        .savePostSetting({
+          module_type: 'NEWS_BLOG',
+          post_id: createdSlug,
+          post_title: form.title.trim(),
+          comments_enabled: commentsEnabled,
+        })
+        .catch(() => undefined);
       navigate(`/admin/blogs/${created.id}`);
     } finally {
       setIsSubmitting(false);
@@ -126,6 +138,15 @@ export const CreateBlogPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       const created = await blogsStore.addBlog(form);
+      const createdSlug = (created as { slug?: string; id: string }).slug || created.id;
+      await commentsService
+        .savePostSetting({
+          module_type: 'NEWS_BLOG',
+          post_id: createdSlug,
+          post_title: form.title.trim(),
+          comments_enabled: commentsEnabled,
+        })
+        .catch(() => undefined);
       navigate(`/admin/blogs/${created.id}`);
     } finally {
       setIsSubmitting(false);
@@ -528,20 +549,7 @@ export const CreateBlogPage: React.FC = () => {
               </div>
             </label>
 
-            <label style={styles.toggleRow}>
-              <input
-                type="checkbox"
-                checked={form.allowComments}
-                onChange={(e) => setForm((prev) => ({ ...prev, allowComments: e.target.checked }))}
-                style={{ width: '18px', height: '18px' }}
-              />
-              <div>
-                <strong style={{ fontSize: '14px', color: '#011F39' }}>Allow Public Comments</strong>
-                <div style={styles.statusOptionDesc}>
-                  Allow readers and members to leave comments and feedback on this article.
-                </div>
-              </div>
-            </label>
+            <EnableCommentsToggle checked={commentsEnabled} onChange={setCommentsEnabled} />
           </div>
 
           <div style={{ ...styles.fieldGroup, marginTop: '20px' }}>

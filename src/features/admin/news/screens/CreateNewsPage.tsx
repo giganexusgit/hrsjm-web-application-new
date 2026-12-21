@@ -16,6 +16,8 @@ import {
   type CreateNewsFieldErrors,
 } from '../types/news.types';
 import { NewsPreviewModal } from '../components/NewsPreviewModal';
+import { EnableCommentsToggle } from '../../comments/components/EnableCommentsToggle';
+import { commentsService } from '../../comments/services/commentsService';
 
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
 const HEADLINE_MAX = 150;
@@ -38,7 +40,9 @@ export const CreateNewsPage: React.FC = () => {
     publishTime: '09:00',
     status: 'PUBLISHED',
     allowComments: true,
+    targetAudience: 'ALL',
   }));
+  const [commentsEnabled, setCommentsEnabled] = useState(false);
 
   const [tagInput, setTagInput] = useState('');
   const [errors, setErrors] = useState<CreateNewsFieldErrors>({});
@@ -138,6 +142,14 @@ export const CreateNewsPage: React.FC = () => {
     try {
       const draftPayload = { ...form, status: 'DRAFT' as const };
       const created = await newsStore.addNews(draftPayload);
+      await commentsService
+        .savePostSetting({
+          module_type: 'NEWS_BLOG',
+          post_id: created.slug || created.id,
+          post_title: form.headline.trim(),
+          comments_enabled: commentsEnabled,
+        })
+        .catch(() => undefined);
       navigate(`/admin/news/${created.id}`);
     } finally {
       setIsSubmitting(false);
@@ -149,6 +161,14 @@ export const CreateNewsPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       const created = await newsStore.addNews(form);
+      await commentsService
+        .savePostSetting({
+          module_type: 'NEWS_BLOG',
+          post_id: created.slug || created.id,
+          post_title: form.headline.trim(),
+          comments_enabled: commentsEnabled,
+        })
+        .catch(() => undefined);
       navigate(`/admin/news/${created.id}`);
     } finally {
       setIsSubmitting(false);
@@ -527,7 +547,7 @@ export const CreateNewsPage: React.FC = () => {
                   onChange={() => setForm((prev) => ({ ...prev, status: 'PUBLISHED' }))}
                 />
                 <div>
-                  <strong style={{ color: '#166534' }}>Publish</strong>
+                  <span style={{ color: '#166534', fontWeight: 600, fontSize: '13.5px' }}>Publish</span>
                   <div style={styles.statusOptionDesc}>Visible immediately to all public users</div>
                 </div>
               </label>
@@ -547,7 +567,7 @@ export const CreateNewsPage: React.FC = () => {
                   onChange={() => setForm((prev) => ({ ...prev, status: 'DRAFT' }))}
                 />
                 <div>
-                  <strong style={{ color: '#92400E' }}>Draft</strong>
+                  <span style={{ color: '#92400E', fontWeight: 600, fontSize: '13.5px' }}>Draft</span>
                   <div style={styles.statusOptionDesc}>Private draft for review, hidden from public</div>
                 </div>
               </label>
@@ -586,20 +606,7 @@ export const CreateNewsPage: React.FC = () => {
             </div>
           </div>
 
-          <label style={styles.toggleRow}>
-            <input
-              type="checkbox"
-              checked={form.allowComments}
-              onChange={(e) => setForm((prev) => ({ ...prev, allowComments: e.target.checked }))}
-              style={{ width: '18px', height: '18px' }}
-            />
-            <div>
-              <strong style={{ fontSize: '14px', color: '#011F39' }}>Allow Public Comments</strong>
-              <div style={styles.statusOptionDesc}>
-                Allow citizens and members to submit comments on this article.
-              </div>
-            </div>
-          </label>
+          <EnableCommentsToggle checked={commentsEnabled} onChange={setCommentsEnabled} />
         </div>
 
         {/* Section 7: Action Operations Footer */}
@@ -683,24 +690,26 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     width: '100%',
+    maxWidth: '920px',
+    margin: '0 auto',
   },
   topBar: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: '16px',
+    marginBottom: '14px',
   },
   backBtn: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '8px',
-    padding: '8px 14px',
-    borderRadius: '8px',
+    gap: '6px',
+    padding: '7px 12px',
+    borderRadius: '6px',
     border: '1px solid #DCE4EC',
     backgroundColor: '#FFFFFF',
-    color: '#011F39',
+    color: '#0B2F52',
     fontSize: '13px',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
   },
   topActions: {
@@ -711,79 +720,82 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '6px',
-    padding: '8px 16px',
-    borderRadius: '8px',
-    border: '1.5px solid #011F39',
+    padding: '7px 14px',
+    borderRadius: '6px',
+    border: '1px solid #0B2F52',
     backgroundColor: '#FFFFFF',
-    color: '#011F39',
+    color: '#0B2F52',
     fontSize: '13px',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
   },
   pageTitleBox: {
-    marginBottom: '24px',
+    marginBottom: '18px',
   },
   pageTitle: {
-    fontFamily: '"Playfair Display", Georgia, serif',
-    fontSize: '28px',
-    fontWeight: 700,
-    color: '#011F39',
-    margin: '0 0 6px 0',
+    fontFamily: 'inherit',
+    fontSize: '20px',
+    fontWeight: 600,
+    color: '#0B2F52',
+    margin: '0 0 4px 0',
+    letterSpacing: '-0.01em',
   },
   pageSubtitle: {
-    fontSize: '14px',
-    color: '#34516D',
+    fontSize: '13.5px',
+    fontWeight: 400,
+    color: '#64748B',
     margin: 0,
   },
   formContainer: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '24px',
+    gap: '16px',
   },
   section: {
     backgroundColor: '#FFFFFF',
-    borderRadius: '16px',
-    border: '1px solid #DCE4EC',
-    padding: '28px 32px',
-    boxShadow: '0 2px 10px rgba(1, 31, 57, 0.03)',
+    borderRadius: '10px',
+    border: '1px solid #E2E8F0',
+    padding: '20px 24px',
   },
   sectionHeader: {
     display: 'flex',
-    alignItems: 'flex-start',
-    gap: '14px',
-    marginBottom: '20px',
-    paddingBottom: '16px',
+    alignItems: 'center',
+    gap: '10px',
+    marginBottom: '16px',
+    paddingBottom: '12px',
     borderBottom: '1px solid #F1F5F9',
   },
   sectionNumber: {
-    width: '28px',
-    height: '28px',
+    width: '24px',
+    height: '24px',
     borderRadius: '50%',
-    backgroundColor: '#011F39',
-    color: '#FFFFFF',
+    backgroundColor: '#EDF2F7',
+    color: '#0B2F52',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: '13px',
-    fontWeight: 700,
+    fontSize: '12px',
+    fontWeight: 600,
     flexShrink: 0,
   },
   sectionTitle: {
-    fontFamily: '"Playfair Display", Georgia, serif',
-    fontSize: '18px',
-    color: '#011F39',
-    margin: '0 0 4px 0',
+    fontFamily: 'inherit',
+    fontSize: '15.5px',
+    fontWeight: 600,
+    color: '#0B2F52',
+    margin: '0 0 2px 0',
   },
   sectionSubtitle: {
-    fontSize: '13px',
+    fontSize: '12.5px',
+    fontWeight: 400,
     color: '#64748B',
     margin: 0,
   },
   fieldGroup: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '6px',
-    marginBottom: '18px',
+    gap: '5px',
+    marginBottom: '14px',
   },
   labelRow: {
     display: 'flex',
@@ -792,32 +804,35 @@ const styles: Record<string, React.CSSProperties> = {
   },
   label: {
     fontSize: '13px',
-    fontWeight: 700,
-    color: '#011F39',
+    fontWeight: 500,
+    color: '#1E293B',
   },
   requiredStar: {
     color: '#DC2626',
   },
   counter: {
     fontSize: '11px',
+    fontWeight: 400,
     color: '#94A3B8',
   },
   input: {
-    padding: '11px 14px',
-    borderRadius: '8px',
+    padding: '9px 12px',
+    borderRadius: '6px',
     border: '1px solid #DCE4EC',
-    fontSize: '14px',
-    color: '#011F39',
+    fontSize: '13.5px',
+    fontWeight: 400,
+    color: '#0B2F52',
     outline: 'none',
     boxSizing: 'border-box',
     width: '100%',
   },
   textarea: {
-    padding: '12px 14px',
-    borderRadius: '8px',
+    padding: '10px 12px',
+    borderRadius: '6px',
     border: '1px solid #DCE4EC',
-    fontSize: '14px',
-    color: '#011F39',
+    fontSize: '13.5px',
+    fontWeight: 400,
+    color: '#0B2F52',
     outline: 'none',
     boxSizing: 'border-box',
     width: '100%',
@@ -825,11 +840,12 @@ const styles: Record<string, React.CSSProperties> = {
     lineHeight: 1.5,
   },
   select: {
-    padding: '11px 14px',
-    borderRadius: '8px',
+    padding: '9px 12px',
+    borderRadius: '6px',
     border: '1px solid #DCE4EC',
-    fontSize: '14px',
-    color: '#011F39',
+    fontSize: '13.5px',
+    fontWeight: 400,
+    color: '#0B2F52',
     outline: 'none',
     boxSizing: 'border-box',
     width: '100%',
@@ -837,6 +853,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   helperText: {
     fontSize: '12px',
+    fontWeight: 400,
     color: '#64748B',
   },
   errorText: {
@@ -847,31 +864,35 @@ const styles: Record<string, React.CSSProperties> = {
   twoCol: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-    gap: '16px',
+    gap: '14px',
   },
   imageInputRow: {
     display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
     gap: '10px',
   },
   randomThumbBtn: {
-    padding: '10px 14px',
-    borderRadius: '8px',
+    padding: '8px 14px',
+    borderRadius: '6px',
     border: '1px solid #DCE4EC',
     backgroundColor: '#F8FAFC',
-    color: '#011F39',
+    color: '#0B2F52',
     fontSize: '13px',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
     whiteSpace: 'nowrap',
   },
   previewImageContainer: {
     position: 'relative',
     width: '100%',
-    height: '200px',
-    borderRadius: '10px',
+    maxWidth: '320px',
+    height: '150px',
+    borderRadius: '8px',
     overflow: 'hidden',
-    marginTop: '10px',
-    backgroundColor: '#E2E8F0',
+    marginTop: '8px',
+    border: '1px solid #E2E8F0',
+    backgroundColor: '#F1F5F9',
   },
   previewImage: {
     width: '100%',
@@ -963,52 +984,53 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '20px 24px',
+    flexWrap: 'wrap',
+    gap: '12px',
+    padding: '14px 20px',
     backgroundColor: '#FFFFFF',
-    borderRadius: '16px',
-    border: '1px solid #DCE4EC',
-    marginBottom: '40px',
+    borderRadius: '10px',
+    border: '1px solid #E2E8F0',
+    marginBottom: '32px',
   },
   discardBtn: {
-    padding: '11px 20px',
-    borderRadius: '8px',
+    padding: '9px 16px',
+    borderRadius: '6px',
     border: '1px solid #DCE4EC',
     backgroundColor: '#FFFFFF',
     color: '#64748B',
     fontSize: '13px',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
   },
   footerRight: {
     display: 'flex',
-    gap: '12px',
+    gap: '10px',
   },
   saveDraftBtn: {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '6px',
-    padding: '11px 20px',
-    borderRadius: '8px',
+    padding: '9px 16px',
+    borderRadius: '6px',
     border: '1px solid #DCE4EC',
     backgroundColor: '#FFFFFF',
-    color: '#011F39',
+    color: '#0B2F52',
     fontSize: '13px',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
   },
   submitBtn: {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '6px',
-    padding: '11px 24px',
-    borderRadius: '8px',
+    padding: '9px 20px',
+    borderRadius: '6px',
     border: 'none',
     backgroundColor: '#011F39',
     color: '#FFFFFF',
     fontSize: '13px',
     fontWeight: 600,
     cursor: 'pointer',
-    boxShadow: '0 2px 6px rgba(1, 31, 57, 0.2)',
   },
   modalBackdrop: {
     position: 'fixed',
@@ -1037,9 +1059,10 @@ const styles: Record<string, React.CSSProperties> = {
     marginBottom: '12px',
   },
   modalTitle: {
-    fontFamily: '"Playfair Display", Georgia, serif',
-    fontSize: '20px',
-    color: '#011F39',
+    fontFamily: 'inherit',
+    fontSize: '17px',
+    fontWeight: 600,
+    color: '#0B2F52',
     margin: '0 0 8px 0',
   },
   modalText: {

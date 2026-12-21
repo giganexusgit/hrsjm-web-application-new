@@ -117,6 +117,7 @@ export const EventsListPage: React.FC = () => {
         targetAudience: form.targetAudience,
         tags: form.tags,
         status: form.status === 'PUBLISH' ? (computed === 'PAST' ? 'COMPLETED' : 'UPCOMING') : 'DRAFT',
+        commentsEnabled: Boolean(form.commentsEnabled),
       });
       setEditingEvent(null);
     } catch {

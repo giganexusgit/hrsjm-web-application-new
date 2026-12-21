@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useSyncExternalStore } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,6 +16,8 @@ import {
 import { rightsStore } from '../store/rightsStore';
 import { RightsPreviewModal } from '../components/RightsPreviewModal';
 import { RightsDeleteModal } from '../components/RightsDeleteModal';
+import { EnableCommentsToggle } from '../../comments/components/EnableCommentsToggle';
+import { commentsService } from '../../comments/services/commentsService';
 import {
   DEFAULT_RIGHTS_CATEGORIES,
   DEFAULT_RIGHTS_AUTHORS,
@@ -68,6 +70,22 @@ export const EditRightPage: React.FC = () => {
   const [previewArticle, setPreviewArticle] = useState<RightsArticle | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [commentsEnabled, setCommentsEnabled] = useState(false);
+
+  useEffect(() => {
+    if (!article) return;
+    let active = true;
+    const targetPostId = (article as { slug?: string; id: string }).slug || article.id;
+    commentsService
+      .getPostSetting('KNOW_YOUR_RIGHTS', targetPostId)
+      .then((setting) => {
+        if (active) setCommentsEnabled(Boolean(setting.comments_enabled));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [article?.id]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmUpdateOpen, setConfirmUpdateOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -161,6 +179,15 @@ export const EditRightPage: React.FC = () => {
         ...form,
         status: 'DRAFT',
       });
+      const targetPostId = (article as { slug?: string; id: string }).slug || article.id;
+      await commentsService
+        .savePostSetting({
+          module_type: 'KNOW_YOUR_RIGHTS',
+          post_id: targetPostId,
+          post_title: form.title.trim(),
+          comments_enabled: commentsEnabled,
+        })
+        .catch(() => undefined);
       navigate(`/admin/rights/${article.id}`);
     } finally {
       setIsSubmitting(false);
@@ -175,6 +202,15 @@ export const EditRightPage: React.FC = () => {
         ...form,
         status: form.status,
       });
+      const targetPostId = (article as { slug?: string; id: string }).slug || article.id;
+      await commentsService
+        .savePostSetting({
+          module_type: 'KNOW_YOUR_RIGHTS',
+          post_id: targetPostId,
+          post_title: form.title.trim(),
+          comments_enabled: commentsEnabled,
+        })
+        .catch(() => undefined);
       navigate(`/admin/rights/${article.id}`);
     } finally {
       setIsSubmitting(false);
@@ -593,18 +629,7 @@ export const EditRightPage: React.FC = () => {
               />
             </div>
 
-            <div style={styles.toggleRow}>
-              <div>
-                <div style={styles.toggleLabel}>Allow Public Comments</div>
-                <div style={styles.toggleDesc}>Permit citizens to ask questions</div>
-              </div>
-              <input
-                type="checkbox"
-                checked={form.allowComments}
-                onChange={(e) => setForm((p) => ({ ...p, allowComments: e.target.checked }))}
-                style={styles.checkbox}
-              />
-            </div>
+            <EnableCommentsToggle checked={commentsEnabled} onChange={setCommentsEnabled} />
           </div>
         </div>
       </div>

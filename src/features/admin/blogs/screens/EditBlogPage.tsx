@@ -1,4 +1,4 @@
-import React, { useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,6 +16,8 @@ import {
   type CreateBlogFieldErrors,
 } from '../types/blog.types';
 import { BlogPreviewModal } from '../components/BlogPreviewModal';
+import { EnableCommentsToggle } from '../../comments/components/EnableCommentsToggle';
+import { commentsService } from '../../comments/services/commentsService';
 
 const SHORT_DESC_MAX = 200;
 const CONTENT_MAX = 5000;
@@ -40,6 +42,22 @@ export const EditBlogPage: React.FC = () => {
     tagsText: existing && existing.tags ? existing.tags.join(', ') : '',
     targetAudience: existing ? existing.targetAudience || 'ALL' : 'ALL',
   }));
+  const [commentsEnabled, setCommentsEnabled] = useState(false);
+
+  useEffect(() => {
+    if (!existing) return;
+    let active = true;
+    const targetPostId = (existing as { slug?: string; id: string }).slug || existing.id;
+    commentsService
+      .getPostSetting('NEWS_BLOG', targetPostId)
+      .then((setting) => {
+        if (active) setCommentsEnabled(Boolean(setting.comments_enabled));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [existing?.id]);
 
   const [tagInput, setTagInput] = useState('');
   const [errors, setErrors] = useState<CreateBlogFieldErrors>({});
@@ -134,6 +152,15 @@ export const EditBlogPage: React.FC = () => {
         status: targetStatus || form.status,
       };
       await blogsStore.updateBlog(existing.id, payload);
+      const targetPostId = (existing as { slug?: string; id: string }).slug || existing.id;
+      await commentsService
+        .savePostSetting({
+          module_type: 'NEWS_BLOG',
+          post_id: targetPostId,
+          post_title: form.title.trim(),
+          comments_enabled: commentsEnabled,
+        })
+        .catch(() => undefined);
       navigate(`/admin/blogs/${existing.id}`);
     } finally {
       setIsSubmitting(false);
@@ -533,20 +560,7 @@ export const EditBlogPage: React.FC = () => {
               </div>
             </label>
 
-            <label style={styles.toggleRow}>
-              <input
-                type="checkbox"
-                checked={form.allowComments}
-                onChange={(e) => setForm((prev) => ({ ...prev, allowComments: e.target.checked }))}
-                style={{ width: '18px', height: '18px' }}
-              />
-              <div>
-                <strong style={{ fontSize: '14px', color: '#011F39' }}>Allow Public Comments</strong>
-                <div style={styles.statusOptionDesc}>
-                  Allow readers and members to leave comments and feedback on this article.
-                </div>
-              </div>
-            </label>
+            <EnableCommentsToggle checked={commentsEnabled} onChange={setCommentsEnabled} />
           </div>
 
           <div style={{ ...styles.fieldGroup, marginTop: '20px' }}>

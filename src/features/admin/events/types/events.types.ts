@@ -45,6 +45,7 @@ export interface EventListItem {
   computedStatus?: EventLifecycleStatus;
   isFeatured?: boolean;
   isEnabled?: boolean;
+  commentsEnabled?: boolean;
   isDonationEnabled?: boolean;
   donationMessage?: string | null;
   createdBy?: string | null;
@@ -85,6 +86,7 @@ export interface CreateEventFormState {
   status: 'DRAFT' | 'PUBLISH';
   isFeatured: boolean;
   isEnabled: boolean;
+  commentsEnabled?: boolean;
   isDonationEnabled: boolean;
   donationMessage: string;
 }

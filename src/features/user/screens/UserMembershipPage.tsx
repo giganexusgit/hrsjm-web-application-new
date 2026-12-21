@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { useUserAuth } from '../store/userAuthStore';
 import { membershipService } from '@/features/membership/services/membershipService';
-import { apiClient } from '@/api';
 import { applicationsStore } from '@/features/admin/applications/store/applicationsStore';
 import { ApplicationPrintModal } from '@/features/admin/applications/components/ApplicationPrintModal';
 import type { MembershipApplicationItem } from '@/features/admin/applications/types/applications.types';
@@ -1108,26 +1107,20 @@ export const UserMembershipPage: React.FC = () => {
                         const fUri = pendingDocuments.documents?.urls?.[key] || (key === 'photoProof' ? step1Data.photoUrl : undefined);
                         const typeMap: Record<string, string> = {
                           photoProof: 'PHOTOGRAPH',
-                          identityProof: 'AADHAAR_CARD',
                           signatureProof: 'SIGNATURE',
-                          addressProof: 'ELECTRICITY_BILL',
-                          paymentScreenshot: 'PAYMENT_SCREENSHOT',
+                          identityProof: 'AADHAAR_CARD',
                           qualificationProof: 'QUALIFICATION',
                         };
                         return {
                           type: typeMap[key] || key,
                           title:
                             key === 'identityProof'
-                              ? 'Full Aadhaar Card (Front and Back)'
-                              : key === 'addressProof'
-                              ? 'Current Electricity Bill'
+                              ? 'Full Aadhaar Card'
                               : key === 'signatureProof'
-                              ? 'Applicant Signature (Image)'
-                              : key === 'paymentScreenshot'
-                              ? 'Membership Fee Payment Screenshot'
+                              ? 'Applicant Signature'
                               : key === 'qualificationProof'
-                              ? 'Qualification Certificate'
-                              : 'Recent Passport Size Photograph',
+                              ? 'Education Proof'
+                              : 'Passport Size Photograph',
                           fileName: fName,
                           fileSize: fSize,
                           uri: fUri,
@@ -1148,35 +1141,6 @@ export const UserMembershipPage: React.FC = () => {
               newAppId = result.applicationId;
             }
             setMembershipData(result);
-
-            const targetDocAppId = (result as any)?.id || newAppId;
-            if (pendingDocuments && targetDocAppId) {
-              const fileEntries = Object.entries(pendingDocuments.documents).filter(
-                ([key, val]) => val instanceof File && !key.endsWith('Name') && key !== 'urls'
-              );
-              const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(targetDocAppId));
-              await Promise.allSettled(
-                fileEntries.map(([key, file]) => {
-                  const docNameMap: Record<string, string> = {
-                    photoProof: 'Recent Passport Size Photograph',
-                    identityProof: 'Full Aadhaar Card (Front and Back)',
-                    signatureProof: 'Applicant Signature (Image)',
-                    addressProof: 'Current Electricity Bill',
-                    paymentScreenshot: 'Membership Fee Payment Screenshot',
-                    qualificationProof: 'Qualification Certificate',
-                  };
-                  const fd = new FormData();
-                  fd.append('file', file as File);
-                  fd.append('document_name', docNameMap[key] || (file as File).name || key);
-                  fd.append('document_type', 'MEMBERSHIP_DOCUMENT');
-                  if (isUuid) {
-                    fd.append('related_entity_type', 'MEMBERSHIP');
-                    fd.append('related_entity_id', String(targetDocAppId));
-                  }
-                  return apiClient.upload('/documents', fd);
-                })
-              );
-            }
           } catch (err: unknown) {
             setSubmissionError(
               err instanceof Error
@@ -1208,12 +1172,12 @@ export const UserMembershipPage: React.FC = () => {
                   type: key,
                   title:
                     key === 'identityProof'
-                      ? 'Identity Proof (Aadhaar / Voter ID)'
-                      : key === 'addressProof'
-                      ? 'Address Proof (Electricity / Rent / ID)'
+                      ? 'Full Aadhaar Card'
+                      : key === 'signatureProof'
+                      ? 'Applicant Signature'
                       : key === 'qualificationProof'
-                      ? 'Qualification Certificate'
-                      : 'Passport Photograph',
+                      ? 'Education Proof'
+                      : 'Passport Size Photograph',
                   fileName: fName,
                   fileSize: fSize,
                   uri: fUri,
