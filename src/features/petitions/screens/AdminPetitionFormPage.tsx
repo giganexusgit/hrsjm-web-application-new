@@ -495,9 +495,9 @@ export const AdminPetitionFormPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Reference Number & Status (Compact row) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
+        {/* Reference Number (commented out per request) & Publication Status */}
+        <div className="grid grid-cols-1 gap-4">
+          {/* <div>
             <label className="block text-xs font-bold text-[#0B2F52] mb-1.5">
               Petition Reference Number
             </label>
@@ -508,7 +508,7 @@ export const AdminPetitionFormPage: React.FC = () => {
               placeholder="Auto-generated e.g. 471-HRSJM-DEC-2026"
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE4EC] text-xs font-semibold text-[#0B2F52] focus:outline-none focus:border-[#06294D]"
             />
-          </div>
+          </div> */}
 
           <div>
             <label className="block text-xs font-bold text-[#0B2F52] mb-1.5">
