@@ -115,6 +115,12 @@ import { SeekerProfilePage } from '@/features/seeker/screens/SeekerProfilePage';
 import { SeekerIdCardPage } from '@/features/seeker/screens/SeekerIdCardPage';
 import { SeekerNotificationsPage } from '@/features/seeker/screens/SeekerNotificationsPage';
 
+// Petitions Module (Admin & Public)
+import { AdminPetitionsDashboardPage } from '@/features/petitions/screens/AdminPetitionsDashboardPage';
+import { AdminPetitionFormPage } from '@/features/petitions/screens/AdminPetitionFormPage';
+import { PublicPetitionsListPage } from '@/features/petitions/screens/PublicPetitionsListPage';
+import { PublicPetitionDetailsPage } from '@/features/petitions/screens/PublicPetitionDetailsPage';
+
 // User Portal (Sahil Branch)
 import { UserLayout } from '@/features/user/layout/UserLayout';
 import { UserDashboardPage } from '@/features/user/screens/UserDashboardPage';
@@ -161,6 +167,10 @@ export const AppRoutes: React.FC = () => {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signin" element={<Navigate to="/login" replace />} />
         <Route path="/auth/login" element={<Navigate to="/login" replace />} />
+
+        {/* Public Petitions Website Routes */}
+        <Route path="/petitions" element={<PublicPetitionsListPage />} />
+        <Route path="/petitions/:idOrSlug" element={<PublicPetitionDetailsPage />} />
 
         {/* Account Password Recovery & Reset (Parity with Mobile ResetPasswordScreen) */}
         <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -391,6 +401,11 @@ export const AppRoutes: React.FC = () => {
           <Route path="assistance/:id" element={<AssistanceDetailsPage />} />
           <Route path="donation-seekers" element={<Navigate to="/admin/assistance" replace />} />
           <Route path="aid" element={<Navigate to="/admin/assistance" replace />} />
+
+          {/* Petitions Module */}
+          <Route path="petitions" element={<AdminPetitionsDashboardPage />} />
+          <Route path="petitions/create" element={<AdminPetitionFormPage />} />
+          <Route path="petitions/:id/edit" element={<AdminPetitionFormPage />} />
 
           {/* Support Tickets */}
           <Route path="support" element={<SupportTicketsListPage />} />

@@ -44,6 +44,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { id: 'members', title: 'Members', path: '/admin/members', icon: UserCheck },
       { id: 'assistance', title: 'Beneficiaries', path: '/admin/assistance', icon: HeartHandshake },
       { id: 'complaints', title: 'Complaints', path: '/admin/support', icon: MessageSquare },
+      { id: 'petitions', title: 'Petitions', path: '/admin/petitions', icon: FileText },
     ],
   },
   {

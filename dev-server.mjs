@@ -12,11 +12,6 @@ process.on('unhandledRejection', (err) => {
   console.error('[UNHANDLED_REJECTION]', err);
 });
 
-if (process.stdin.isTTY) {
-  process.stdin.setRawMode(false);
-}
-process.stdin.resume();
-
 async function start() {
   const server = await createServer({
     root: __dirname,
