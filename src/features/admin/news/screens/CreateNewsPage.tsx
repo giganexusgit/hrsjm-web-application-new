@@ -17,6 +17,7 @@ import {
 } from '../types/news.types';
 import { NewsPreviewModal } from '../components/NewsPreviewModal';
 import { EnableCommentsToggle } from '../../comments/components/EnableCommentsToggle';
+import { SocialSeoSection } from '@/components/common/SocialSeoSection';
 import { commentsService } from '../../comments/services/commentsService';
 
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
@@ -607,6 +608,19 @@ export const CreateNewsPage: React.FC = () => {
           </div>
 
           <EnableCommentsToggle checked={commentsEnabled} onChange={setCommentsEnabled} />
+
+          <div style={{ marginTop: '20px' }}>
+            <SocialSeoSection
+              seoTitle={form.seoTitle || ''}
+              seoDescription={form.seoDescription || ''}
+              onSeoTitleChange={(val) => setForm((prev) => ({ ...prev, seoTitle: val }))}
+              onSeoDescriptionChange={(val) => setForm((prev) => ({ ...prev, seoDescription: val }))}
+              fallbackTitle={form.headline}
+              fallbackDescription={form.summary}
+              previewImageUrl={form.featuredImageUri}
+              pathPrefix="hrsjm.org/news"
+            />
+          </div>
         </div>
 
         {/* Section 7: Action Operations Footer */}

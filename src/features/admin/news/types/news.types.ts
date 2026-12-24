@@ -77,6 +77,8 @@ export interface CreateNewsFormState {
   status: NewsStatus;
   allowComments: boolean;
   targetAudience?: string;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export type CreateNewsFieldErrors = Partial<Record<keyof CreateNewsFormState, string>>;

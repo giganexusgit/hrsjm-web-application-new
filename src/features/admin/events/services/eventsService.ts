@@ -147,6 +147,8 @@ export const eventsService = {
       is_enabled: form.isEnabled !== undefined ? Boolean(form.isEnabled) : true,
       is_donation_enabled: Boolean(form.isDonationEnabled),
       donation_message: form.isDonationEnabled && form.donationMessage ? form.donationMessage.trim() : null,
+      seo_title: form.seoTitle?.trim() || undefined,
+      seo_description: form.seoDescription?.trim() || undefined,
     };
 
     const data = await apiClient.post<any>(ENDPOINTS.events.create, payload);
@@ -164,6 +166,10 @@ export const eventsService = {
     if ('eventType' in form && form.eventType !== undefined) payload.event_type = form.eventType;
     if ('coverImageUri' in form && form.coverImageUri !== undefined) payload.cover_image_url = form.coverImageUri;
     if ('coverImageUrl' in form && form.coverImageUrl !== undefined) payload.cover_image_url = form.coverImageUrl;
+    if ('seoTitle' in form && form.seoTitle !== undefined) payload.seo_title = form.seoTitle.trim() || null;
+    if ('seoDescription' in form && form.seoDescription !== undefined) {
+      payload.seo_description = form.seoDescription.trim() || null;
+    }
     if ('startAt' in form && form.startAt) payload.start_at = form.startAt;
     if ('start_at' in form && (form as any).start_at) payload.start_at = (form as any).start_at;
     if ('endAt' in form && form.endAt !== undefined) payload.end_at = form.endAt || null;

@@ -315,6 +315,7 @@ export const NewsDetailsPage: React.FC = () => {
         summary={news.summary}
         thumbnailUrl={news.thumbnailUrl}
         category={news.category}
+        url={`https://hrsjm.org/news/${news.slug || news.id}`}
       />
     </div>
   );

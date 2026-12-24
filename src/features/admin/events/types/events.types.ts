@@ -87,6 +87,8 @@ export interface CreateEventFormState {
   isFeatured: boolean;
   isEnabled: boolean;
   commentsEnabled?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
   isDonationEnabled: boolean;
   donationMessage: string;
 }

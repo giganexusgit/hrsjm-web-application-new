@@ -17,6 +17,7 @@ import {
 } from '../types/blog.types';
 import { BlogPreviewModal } from '../components/BlogPreviewModal';
 import { EnableCommentsToggle } from '../../comments/components/EnableCommentsToggle';
+import { SocialSeoSection } from '@/components/common/SocialSeoSection';
 import { commentsService } from '../../comments/services/commentsService';
 
 const SHORT_DESC_MAX = 200;
@@ -561,6 +562,19 @@ export const EditBlogPage: React.FC = () => {
             </label>
 
             <EnableCommentsToggle checked={commentsEnabled} onChange={setCommentsEnabled} />
+          </div>
+
+          <div style={{ marginTop: '20px' }}>
+            <SocialSeoSection
+              seoTitle={form.seoTitle || ''}
+              seoDescription={form.seoDescription || ''}
+              onSeoTitleChange={(val) => setForm((prev) => ({ ...prev, seoTitle: val }))}
+              onSeoDescriptionChange={(val) => setForm((prev) => ({ ...prev, seoDescription: val }))}
+              fallbackTitle={form.title}
+              fallbackDescription={form.shortDescription}
+              previewImageUrl={form.coverImageUri}
+              pathPrefix="hrsjm.org/blog"
+            />
           </div>
 
           <div style={{ ...styles.fieldGroup, marginTop: '20px' }}>

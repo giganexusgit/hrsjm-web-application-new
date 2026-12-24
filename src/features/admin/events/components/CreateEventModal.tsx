@@ -26,6 +26,7 @@ import {
 } from '../types/events.types';
 import { toIstDateAndTime } from '../utils/eventClassification';
 import { EnableCommentsToggle } from '../../comments/components/EnableCommentsToggle';
+import { SocialSeoSection } from '@/components/common/SocialSeoSection';
 import { commentsService } from '../../comments/services/commentsService';
 
 export interface CreateEventModalProps {
@@ -875,6 +876,17 @@ const CreateEventModalContent: React.FC<{
                 onChange={(next) => setFormData((prev) => ({ ...prev, commentsEnabled: next }))}
               />
             </div>
+
+            <SocialSeoSection
+              seoTitle={formData.seoTitle || ''}
+              seoDescription={formData.seoDescription || ''}
+              onSeoTitleChange={(val) => setFormData((prev) => ({ ...prev, seoTitle: val }))}
+              onSeoDescriptionChange={(val) => setFormData((prev) => ({ ...prev, seoDescription: val }))}
+              fallbackTitle={formData.title}
+              fallbackDescription={formData.shortInformation || formData.description}
+              previewImageUrl={formData.coverImageUri}
+              pathPrefix="hrsjm.org/events"
+            />
           </div>
 
           {/* Footer Actions */}

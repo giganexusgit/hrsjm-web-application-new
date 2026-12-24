@@ -140,6 +140,8 @@ export const blogsService = {
       tags: parsedTags,
       featured: form.featured,
       allow_comments: form.allowComments,
+      seo_title: form.seoTitle?.trim() || undefined,
+      seo_description: form.seoDescription?.trim() || undefined,
     };
 
     const data = await apiClient.post<BackendBlogItem>(ENDPOINTS.blogs.create, payload);
@@ -163,6 +165,8 @@ export const blogsService = {
     }
     if (form.featured !== undefined) payload.featured = form.featured;
     if (form.allowComments !== undefined) payload.allow_comments = form.allowComments;
+    if (form.seoTitle !== undefined) payload.seo_title = form.seoTitle.trim() || null;
+    if (form.seoDescription !== undefined) payload.seo_description = form.seoDescription.trim() || null;
 
     const data = await apiClient.patch<BackendBlogItem>(ENDPOINTS.blogs.update(id), payload);
     return mapBackendBlogToUi(data);

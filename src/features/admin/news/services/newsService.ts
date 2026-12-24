@@ -162,6 +162,8 @@ export const newsService = {
       thumbnail_url: form.featuredImageUri || undefined,
       tags: form.tags,
       allow_comments: form.allowComments,
+      seo_title: form.seoTitle?.trim() || undefined,
+      seo_description: form.seoDescription?.trim() || undefined,
     };
 
     const data = await apiClient.post<BackendNewsItem>(ENDPOINTS.news.create, payload);
@@ -183,6 +185,8 @@ export const newsService = {
     if (form.featuredImageUri !== undefined) payload.thumbnail_url = form.featuredImageUri;
     if (form.tags !== undefined) payload.tags = form.tags;
     if (form.allowComments !== undefined) payload.allow_comments = form.allowComments;
+    if (form.seoTitle !== undefined) payload.seo_title = form.seoTitle.trim() || null;
+    if (form.seoDescription !== undefined) payload.seo_description = form.seoDescription.trim() || null;
 
     const data = await apiClient.patch<BackendNewsItem>(ENDPOINTS.news.update(id), payload);
     return mapBackendNewsToUi(data);

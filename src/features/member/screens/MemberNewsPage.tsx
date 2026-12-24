@@ -687,6 +687,7 @@ export const MemberNewsPage: React.FC = () => {
           summary={shareTargetNews.summary}
           thumbnailUrl={shareTargetNews.thumbnailUrl || undefined}
           category={shareTargetNews.category}
+          url={`https://hrsjm.org/news/${shareTargetNews.slug || shareTargetNews.id}`}
         />
       )}
     </div>

@@ -283,6 +283,7 @@ export const BlogDetailsPage: React.FC = () => {
         summary={blog.excerpt}
         thumbnailUrl={blog.thumbnailUrl}
         category={blog.category}
+        url={`https://hrsjm.org/blog/${blog.slug || blog.id}`}
       />
     </div>
   );

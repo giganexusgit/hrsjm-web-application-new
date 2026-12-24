@@ -370,6 +370,7 @@ export const UserBlogsPage: React.FC = () => {
           summary={activeBlog.excerpt}
           thumbnailUrl={activeBlog.thumbnailUrl || undefined}
           category={activeBlog.category}
+          url={`https://hrsjm.org/blog/${activeBlog.slug || activeBlog.id}`}
         />
       )}
     </div>

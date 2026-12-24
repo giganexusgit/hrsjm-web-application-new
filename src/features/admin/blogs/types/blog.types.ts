@@ -71,6 +71,8 @@ export interface CreateBlogFormState {
   featured: boolean;
   tagsText: string;
   targetAudience?: string;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export type CreateBlogFieldErrors = Partial<Record<keyof CreateBlogFormState, string>>;

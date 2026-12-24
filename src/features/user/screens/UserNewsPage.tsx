@@ -366,6 +366,7 @@ export const UserNewsPage: React.FC = () => {
           summary={activeArticle.summary}
           thumbnailUrl={activeArticle.thumbnailUrl || undefined}
           category={activeArticle.category}
+          url={`https://hrsjm.org/news/${activeArticle.slug || activeArticle.id}`}
         />
       )}
     </div>

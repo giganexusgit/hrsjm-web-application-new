@@ -696,6 +696,7 @@ export const MemberBlogsPage: React.FC = () => {
           summary={shareTargetBlog.excerpt}
           thumbnailUrl={shareTargetBlog.thumbnailUrl || undefined}
           category={shareTargetBlog.category}
+          url={`https://hrsjm.org/blog/${shareTargetBlog.slug || shareTargetBlog.id}`}
         />
       )}
     </div>
