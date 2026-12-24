@@ -46,7 +46,7 @@ export const PublicPetitionsListPage: React.FC = () => {
   }, [search, selectedCategory, sort]);
 
   const handleShare = async (p: PetitionItem) => {
-    const url = `${window.location.origin}/petitions/${p.slug || p.id}`;
+    const url = `https://hrsjm.org/petitions/${p.slug || p.id}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: p.title, text: p.description, url });

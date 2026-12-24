@@ -55,7 +55,7 @@ export const PublicPetitionDetailsPage: React.FC = () => {
 
   const handleShare = async () => {
     if (!petition || !idOrSlug) return;
-    const url = window.location.href;
+    const url = `https://hrsjm.org/petitions/${petition.slug || idOrSlug}`;
     try {
       if (navigator.share) {
         await navigator.share({
