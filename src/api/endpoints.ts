@@ -102,15 +102,6 @@ export const ENDPOINTS = {
     delete: (id: string) => `/success-stories/${id}`,
   },
 
-  // Whistleblower Desk Letters
-  whistleblowerLetters: {
-    list: '/whistleblower-letters',
-    getById: (id: string) => `/whistleblower-letters/${id}`,
-    create: '/whistleblower-letters',
-    update: (id: string) => `/whistleblower-letters/${id}`,
-    delete: (id: string) => `/whistleblower-letters/${id}`,
-  },
-
   // Support Tickets & Member Complaints
   support: {
     list: '/support-tickets',

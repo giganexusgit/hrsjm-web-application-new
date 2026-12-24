@@ -28,6 +28,7 @@ const KIND_LABELS: Record<PetitionDocumentKind, string> = {
   SUBMITTED_PETITION: 'Submitted Petition PDF',
   SUPPORTING_DOC: 'Supporting Document',
   FEATURED_IMAGE: 'Featured Image',
+  RELATED_IMAGE: 'Related Image',
 };
 
 export const UploadReplyModal: React.FC<UploadReplyModalProps> = ({

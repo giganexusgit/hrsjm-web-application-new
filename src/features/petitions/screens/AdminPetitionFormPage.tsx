@@ -75,6 +75,13 @@ export const AdminPetitionFormPage: React.FC = () => {
   const [petitionLettersFile, setPetitionLettersFile] = useState<File | null>(null);
   const [petitionLettersPages, setPetitionLettersPages] = useState<number>(0);
   const [replyProofFile, setReplyProofFile] = useState<File | null>(null);
+  const [relatedImageSlots, setRelatedImageSlots] = useState<
+    Array<{ file: File | null; title: string }>
+  >([
+    { file: null, title: '' },
+    { file: null, title: '' },
+    { file: null, title: '' },
+  ]);
 
   // Existing documents (in Edit mode)
   const [documents, setDocuments] = useState<PetitionDocument[]>([]);
@@ -258,6 +265,23 @@ export const AdminPetitionFormPage: React.FC = () => {
         });
         setReplyProofFile(null);
       }
+
+      for (let i = 0; i < relatedImageSlots.length; i++) {
+        const slot = relatedImageSlots[i];
+        if (slot.file) {
+          await petitionsService.uploadDocument(saved.id, slot.file, {
+            document_kind: 'RELATED_IMAGE',
+            title: slot.title.trim() || `Related Evidence Image ${i + 1}`,
+            page_count: 1,
+            is_public: true,
+          });
+        }
+      }
+      setRelatedImageSlots([
+        { file: null, title: '' },
+        { file: null, title: '' },
+        { file: null, title: '' },
+      ]);
 
       const refreshed = await petitionsService.getAdminById(saved.id);
       hydrateFromPetition(refreshed);
@@ -625,6 +649,81 @@ export const AdminPetitionFormPage: React.FC = () => {
           </label>
         </div>
 
+        {/* Related Evidence & Case Images (Up to 3, Optional) */}
+        <div>
+          <label className="block text-xs font-bold text-[#0B2F52] mb-1.5">
+            Related Evidence &amp; Case Images (Up to 3, Optional)
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {relatedImageSlots.map((slot, idx) => {
+              const existingRelated = documents.filter((d) => d.document_kind === 'RELATED_IMAGE')[idx];
+              const previewSrc = slot.file
+                ? URL.createObjectURL(slot.file)
+                : existingRelated
+                ? `/api/v1${existingRelated.storage_path.startsWith('/') ? '' : '/'}${existingRelated.storage_path}`
+                : null;
+              return (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#FAF7F0]/40 p-3 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-[#0B2F52]">
+                      Related Image {idx + 1}
+                    </span>
+                    {existingRelated && !slot.file && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDocument(existingRelated.id)}
+                        className="text-[10.5px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  {previewSrc && (
+                    <img
+                      src={previewSrc}
+                      alt={existingRelated?.title || `Related Image ${idx + 1}`}
+                      className="w-full h-24 object-cover rounded-lg border border-[#DCE4EC]"
+                    />
+                  )}
+                  <label className="block cursor-pointer rounded-lg border border-[#DCE4EC] bg-white px-2.5 py-2 text-[11px] font-semibold text-[#34516D] hover:bg-[#EDF2F7] text-center truncate">
+                    {slot.file
+                      ? slot.file.name
+                      : existingRelated
+                      ? existingRelated.original_file_name
+                      : 'Choose JPG / PNG / WEBP'}
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0] || null;
+                        setRelatedImageSlots((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, file: f } : item))
+                        );
+                      }}
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={slot.title}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setRelatedImageSlots((prev) =>
+                        prev.map((item, i) => (i === idx ? { ...item, title: val } : item))
+                      );
+                    }}
+                    placeholder={existingRelated?.title || `Caption ${idx + 1} (optional)`}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE4EC] bg-white text-[11px] text-[#0B2F52]"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Footer Buttons */}
         <div className="pt-2 flex flex-wrap items-center justify-end gap-2.5">
           <button
@@ -678,6 +777,7 @@ export const AdminPetitionFormPage: React.FC = () => {
                 <option value="SUBMITTED_PETITION">Submitted Petition</option>
                 <option value="DEPARTMENT_REPLY">Department Reply</option>
                 <option value="SUPPORTING_DOC">Supporting Doc</option>
+                <option value="RELATED_IMAGE">Related Image (Max 3)</option>
               </select>
             </div>
             <div>

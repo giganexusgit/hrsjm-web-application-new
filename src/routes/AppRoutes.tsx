@@ -64,9 +64,6 @@ import { AdminCommentsPage } from '@/features/admin/comments/screens/AdminCommen
 import { SuccessStoriesListPage } from '@/features/admin/success-stories/screens/SuccessStoriesListPage';
 import { CreateSuccessStoryPage } from '@/features/admin/success-stories/screens/CreateSuccessStoryPage';
 import { EditSuccessStoryPage } from '@/features/admin/success-stories/screens/EditSuccessStoryPage';
-import { WhistleblowerLettersListPage } from '@/features/admin/whistleblower-desk/screens/WhistleblowerLettersListPage';
-import { CreateWhistleblowerLetterPage } from '@/features/admin/whistleblower-desk/screens/CreateWhistleblowerLetterPage';
-import { EditWhistleblowerLetterPage } from '@/features/admin/whistleblower-desk/screens/EditWhistleblowerLetterPage';
 
 // Member Portal Feature Exports
 import {
@@ -448,9 +445,6 @@ export const AppRoutes: React.FC = () => {
           <Route path="success-stories" element={<SuccessStoriesListPage />} />
           <Route path="success-stories/create" element={<CreateSuccessStoryPage />} />
           <Route path="success-stories/:id/edit" element={<EditSuccessStoryPage />} />
-          <Route path="whistleblower-desk" element={<WhistleblowerLettersListPage />} />
-          <Route path="whistleblower-desk/create" element={<CreateWhistleblowerLetterPage />} />
-          <Route path="whistleblower-desk/:id/edit" element={<EditWhistleblowerLetterPage />} />
           <Route path="comments" element={<AdminCommentsPage />} />
           <Route path="legal-rights" element={<Navigate to="/admin/rights" replace />} />
 

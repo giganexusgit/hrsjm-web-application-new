@@ -5,7 +5,8 @@ export type PetitionDocumentKind =
   | 'SUBMITTED_PETITION'
   | 'DEPARTMENT_REPLY'
   | 'SUPPORTING_DOC'
-  | 'FEATURED_IMAGE';
+  | 'FEATURED_IMAGE'
+  | 'RELATED_IMAGE';
 
 export interface PetitionDocument {
   id: string;
