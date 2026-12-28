@@ -1122,6 +1122,7 @@ const styles: Record<string, React.CSSProperties> = {
   heroInfo: {
     flex: 1,
     minWidth: '260px',
+    paddingTop: '44px',
     paddingBottom: '2px',
   },
   nameRow: {
