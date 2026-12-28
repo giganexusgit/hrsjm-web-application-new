@@ -201,10 +201,17 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
                   <svg
                     width="100%"
                     height="100%"
-                    viewBox={`0 0 ${qrMatrix.length || 21} ${qrMatrix.length || 21}`}
+                    viewBox={`-4 -4 ${(qrMatrix.length || 21) + 8} ${(qrMatrix.length || 21) + 8}`}
+                    shapeRendering="crispEdges"
                     className="block"
                   >
-                    <rect width={qrMatrix.length || 21} height={qrMatrix.length || 21} fill="#FFFFFF" />
+                    <rect
+                      x="-4"
+                      y="-4"
+                      width={(qrMatrix.length || 21) + 8}
+                      height={(qrMatrix.length || 21) + 8}
+                      fill="#FFFFFF"
+                    />
                     {qrMatrix.map((row: boolean[], r: number) =>
                       row.map((filled: boolean, c: number) =>
                         filled ? (
@@ -284,10 +291,17 @@ export const IdCardSvgPreview: React.FC<IdCardSvgPreviewProps> = ({
                   <svg
                     width="100%"
                     height="100%"
-                    viewBox={`0 0 ${qrMatrix.length} ${qrMatrix.length}`}
+                    viewBox={`-4 -4 ${(qrMatrix.length || 21) + 8} ${(qrMatrix.length || 21) + 8}`}
+                    shapeRendering="crispEdges"
                     className="block"
                   >
-                    <rect width={qrMatrix.length} height={qrMatrix.length} fill="#FFFFFF" />
+                    <rect
+                      x="-4"
+                      y="-4"
+                      width={(qrMatrix.length || 21) + 8}
+                      height={(qrMatrix.length || 21) + 8}
+                      fill="#FFFFFF"
+                    />
                     {qrMatrix.map((row: boolean[], r: number) =>
                       row.map((filled: boolean, c: number) =>
                         filled ? (

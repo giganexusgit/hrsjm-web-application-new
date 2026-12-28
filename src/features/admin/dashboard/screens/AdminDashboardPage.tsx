@@ -307,8 +307,8 @@ export const AdminDashboardPage: React.FC = () => {
             <RecentApplicationsTable dateRange={dateRange} />
           </div>
 
-          {/* Secondary Row: Complaints breakdown, Financial Summary, Upcoming events */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 w-full min-w-0">
+          {/* Secondary Row: Upcoming events & Complaints breakdown */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 w-full min-w-0">
             <UpcomingEventsCard dateRange={dateRange} />
             {/* <FinancialSummaryCard
               totalCollections={dashboardData?.revenue?.donationIncome ?? dashboardData?.revenue?.total ?? 0}

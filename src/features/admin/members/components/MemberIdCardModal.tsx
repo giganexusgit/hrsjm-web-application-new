@@ -335,29 +335,39 @@ export const MemberIdCardModal: React.FC<MemberIdCardModalProps> = ({
                       {(() => {
                         const vUrl = getPublicVerificationUrl(member.membershipId);
                         const matrix = generateQrMatrix(vUrl, 25);
+                        const sz = matrix.length || 21;
                         return (
-                          <svg
-                            viewBox={`0 0 ${matrix.length} ${matrix.length}`}
-                            width="100%"
-                            height="100%"
-                            style={{ display: 'block' }}
+                          <a
+                            href={`/verify/${encodeURIComponent(member.membershipId)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Click or scan QR to verify member"
+                            style={{ display: 'block', width: '100%', height: '100%' }}
                           >
-                            <rect width={matrix.length} height={matrix.length} fill="#FFFFFF" />
-                            {matrix.map((row: boolean[], r: number) =>
-                              row.map((filled: boolean, c: number) =>
-                                filled ? (
-                                  <rect
-                                    key={`${r}-${c}`}
-                                    x={c}
-                                    y={r}
-                                    width="1"
-                                    height="1"
-                                    fill="#000000"
-                                  />
-                                ) : null
-                              )
-                            )}
-                          </svg>
+                            <svg
+                              viewBox={`-4 -4 ${sz + 8} ${sz + 8}`}
+                              width="100%"
+                              height="100%"
+                              shapeRendering="crispEdges"
+                              style={{ display: 'block' }}
+                            >
+                              <rect x="-4" y="-4" width={sz + 8} height={sz + 8} fill="#FFFFFF" />
+                              {matrix.map((row: boolean[], r: number) =>
+                                row.map((filled: boolean, c: number) =>
+                                  filled ? (
+                                    <rect
+                                      key={`${r}-${c}`}
+                                      x={c}
+                                      y={r}
+                                      width="1"
+                                      height="1"
+                                      fill="#000000"
+                                    />
+                                  ) : null
+                                )
+                              )}
+                            </svg>
+                          </a>
                         );
                       })()}
                     </div>

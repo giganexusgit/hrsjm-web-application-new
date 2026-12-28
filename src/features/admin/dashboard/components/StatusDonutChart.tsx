@@ -54,7 +54,7 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
   return (
     <div
       style={styles.card}
-      className="w-full min-w-0 p-5 sm:p-6 flex flex-col justify-between"
+      className="w-full min-w-0 overflow-hidden p-5 sm:p-6 flex flex-col justify-between"
     >
       {/* Card Header */}
       <div className="flex items-start justify-between gap-3 pb-3.5 mb-4 border-b border-slate-100">
@@ -73,9 +73,9 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
       </div>
 
       {/* Main Content: Vertically centered Donut + Interactive Legend */}
-      <div className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-4 xl:gap-6 w-full min-w-0 py-1">
+      <div className="flex-1 flex flex-wrap items-center justify-center gap-5 w-full min-w-0 py-1">
         {/* SVG Donut */}
-        <div className="relative w-[124px] h-[124px] xl:w-[146px] xl:h-[146px] shrink-0">
+        <div className="relative w-[132px] h-[132px] xl:w-[146px] xl:h-[146px] shrink-0">
           <svg
             viewBox={`0 0 ${size} ${size}`}
             style={{
@@ -142,7 +142,7 @@ export const StatusDonutChart: React.FC<StatusDonutChartProps> = ({
         </div>
 
         {/* Interactive Legend */}
-        <div className="flex flex-col gap-2 flex-1 w-full min-w-[160px]">
+        <div className="flex flex-col gap-2 flex-1 w-full min-w-[210px] max-w-full">
           {computedSegments.map((seg) => {
             const displayPercent = total > 0 ? Math.round(seg.percent * 100) : 0;
             const isHovered = hoveredLabel === seg.label;
