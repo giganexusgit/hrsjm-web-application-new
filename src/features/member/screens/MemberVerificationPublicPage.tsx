@@ -97,6 +97,13 @@ export const MemberVerificationPublicPage: React.FC = () => {
             <span>MEMBERSHIP SUSPENDED</span>
           </div>
         );
+      case 'PENDING':
+        return (
+          <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-sm sm:text-base tracking-wide shadow-xs">
+            <AlertTriangle size={18} className="text-amber-600" />
+            <span>PENDING APPROVAL</span>
+          </div>
+        );
       default:
         return (
           <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 font-extrabold text-sm sm:text-base tracking-wide shadow-xs">
@@ -115,6 +122,8 @@ export const MemberVerificationPublicPage: React.FC = () => {
         return 'border-amber-500/40 bg-gradient-to-b from-white to-amber-50/30';
       case 'SUSPENDED':
         return 'border-red-500/40 bg-gradient-to-b from-white to-red-50/30';
+      case 'PENDING':
+        return 'border-amber-500/40 bg-gradient-to-b from-white to-amber-50/30';
       default:
         return 'border-rose-400/40 bg-gradient-to-b from-white to-rose-50/20';
     }
