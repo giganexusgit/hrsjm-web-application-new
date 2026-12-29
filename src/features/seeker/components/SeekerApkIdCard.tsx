@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { generateQrMatrix } from '@/features/admin/profile/utils/qrGenerator';
+import { getPublicVerificationUrl } from '@/utils/verificationUrl';
 import idCardBg from '@/assets/id_card_bg.png';
 import hrsjmLogo from '@/assets/hrsjm_logo.png';
 import { QrCode, Phone } from 'lucide-react';
@@ -37,7 +38,8 @@ export const SeekerApkIdCard: React.FC<SeekerApkIdCardProps> = ({
   const isFlipped = controlledFlipped !== undefined ? controlledFlipped : internalFlipped;
 
   const effectiveId = seekerId || 'HRSJM-SEK-F1B7';
-  const qrMatrix = React.useMemo(() => generateQrMatrix(effectiveId, 25), [effectiveId]);
+  const verificationUrl = getPublicVerificationUrl(effectiveId);
+  const qrMatrix = React.useMemo(() => generateQrMatrix(verificationUrl, 25), [verificationUrl]);
 
   const handleClick = (e: React.MouseEvent) => {
     if (onFlip) {
