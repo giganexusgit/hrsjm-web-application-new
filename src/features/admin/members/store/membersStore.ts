@@ -157,11 +157,42 @@ export function mapBackendMembershipToMember(
         id: d.id || `doc-${idx + 1}`,
         name: d.document_name || d.name || 'KYC Document',
         type: d.mime_type || d.type || 'application/pdf',
+        documentSlot: d.document_slot || d.slot || d.documentType || undefined,
         fileSize: d.file_size || '1.2 MB',
         uploadedAt: d.created_at || 'Recently',
-        url: d.storage_path ? `/uploads/${d.file_name}` : d.url,
+        url: d.storage_path ? `/uploads/${d.file_name}` : d.url || d.uri,
       }))
     : [];
+
+  const docPhoto = documents.find(
+    (d) =>
+      /photo|avatar|passport/i.test(d.documentSlot || '') ||
+      /photo|avatar|passport/i.test(d.name || '')
+  )?.url;
+
+  const docSignature = documents.find(
+    (d) =>
+      /sign|signature/i.test(d.documentSlot || '') ||
+      /sign|signature/i.test(d.name || '')
+  )?.url;
+
+  const designation =
+    backend.membership_position ||
+    appData.applied_post_name ||
+    personal.designation ||
+    appData.designation ||
+    category.name ||
+    matchedCat?.name ||
+    appData.category_name ||
+    'Member';
+
+  const resolvedCity = personal.city || personal.district || appData.city || appData.district || '';
+  const resolvedState = personal.state || appData.state || '';
+  const jurisdiction =
+    backend.jurisdiction ||
+    appData.jurisdiction ||
+    appData.jurisdiction_level ||
+    ([resolvedCity, resolvedState].filter(Boolean).join(', ') || 'National / District');
 
   return {
     id: backend.id,
@@ -173,18 +204,25 @@ export function mapBackendMembershipToMember(
     joinedDate,
     validTill,
     status,
-    photo: getValidAvatarUrl(user.avatar || appData.avatar || personal.avatar || personal.avatar_url) || undefined,
+    photo:
+      getValidAvatarUrl(
+        user.avatar || appData.photo_url || appData.avatar || personal.avatar || personal.avatar_url || docPhoto
+      ) || undefined,
+    signatureUrl:
+      getValidAvatarUrl(appData.signature_url || personal.signature_url || docSignature) || undefined,
     categoryName: category.name || matchedCat?.name || appData.category_name || 'District Active Member',
     categoryId: backend.category_id || category.id || matchedCat?.id,
+    designation,
+    jurisdiction,
     amount: Number(category.fee || backend.amount || matchedCat?.fee || 800),
-    gender: personal.gender,
-    dob: personal.dob,
+    gender: personal.gender || user.gender,
+    dob: personal.dob || appData.dob || user.dob,
     qualification: personal.qualification || personal.other_qualification,
     fatherName: personal.father_name,
-    address: personal.address,
-    city: personal.city,
-    state: personal.state,
-    pincode: personal.pincode,
+    address: personal.address || appData.address || user.address,
+    city: resolvedCity || undefined,
+    state: resolvedState || undefined,
+    pincode: personal.pincode || appData.pincode,
     kitFulfillment,
     documents,
     adminNotes: backend.admin_notes || undefined,

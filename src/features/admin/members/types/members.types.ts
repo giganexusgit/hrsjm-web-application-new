@@ -48,8 +48,12 @@ export interface Member {
   status: MemberStatus;
   /** Member avatar photo URL */
   photo?: string;
+  /** Member signature image URL (when uploaded) */
+  signatureUrl?: string;
   categoryName?: string;
   categoryId?: string;
+  designation?: string;
+  jurisdiction?: string;
   amount?: number | string;
   gender?: string;
   dob?: string;

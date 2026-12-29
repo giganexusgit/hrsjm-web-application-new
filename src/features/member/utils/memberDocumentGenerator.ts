@@ -3,6 +3,7 @@ import type { MemberProfile, MemberPassbookEntry } from '../types/member.types';
 import { generateQrMatrix } from '@/features/admin/profile/utils/qrGenerator';
 import { generateCode128BModules } from '@/components/common/BarcodeSvg';
 import { getPublicVerificationUrl } from '@/utils/verificationUrl';
+import { printOfficialIdCardSheet } from '@/utils/officialIdCardPrint';
 import { getInitials, getValidAvatarUrl } from '@/utils/avatar';
 
 /** Load an image URL and center-crop it to a JPEG data URL matching the ID card portrait ratio. */
@@ -426,121 +427,26 @@ export const downloadMemberCardPdf = async (member: MemberProfile): Promise<void
 };
 
 /**
- * Triggers standard browser print dialog for ID Card
+ * Triggers standard browser print dialog for ID Card using the single canonical format
  */
 export const printMemberCardHtml = (member: MemberProfile): void => {
-  const printWindow = window.open('', '_blank', 'width=800,height=900');
-  if (!printWindow) {
-    window.print();
-    return;
-  }
+  const fullAddress = member.address
+    ? [member.address.line, member.address.city, member.address.state, member.address.pincode]
+        .filter(Boolean)
+        .join(', ')
+    : '—';
 
-  const effectiveId = member.membershipNumber || 'HRSJM-47611';
-  const vUrl = getPublicVerificationUrl(effectiveId);
-  const qrMatrix = generateQrMatrix(vUrl, 25);
-  const qrSvgHtml = `<svg viewBox="0 0 ${qrMatrix.length} ${qrMatrix.length}" width="64" height="64" style="display:block;">
-    <rect width="${qrMatrix.length}" height="${qrMatrix.length}" fill="#FFFFFF" />
-    ${qrMatrix.map((row, r) => row.map((filled, c) => (filled ? `<rect x="${c}" y="${r}" width="1" height="1" fill="#000000" />` : '')).join('')).join('')}
-  </svg>`;
-
-  const barcodeModules = generateCode128BModules(effectiveId);
-  const barSvgHtml = `<svg viewBox="0 0 ${barcodeModules.length * 1.5} 36" width="180" height="36" style="display:block;margin:0 auto;">
-    <rect width="${barcodeModules.length * 1.5}" height="36" fill="#FFFFFF" />
-    ${barcodeModules.map((isBar, idx) => (isBar ? `<rect x="${idx * 1.5}" y="0" width="1.5" height="24" fill="#000000" />` : '')).join('')}
-    <text x="${(barcodeModules.length * 1.5) / 2}" y="33" font-size="9" font-family="monospace" font-weight="bold" text-anchor="middle" fill="#000000">${effectiveId}</text>
-  </svg>`;
-
-  const html = `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>HRSJM Official ID Card - ${member.fullName} (${member.membershipNumber})</title>
-        <style>
-          @page { size: A4 portrait; margin: 15mm; }
-          body { font-family: 'Inter', Arial, sans-serif; margin: 0; padding: 20px; background-color: #FAF7F0; color: #011F39; text-align: center; }
-          .title { font-size: 18px; font-weight: 800; color: #06294D; margin-bottom: 6px; text-transform: uppercase; }
-          .sub { font-size: 13px; color: #64748B; margin-bottom: 24px; }
-          .cards-row { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; margin-bottom: 30px; }
-          .card { width: 320px; height: 490px; border-radius: 14px; border: 1px solid #CBD5E1; overflow: hidden; background: #06294D; color: #FFFFFF; display: flex; flex-direction: column; text-align: left; }
-          .card-back { background: #FAF7F0; color: #06294D; border: 2px solid #D4AF37; }
-          .c-header { background: #011F39; padding: 14px; text-align: center; border-bottom: 2px solid #FAD465; }
-          .c-title { font-size: 12px; font-weight: 800; color: #FFFFFF; letter-spacing: 0.5px; }
-          .c-sub { font-size: 10px; color: #FAD465; margin-top: 3px; }
-          .c-body { padding: 16px; display: flex; flex-direction: column; align-items: center; flex: 1; }
-          .photo { width: 92px; height: 92px; border-radius: 50%; border: 3px solid #FAD465; object-fit: cover; margin-bottom: 10px; }
-          .photo-initials { background: #0A2550; color: #F6B819; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; }
-          .name { font-size: 16px; font-weight: 800; color: #FFFFFF; margin-bottom: 3px; }
-          .id-badge { background: #FAD465; color: #06294D; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-bottom: 12px; }
-          .fields { width: 100%; font-size: 11.5px; color: #DCE4EC; line-height: 1.6; margin-bottom: 10px; }
-          .fields strong { color: #FFFFFF; }
-          .qr-box { background: #FFFFFF; padding: 4px; border-radius: 8px; margin-top: auto; }
-          .c-footer { background: #011F39; padding: 8px; font-size: 10px; color: #FAD465; text-align: center; font-weight: 700; }
-        </style>
-      </head>
-      <body>
-        <div class="title">Human Rights and Social Justice Mission</div>
-        <div class="sub">Official Digital Member Credential • Registered under Act XXI of 1860</div>
-        <div class="cards-row">
-          <!-- Front -->
-          <div class="card">
-            <div class="c-header">
-              <div class="c-title">Human Rights and Social Justice Mission</div>
-              <div class="c-sub">MANAV ADHIKAR SANRAKSHAN TRUST</div>
-            </div>
-            <div class="c-body">
-              ${getValidAvatarUrl(member.avatarUrl)
-      ? `<img src="${getValidAvatarUrl(member.avatarUrl)}" class="photo" alt="Photo" />`
-      : `<div class="photo photo-initials">${getInitials(member.fullName || 'HRSJM Member')}</div>`
-    }
-              <div class="name">${member.fullName}</div>
-              <div class="id-badge">${member.membershipNumber}</div>
-              <div class="fields">
-                <div>Category: <strong>${member.categoryTitle}</strong></div>
-                <div>Blood Group: <strong>${member.bloodGroup || 'O+'}</strong></div>
-                <div>Chapter: <strong>${member.chapter}</strong></div>
-                <div>Valid Upto: <strong>${member.validUpto}</strong></div>
-              </div>
-              <div class="qr-box">
-                ${qrSvgHtml}
-              </div>
-            </div>
-            <div class="c-footer">OFFICIAL MEMBER IDENTITY CARD</div>
-          </div>
-          <!-- Back -->
-          <div class="card card-back">
-            <div class="c-header" style="background: #06294D;">
-              <div class="c-title" style="color:#FAD465;">TERMS & VERIFICATION</div>
-              <div class="c-sub" style="color:#FFFFFF;">CENTRAL SECRETARIAT, NEW DELHI</div>
-            </div>
-            <div class="c-body" style="justify-content: space-between;">
-              <div style="font-size: 11.5px; line-height: 1.5; color: #334155; margin-top: 6px;">
-                <p>1. This card certifies active membership in the Human Rights and Social Justice Mission.</p>
-                <p>2. Non-transferable and remains the property of the Mission.</p>
-                <p>3. In case of emergency or verification, visit <strong>hrsjm.org/verify</strong></p>
-                <p>Helpline: +91 11 2345 6789</p>
-              </div>
-
-              <!-- Scannable Code 128 Barcode on Back -->
-              <div style="background: #FFFFFF; padding: 6px; border-radius: 8px; border: 1px solid #CBD5E1; margin: 8px 0; width: 90%;">
-                ${barSvgHtml}
-              </div>
-
-              <div style="border-top: 1px solid #CBD5E1; padding-top: 10px; width: 100%; text-align: center; font-size: 11px; font-weight: 700; color: #06294D;">
-                General Secretary • National President
-              </div>
-            </div>
-          </div>
-        </div>
-        <script>
-          window.onload = function() { window.print(); }
-        </script>
-      </body>
-    </html>
-  `;
-
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
+  printOfficialIdCardSheet({
+    name: member.fullName || 'HRSJM Member',
+    designation: member.categoryTitle || 'Member',
+    jurisdiction: member.chapter || member.address?.state || 'National / District',
+    idCode: member.membershipNumber || 'HRSJM-47611',
+    dateOfBirth: member.dob || '—',
+    validUpto: member.validUpto || 'Lifetime / Active',
+    address: fullAddress,
+    photoUrl: getValidAvatarUrl(member.avatarUrl),
+    status: member.status || 'Active',
+  });
 };
 
 

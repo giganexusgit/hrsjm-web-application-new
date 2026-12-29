@@ -37,6 +37,7 @@ import {
 } from '../components/MemberConfirmationModal';
 import { MemberFilterModal } from '../components/MemberFilterModal';
 import { ApplicationPrintModal } from '@/features/admin/applications/components/ApplicationPrintModal';
+import { getMemberIdCardPrintFields } from '../utils/idCardPrintHelper';
 import { resolveApplicationForMember } from '@/features/admin/applications/utils/resolveApplication';
 import type { MembershipApplicationItem } from '@/features/admin/applications/types/applications.types';
 
@@ -251,6 +252,45 @@ export const MembersListPage: React.FC = () => {
     document.body.removeChild(link);
   };
 
+  const handleExportPrintingCsv = () => {
+    const esc = (v: string) => `"${String(v || '').replace(/"/g, '""')}"`;
+    const headers = [
+      'Name',
+      'Designation',
+      'Jurisdiction',
+      'ID Code',
+      'Date of Birth',
+      'Valid Upto',
+      'Address',
+      'Photo',
+      'Sign.',
+    ];
+    const rows = filteredMembers.map((m) => {
+      const f = getMemberIdCardPrintFields(m);
+      return [
+        esc(f.name),
+        esc(f.designation),
+        esc(f.jurisdiction),
+        esc(f.idCode),
+        esc(f.dateOfBirth),
+        esc(f.validUpto),
+        esc(f.address),
+        esc(f.photoUrl || 'Not Uploaded'),
+        esc(f.signatureUrl || 'Authorized Signatory'),
+      ];
+    });
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `hrsjm_id_printing_sheet_${Date.now()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div style={{ width: '100%', maxWidth: '1440px', minWidth: 0, margin: '0 auto' }}>
       {/* Page Header */}
@@ -297,7 +337,28 @@ export const MembersListPage: React.FC = () => {
         </div>
 
         {/* Global Page Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={handleExportPrintingCsv}
+            title="Export exact 9-field sequence for ID card printing vendor"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '9px 14px',
+              fontSize: '13px',
+              fontWeight: 600,
+              borderRadius: '8px',
+              border: '1px solid #011F39',
+              backgroundColor: '#011F39',
+              color: '#FAD465',
+              cursor: 'pointer',
+            }}
+          >
+            <Download size={14} />
+            <span>Export for Printing</span>
+          </button>
           <button
             type="button"
             onClick={handleExportCsv}
