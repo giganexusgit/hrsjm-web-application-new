@@ -32,7 +32,7 @@ function formatSafeDate(dateStr?: string, fallback = 'Pending Activation'): stri
 }
 
 export const MemberRenewalPage: React.FC = () => {
-  const { member, processRenewal, setDevMemberState } = useCurrentMember();
+  const { member, fetchMember, processRenewal, setDevMemberState } = useCurrentMember();
 
   const [selectedPackageId, setSelectedPackageId] = useState<string>('standard_1yr');
   const [referenceTime] = useState(() => Date.now());
@@ -170,6 +170,15 @@ export const MemberRenewalPage: React.FC = () => {
               }`}
             >
               Expired (-36 Days Overdue)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                fetchMember(true).catch(() => {});
+              }}
+              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors bg-slate-800 hover:bg-slate-900 text-white"
+            >
+              Reset Live Status
             </button>
           </div>
         </div>

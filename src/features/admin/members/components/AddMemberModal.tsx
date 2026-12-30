@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   X,
   UserPlus,
@@ -7,77 +7,160 @@ import {
   Check,
   ArrowRight,
   ArrowLeft,
-  Award,
   Upload,
   AlertCircle,
-  Search,
-  Layers,
-  ChevronDown,
   Lock,
   Eye,
   EyeOff,
+  Building2,
+  Camera,
+  Calendar,
 } from 'lucide-react';
-import type { MembershipCategoryItem } from '../types/members.types';
+import type { Member, MembershipCategoryItem } from '../types/members.types';
 import { membersStore } from '../store/membersStore';
+import { membersService } from '../services/membersService';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { INDIAN_STATES, STATE_CITIES } from '@/features/membership/data/membershipCategoriesData';
 import { CalendarDatePicker } from '@/components/common/CalendarDatePicker';
+import { calculateAge } from '@/utils/age';
 
 interface AddMemberModalProps {
   visible: boolean;
   onClose: () => void;
   categories: MembershipCategoryItem[];
-  onCreated?: () => void;
+  onCreated?: (createdMember?: Member) => void;
 }
 
 interface UploadedDoc {
   name: string;
   size: string;
   type: string;
+  dataUri: string;
 }
 
-type CadreTierType = 'district_state' | 'letter_pad' | 'national';
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const AddMemberModal: React.FC<AddMemberModalProps> = ({
+type ValidityPreset = '1Y' | '2Y' | '5Y' | '10Y' | 'LIFETIME' | 'CUSTOM';
+
+const VALIDITY_PRESETS: { id: Exclude<ValidityPreset, 'CUSTOM'>; label: string; years: number }[] = [
+  { id: '1Y', label: '1 Year', years: 1 },
+  { id: '2Y', label: '2 Years', years: 2 },
+  { id: '5Y', label: '5 Years', years: 5 },
+  { id: '10Y', label: '10 Years', years: 10 },
+  { id: 'LIFETIME', label: 'Lifetime', years: 100 },
+];
+
+function getLocalTodayIso(): string {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function addYearsToIso(startIso: string, years: number): string {
+  if (!startIso || !Number.isFinite(years) || years < 0) return '';
+  const [y, m, day] = startIso.split('-').map(Number);
+  if (!y || !m || !day) return '';
+  const targetYear = y + Math.trunc(years);
+  const maxDay = new Date(targetYear, m, 0).getDate();
+  const clampedDay = Math.min(day, maxDay);
+  return `${targetYear}-${String(m).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+}
+
+function getMembershipValidityPreview(
+  startIso: string,
+  expiryIso: string,
+  todayIso: string
+): { tone: 'emerald' | 'amber' | 'rose'; text: string; isExpired: boolean } | null {
+  if (!startIso || !expiryIso) return null;
+  const start = new Date(`${startIso}T00:00:00`);
+  const end = new Date(`${expiryIso}T00:00:00`);
+  const today = new Date(`${todayIso}T00:00:00`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+  if (end < start) {
+    return { tone: 'rose', text: 'Valid Till cannot be earlier than Member Since date', isExpired: false };
+  }
+  const totalDays = Math.round((end.getTime() - start.getTime()) / 86400000);
+  const remainingDays = Math.round((end.getTime() - today.getTime()) / 86400000);
+  if (remainingDays < 0) {
+    return {
+      tone: 'rose',
+      text: `Expired ${Math.abs(remainingDays)} day${Math.abs(remainingDays) === 1 ? '' : 's'} ago • Will save as Inactive`,
+      isExpired: true,
+    };
+  }
+  if (remainingDays <= 30) {
+    return {
+      tone: 'amber',
+      text: `Expiring Soon (${remainingDays} day${remainingDays === 1 ? '' : 's'} remaining) • Active`,
+      isExpired: false,
+    };
+  }
+  const yearsApprox = Math.round((totalDays / 365) * 10) / 10;
+  return {
+    tone: 'emerald',
+    text: `Active • ${totalDays >= 36500 ? 'Lifetime' : `${yearsApprox} yr${yearsApprox === 1 ? '' : 's'} tenure`} (${remainingDays} days remaining)`,
+    isExpired: false,
+  };
+}
+
+export const AddMemberModal: React.FC<AddMemberModalProps> = (props) => {
+  if (!props.visible) return null;
+  return <AddMemberModalContent {...props} />;
+};
+
+const AddMemberModalContent: React.FC<AddMemberModalProps> = ({
   visible,
   onClose,
   categories,
   onCreated,
 }) => {
   const modalBodyRef = useRef<HTMLDivElement>(null);
-  // Stepper Phase: 1 = Personal Info, 2 = Address Details, 3 = Documents & Verification
+  const propCategoryId = categories[0]?.id;
+  const [resolvedCategoryId, setResolvedCategoryId] = useState<string | undefined>(
+    propCategoryId && UUID_REGEX.test(propCategoryId) ? propCategoryId : undefined
+  );
+  const [todayIso] = useState(() => getLocalTodayIso());
+
+  // Stepper Phase: 1 = Personal, 2 = Address, 3 = Organization & Confirm
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
-  // Category & Post Picker
-  const [categoryId, setCategoryId] = useState(categories[0]?.id || '1');
-  const [showPostPicker, setShowPostPicker] = useState(false);
-  const [postSearchQuery, setPostSearchQuery] = useState('');
-  const [cadreTier, setCadreTier] = useState<CadreTierType>('district_state');
-
-  // Step 1: Personal Info State
+  // Step 1: Personal Information
+  const [membershipId, setMembershipId] = useState('');
   const [fullName, setFullName] = useState('');
+  const [fatherName, setFatherName] = useState('');
+  const [dob, setDob] = useState('');
+  const [gender, setGender] = useState('Male');
+  const [startDate, setStartDate] = useState(todayIso);
+  const [validityPreset, setValidityPreset] = useState<ValidityPreset>('1Y');
+  const [customYears, setCustomYears] = useState<string>('1');
+  const [expiryDate, setExpiryDate] = useState(() => addYearsToIso(todayIso, 1));
   const [phone, setPhone] = useState('');
+  const [alternatePhone, setAlternatePhone] = useState('');
   const [email, setEmail] = useState('');
+  const [qualification, setQualification] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [gender, setGender] = useState('Male');
-  const [dob, setDob] = useState('');
-  const [qualification, setQualification] = useState('');
-  const [fatherName, setFatherName] = useState('');
+  const [photoDoc, setPhotoDoc] = useState<UploadedDoc | null>(null);
 
-  // Step 2: Address Details State
+  // Step 2: Address Information
   const [address, setAddress] = useState('');
   const [state, setState] = useState('Maharashtra');
   const [city, setCity] = useState('');
+  const [district, setDistrict] = useState('');
   const [pincode, setPincode] = useState('');
+  const [country, setCountry] = useState('India');
   const [policeStation, setPoliceStation] = useState('');
 
-  // Step 3: Documents & Verification State
+  // Step 3: Organization Information & Optional Documents
+  const [stateCouncil, setStateCouncil] = useState('Maharashtra State Council');
+  const [districtCouncil, setDistrictCouncil] = useState('');
+  const [designation, setDesignation] = useState('');
+  const [positions, setPositions] = useState<{ id: number; name: string; note?: string }[]>([]);
   const [identityProofDoc, setIdentityProofDoc] = useState<UploadedDoc | null>(null);
   const [addressProofDoc, setAddressProofDoc] = useState<UploadedDoc | null>(null);
-  const [photoDoc, setPhotoDoc] = useState<UploadedDoc | null>(null);
   const [qualificationDoc, setQualificationDoc] = useState<UploadedDoc | null>(null);
-  const [autoActivate, setAutoActivate] = useState(true);
   const [adminNotes, setAdminNotes] = useState('');
   const [agreedConstitution, setAgreedConstitution] = useState(true);
   const [agreedVerification, setAgreedVerification] = useState(true);
@@ -90,96 +173,102 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
   useLockBodyScroll(visible);
 
   useEffect(() => {
-    if (visible) {
-      setCurrentStep(1);
-      setShowPostPicker(false);
-      setPostSearchQuery('');
-      setErrors({});
-      setServerError('');
-      setPassword('');
-      setShowPassword(false);
-      if (categories.length > 0 && !categoryId) {
-        setCategoryId(categories[0].id);
-      }
-    }
-  }, [visible, categories]);
-
-  const selectedCat = categories.find((c) => c.id === categoryId) || categories[0];
-
-  const getCategoryGroup = (item: MembershipCategoryItem): 'district_state' | 'letter_pad' | 'national' => {
-    const code = (item.code || '').toUpperCase();
-    const name = (item.name || '').toLowerCase();
-    if (code.includes('NATIONAL') || name.includes('national')) {
-      return 'national';
-    }
-    if (
-      code.includes('LION') ||
-      code.includes('COUNSELLOR') ||
-      code.includes('AMBASSADOR') ||
-      code.includes('DIRECTOR') ||
-      name.includes('lion') ||
-      name.includes('counsellor') ||
-      name.includes('ambassador') ||
-      name.includes('director')
-    ) {
-      return 'letter_pad';
-    }
-    return 'district_state';
-  };
-
-  const selectedGroup = selectedCat ? getCategoryGroup(selectedCat) : 'district_state';
-  const selectedGroupBadge =
-    selectedGroup === 'national'
-      ? 'National Council Cell'
-      : selectedGroup === 'letter_pad'
-        ? 'Letter Pad Dignitary'
-        : 'District & State Unit';
-
-  const groupCounts = useMemo(() => {
-    return {
-      district_state: categories.filter((c) => getCategoryGroup(c) === 'district_state').length,
-      letter_pad: categories.filter((c) => getCategoryGroup(c) === 'letter_pad').length,
-      national: categories.filter((c) => getCategoryGroup(c) === 'national').length,
-    };
-  }, [categories]);
-
-  const filteredCategories = useMemo(() => {
-    return categories.filter((c) => {
-      // Must match active 3 main options
-      if (getCategoryGroup(c) !== cadreTier) return false;
-
-      // Keyword query filter
-      if (postSearchQuery.trim()) {
-        const q = postSearchQuery.toLowerCase();
-        return c.name.toLowerCase().includes(q) || (c.description || '').toLowerCase().includes(q);
-      }
-
-      return true;
-    });
-  }, [categories, cadreTier, postSearchQuery]);
-
-  // Helper for mock doc upload
-  const handleFileUpload = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    setter: (doc: UploadedDoc | null) => void
-  ) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setter({
-        name: file.name,
-        size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-        type: file.type || 'application/pdf',
+    let active = true;
+    if (!propCategoryId || !UUID_REGEX.test(propCategoryId)) {
+      membersService.getCategories().then((cats) => {
+        if (active && Array.isArray(cats)) {
+          const valid = cats.find((c) => UUID_REGEX.test(c.id));
+          if (valid) setResolvedCategoryId(valid.id);
+        }
       });
     }
+
+    membersService.getPositions().then((list) => {
+      if (active && list.length > 0) {
+        setPositions(list);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [propCategoryId]);
+
+  const handleFileUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    setter: (doc: UploadedDoc | null) => void,
+    fieldKey: string,
+    imageOnly = false
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const maxBytes = imageOnly ? 2 * 1024 * 1024 : 5 * 1024 * 1024;
+    if (imageOnly && !['image/jpeg', 'image/jpg', 'image/png'].includes(file.type.toLowerCase())) {
+      setErrors((prev) => ({ ...prev, [fieldKey]: 'Profile photograph must be JPG, JPEG, or PNG.' }));
+      return;
+    }
+    if (file.size > maxBytes) {
+      setErrors((prev) => ({
+        ...prev,
+        [fieldKey]: `File exceeds maximum size of ${imageOnly ? '2 MB' : '5 MB'}.`,
+      }));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUri = typeof reader.result === 'string' ? reader.result : '';
+      setter({
+        name: file.name,
+        size: file.size < 1024 * 1024
+          ? `${Math.max(1, Math.round(file.size / 1024))} KB`
+          : `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+        type: file.type || 'application/octet-stream',
+        dataUri,
+      });
+      setErrors((prev) => ({ ...prev, [fieldKey]: '' }));
+    };
+    reader.readAsDataURL(file);
   };
 
-  // Validation: Step 1 (Personal Info)
   const validateStep1 = (): boolean => {
     const errs: Record<string, string> = {};
+    const cleanMemberId = membershipId.trim().toUpperCase();
+    if (cleanMemberId) {
+      if (cleanMemberId.length < 3) {
+        errs.membershipId = 'Member ID must be at least 3 characters';
+      } else {
+        const dupLocal = membersStore
+          .getAllMembers()
+          .some((m) => (m.membershipId || '').trim().toUpperCase() === cleanMemberId);
+        if (dupLocal) {
+          errs.membershipId = `Member ID "${cleanMemberId}" is already assigned to another member.`;
+        }
+      }
+    }
+
     if (!fullName.trim()) {
       errs.fullName = 'Full Name is required';
     } else if (fullName.trim().length < 3) {
       errs.fullName = 'Full Name must be at least 3 characters';
+    }
+
+    if (!dob) {
+      errs.dob = 'Date of Birth is required';
+    } else {
+      const age = calculateAge(dob);
+      if (age === null || age < 18) {
+        errs.dob = 'Member must be at least 18 years old';
+      }
+    }
+
+    if (!startDate) {
+      errs.startDate = 'Member Since date is required';
+    }
+    if (!expiryDate) {
+      errs.expiryDate = 'Valid Till date is required';
+    } else if (startDate && expiryDate < startDate) {
+      errs.expiryDate = 'Valid Till date cannot be earlier than Member Since date';
     }
 
     const cleanPhone = phone.replace(/\D/g, '');
@@ -187,6 +276,13 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
       errs.phone = 'Mobile Number is required';
     } else if (cleanPhone.length !== 10) {
       errs.phone = 'Mobile number must be exactly 10 digits';
+    }
+
+    const cleanAlt = alternatePhone.replace(/\D/g, '');
+    if (alternatePhone.trim() && cleanAlt.length !== 10) {
+      errs.alternatePhone = 'Alternate mobile number must be 10 digits';
+    } else if (cleanAlt && cleanAlt === cleanPhone) {
+      errs.alternatePhone = 'Alternate mobile must differ from primary mobile number';
     }
 
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -201,25 +297,76 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
     return Object.keys(errs).length === 0;
   };
 
-  const handleNext = (e?: React.MouseEvent) => {
+  const validateStep2 = (): boolean => {
+    const errs: Record<string, string> = {};
+    if (!address.trim()) {
+      errs.address = 'Address is required';
+    }
+    if (!state.trim()) {
+      errs.state = 'State is required';
+    }
+    if (!city.trim()) {
+      errs.city = 'City is required';
+    }
+    if (!district.trim()) {
+      errs.district = 'District is required';
+    }
+    if (!pincode.trim()) {
+      errs.pincode = 'PIN Code is required';
+    } else if (!/^\d{6}$/.test(pincode.trim())) {
+      errs.pincode = 'PIN Code must be exactly 6 digits';
+    }
+    if (!country.trim()) {
+      errs.country = 'Country is required';
+    }
+
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const scrollBodyTop = () => {
+    modalBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNext = async (e?: React.MouseEvent) => {
     if (e) {
       e.preventDefault();
       e.stopPropagation();
     }
-    if (currentStep === 1) {
-      if (validateStep1()) {
-        setShowPostPicker(false);
-        setCurrentStep(2);
-        modalBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    setServerError('');
+    if (currentStep === 1 && validateStep1()) {
+      const cleanId = membershipId.trim().toUpperCase();
+      if (cleanId) {
+        try {
+          const dup = await membersService.checkDuplicate({ membership_number: cleanId });
+          if (dup?.isDuplicate && dup.field === 'membership_number') {
+            setErrors((prev) => ({
+              ...prev,
+              membershipId: dup.message || `Member ID "${cleanId}" already exists.`,
+            }));
+            return;
+          }
+        } catch {
+          // Backend also validates uniqueness on submit
+        }
       }
-    } else if (currentStep === 2) {
+      setCurrentStep(2);
+      scrollBodyTop();
+    } else if (currentStep === 2 && validateStep2()) {
+      if (!stateCouncil.trim() && state.trim()) {
+        setStateCouncil(`${state.trim()} State Council`);
+      }
+      if (!districtCouncil.trim() && (district.trim() || city.trim())) {
+        setDistrictCouncil(`${(district || city).trim()} District Council`);
+      }
       setCurrentStep(3);
-      modalBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollBodyTop();
     }
   };
 
   const handleBack = () => {
     setErrors({});
+    setServerError('');
     if (currentStep === 3) setCurrentStep(2);
     else if (currentStep === 2) setCurrentStep(1);
   };
@@ -227,23 +374,22 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (currentStep !== 3) {
-      handleNext();
+      await handleNext();
+      return;
+    }
+
+    if (!validateStep1()) {
+      setCurrentStep(1);
+      setServerError('Please review required Personal Information fields.');
+      return;
+    }
+    if (!validateStep2()) {
+      setCurrentStep(2);
+      setServerError('Please review required Address Information fields.');
       return;
     }
     if (!agreedConstitution || !agreedVerification) {
-      setServerError('Please accept the mandatory declarations to complete member enrollment.');
-      return;
-    }
-    if (!identityProofDoc) {
-      setServerError('Please upload 1. Identity Proof (Aadhaar / Voter ID / PAN) to complete enrollment.');
-      return;
-    }
-    if (!addressProofDoc) {
-      setServerError('Please upload 2. Address Proof to complete enrollment.');
-      return;
-    }
-    if (!photoDoc) {
-      setServerError('Please upload 4. Photograph to complete enrollment.');
+      setServerError('Please accept the mandatory declarations to save this member.');
       return;
     }
 
@@ -251,86 +397,156 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
     setServerError('');
 
     try {
+      try {
+        const dup = await membersService.checkDuplicate({
+          membership_number: membershipId.trim().toUpperCase() || undefined,
+          phone: phone.trim(),
+          email: email.trim() || undefined,
+        });
+        if (dup?.isDuplicate) {
+          if (dup.field === 'membership_number') {
+            setCurrentStep(1);
+            setErrors((prev) => ({
+              ...prev,
+              membershipId: dup.message || 'This Member ID already exists.',
+            }));
+          } else {
+            setServerError(dup.message || 'A member with this mobile number or email already exists.');
+          }
+          setIsSubmitting(false);
+          return;
+        }
+      } catch {
+        // Server also enforces duplicate protection on POST /memberships
+      }
+
+      const todayStr = new Date().toISOString().split('T')[0];
       const uploadedDocsList: {
         id: string;
         name: string;
+        title: string;
+        fileName: string;
         type: string;
         fileSize: string;
         uploadedAt: string;
+        uri?: string;
       }[] = [];
 
-      const todayStr = new Date().toISOString().split('T')[0];
-
+      if (photoDoc) {
+        uploadedDocsList.push({
+          id: `doc-${Date.now()}-photo`,
+          name: 'Passport Size Photograph',
+          title: 'Passport Size Photograph',
+          fileName: photoDoc.name,
+          type: 'PHOTOGRAPH',
+          fileSize: photoDoc.size,
+          uploadedAt: todayStr,
+          uri: photoDoc.dataUri,
+        });
+      }
       if (identityProofDoc) {
         uploadedDocsList.push({
-          id: `doc-${Date.now()}-1`,
-          name: identityProofDoc.name || 'Identity Proof',
-          type: identityProofDoc.type || 'application/pdf',
-          fileSize: identityProofDoc.size || '1.0 MB',
+          id: `doc-${Date.now()}-id`,
+          name: 'Identity Proof',
+          title: 'Identity Proof',
+          fileName: identityProofDoc.name,
+          type: 'AADHAAR_CARD',
+          fileSize: identityProofDoc.size,
           uploadedAt: todayStr,
+          uri: identityProofDoc.dataUri,
         });
       }
       if (addressProofDoc) {
         uploadedDocsList.push({
-          id: `doc-${Date.now()}-2`,
-          name: addressProofDoc.name || 'Address Proof',
-          type: addressProofDoc.type || 'application/pdf',
-          fileSize: addressProofDoc.size || '1.0 MB',
+          id: `doc-${Date.now()}-addr`,
+          name: 'Address Proof',
+          title: 'Address Proof',
+          fileName: addressProofDoc.name,
+          type: 'ADDRESS_PROOF',
+          fileSize: addressProofDoc.size,
           uploadedAt: todayStr,
+          uri: addressProofDoc.dataUri,
         });
       }
       if (qualificationDoc) {
         uploadedDocsList.push({
-          id: `doc-${Date.now()}-3`,
-          name: qualificationDoc.name || 'Qualification Certificate',
-          type: qualificationDoc.type || 'application/pdf',
-          fileSize: qualificationDoc.size || '1.0 MB',
+          id: `doc-${Date.now()}-qual`,
+          name: 'Qualification Proof',
+          title: 'Qualification Certificate',
+          fileName: qualificationDoc.name,
+          type: 'QUALIFICATION',
+          fileSize: qualificationDoc.size,
           uploadedAt: todayStr,
-        });
-      }
-      if (photoDoc) {
-        uploadedDocsList.push({
-          id: `doc-${Date.now()}-4`,
-          name: photoDoc.name || 'Passport Photo',
-          type: photoDoc.type || 'image/jpeg',
-          fileSize: photoDoc.size || '500 KB',
-          uploadedAt: todayStr,
+          uri: qualificationDoc.dataUri,
         });
       }
 
-      await membersStore.createMember({
-        category_id: categoryId,
+      const isCurrentlyActive = expiryDate >= todayIso;
+      const startIso = startDate ? new Date(`${startDate}T00:00:00.000Z`).toISOString() : undefined;
+      const expiryIso = expiryDate ? new Date(`${expiryDate}T23:59:59.000Z`).toISOString() : undefined;
+
+      const createdMember = await membersStore.createMember({
+        ...(resolvedCategoryId ? { category_id: resolvedCategoryId } : {}),
         full_name: fullName.trim(),
         mobile_number: phone.trim(),
         email: email.trim() || undefined,
         password: password.trim() || undefined,
+        avatar: photoDoc?.dataUri || undefined,
+        membership_number: membershipId.trim().toUpperCase() || undefined,
+        status: isCurrentlyActive ? 'ACTIVE' : 'EXPIRED',
+        start_date: startIso,
+        expiry_date: expiryIso,
+        membership_type:
+          validityPreset === 'CUSTOM'
+            ? 'Custom Tenure'
+            : VALIDITY_PRESETS.find((p) => p.id === validityPreset)?.label || 'Annual (1 Year)',
+        membership_position: designation.trim() || undefined,
+        payment_status: 'EXEMPT',
+        payment_amount: 0,
         personal_details: {
+          dob,
           gender,
-          dob: dob || undefined,
           qualification: qualification.trim() || undefined,
           father_name: fatherName.trim() || undefined,
+          alternate_mobile: alternatePhone.trim() || undefined,
           address: address.trim(),
           city: city.trim(),
+          district: district.trim(),
           state: state.trim(),
           pincode: pincode.trim(),
+          country: country.trim() || 'India',
+          state_council: stateCouncil.trim() || undefined,
+          district_council: districtCouncil.trim() || undefined,
+          designation: designation.trim() || undefined,
+        },
+        application_data: {
+          state_council: stateCouncil.trim() || undefined,
+          district_council: districtCouncil.trim() || undefined,
+          designation: designation.trim() || undefined,
+          country: country.trim() || 'India',
+          district: district.trim(),
+          alternate_mobile: alternatePhone.trim() || undefined,
         },
         documents: uploadedDocsList,
-        admin_notes: adminNotes || `Admin enrollment: ${selectedCat?.name || 'Standard'}`,
-        auto_activate: autoActivate,
+        admin_notes: adminNotes.trim() || 'Added directly via Admin Portal',
+        auto_activate: isCurrentlyActive,
       });
 
-      onCreated?.();
+      onCreated?.(createdMember);
       onClose();
     } catch (err: any) {
-      setServerError(err?.message || 'Failed to register member. Please check details and try again.');
+      setServerError(err?.message || 'Failed to save member. Please verify details and try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const citiesForState = STATE_CITIES[state] || [];
-
-  if (!visible) return null;
+  const stepMeta: { num: 1 | 2 | 3; label: string }[] = [
+    { num: 1, label: 'Personal' },
+    { num: 2, label: 'Address' },
+    { num: 3, label: 'Organization' },
+  ];
 
   return (
     <div
@@ -340,422 +556,77 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-[#DCE4EC] my-auto"
+        className="bg-white rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-[#DCE4EC] my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header Banner */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 bg-[#011F39] text-white shrink-0">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 bg-[#062744] text-white shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-[#FAD465]/15 border border-[#FAD465]/30 flex items-center justify-center text-[#FAD465]">
               <UserPlus size={16} />
             </div>
             <div>
               <h3 className="text-base font-bold font-['Playfair_Display',Georgia,serif] text-white leading-tight">
-                Register New Organization Member
+                Add New Member
               </h3>
-              <p className="text-[11px] text-[#DBE5EE]">National Digital Governance Membership Enrollment</p>
+              <p className="text-[11px] text-[#DBE5EE]">HRSJM Admin Portal — Direct Member Registration</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+            aria-label="Close Add Member modal"
           >
             <X size={16} />
           </button>
         </div>
 
-        {/* 3-Step Stepper Progress Bar (Exact Signup Page Match) */}
-        <div className="bg-[#FAF7F0] border-b border-[#DCE4EC] px-6 py-3.5 shrink-0">
-          <div className="flex items-center justify-between max-w-md mx-auto relative">
-            {/* Step 1 */}
-            <button
-              type="button"
-              onClick={() => {
-                setCurrentStep(1);
-                modalBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="flex flex-col items-center z-10 cursor-pointer group focus:outline-none"
-            >
-              <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition shadow-xs ${currentStep > 1
-                  ? 'bg-[#E9B82E] text-white'
-                  : 'bg-[#011F39] text-[#FAD465] border-2 border-[#E9B82E]'
-                  }`}
-              >
-                {currentStep > 1 ? <Check size={14} /> : '1'}
-              </div>
-              <span className="text-[10px] font-bold text-[#011F39] mt-1 text-center">
-                Personal<br />Info
-              </span>
-            </button>
-
-            <div
-              className={`flex-1 h-0.5 mx-2 -mt-4 transition-colors ${currentStep > 1 ? 'bg-[#E9B82E]' : 'bg-slate-200'
-                }`}
-            />
-
-            {/* Step 2 */}
-            <button
-              type="button"
-              onClick={() => {
-                setCurrentStep(2);
-                modalBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="flex flex-col items-center z-10 cursor-pointer group focus:outline-none"
-            >
-              <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition shadow-xs ${currentStep > 2
-                  ? 'bg-[#E9B82E] text-white'
-                  : currentStep === 2
-                    ? 'bg-[#011F39] text-[#FAD465] border-2 border-[#E9B82E]'
-                    : 'bg-slate-200 text-slate-500 group-hover:bg-slate-300'
-                  }`}
-              >
-                {currentStep > 2 ? <Check size={14} /> : '2'}
-              </div>
-              <span className="text-[10px] font-bold text-[#011F39] mt-1 text-center">
-                Address<br />Details
-              </span>
-            </button>
-
-            <div
-              className={`flex-1 h-0.5 mx-2 -mt-4 transition-colors ${currentStep > 2 ? 'bg-[#E9B82E]' : 'bg-slate-200'
-                }`}
-            />
-
-            {/* Step 3 */}
-            <button
-              type="button"
-              onClick={() => {
-                setCurrentStep(3);
-                modalBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="flex flex-col items-center z-10 cursor-pointer group focus:outline-none"
-            >
-              <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition shadow-xs ${currentStep === 3
-                  ? 'bg-[#011F39] text-[#FAD465] border-2 border-[#E9B82E]'
-                  : 'bg-slate-200 text-slate-600 group-hover:bg-slate-300'
-                  }`}
-              >
-                3
-              </div>
-              <span className="text-[10px] font-bold text-[#011F39] mt-1 text-center">
-                Documents<br />&amp; Pledge
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Category & Cadre Selector (Interactive Form Option) */}
-        <div className="px-5 sm:px-6 pt-4 pb-2 shrink-0">
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="text-xs font-bold text-[#011F39] flex items-center gap-1.5">
-              <Layers size={14} className="text-[#06294D]" />
-              <span>Membership Post &amp; Category <span className="text-rose-500">*</span></span>
-            </label>
-            <span className="text-[11px] font-semibold text-[#06294D]">
-              {showPostPicker ? 'Click card to collapse' : 'Click to select / change post'}
-            </span>
-          </div>
-
-          {/* Interactive Selecting Option Card */}
-          <button
-            type="button"
-            onClick={() => setShowPostPicker(!showPostPicker)}
-            className={`w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs ${showPostPicker
-              ? 'border-[#06294D] bg-[#FAF7F0] ring-3 ring-[#06294D]/10'
-              : 'border-[#DCE4EC] hover:border-[#06294D] bg-white hover:bg-[#FAF7F0]/60'
-              }`}
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-[#011F39] text-[#FAD465] border border-[#FAD465]/30 flex items-center justify-center shrink-0 shadow-xs">
-                <Award size={22} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-[#06294D] text-[#FAD465] tracking-wider">
-                    {selectedGroupBadge}
-                  </span>
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1">
-                    <CheckCircle2 size={12} />
-                    <span>Selected Post</span>
-                  </span>
-                </div>
-                <h4 className="text-base sm:text-lg font-bold font-['Playfair_Display',Georgia,serif] text-[#011F39] leading-tight truncate">
-                  {selectedCat?.name || 'District Active Member'}
-                </h4>
-                <p className="text-xs text-[#34516D] truncate mt-0.5">
-                  {selectedCat?.description || 'Minimum 8th Class • 1 Year Validity'}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between sm:justify-end gap-3 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-[#DCE4EC] shrink-0">
-              <div className="text-left sm:text-right">
-                <div className="text-[10px] uppercase font-bold text-[#718096] tracking-wider">Annual Cadre Fee</div>
-                <div className="text-base font-black text-[#011F39]">
-                  ₹ {typeof selectedCat?.fee === 'number' ? selectedCat.fee.toLocaleString('en-IN') : selectedCat?.fee || '800'}
-                </div>
-              </div>
-              <div
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs ${showPostPicker
-                  ? 'bg-[#011F39] text-[#FAD465]'
-                  : 'bg-[#011F39]/5 text-[#011F39] hover:bg-[#011F39] hover:text-[#FAD465]'
-                  }`}
-              >
-                <span>{showPostPicker ? 'Close Picker' : 'Choose Post'}</span>
-                <ChevronDown size={14} className={`transition-transform duration-200 ${showPostPicker ? 'rotate-180' : ''}`} />
-              </div>
-            </div>
-          </button>
-
-          {/* Interactive Post & Category Picker Overlay */}
-          {showPostPicker && (
-            <div className="mt-2.5 p-3.5 sm:p-4 bg-[#FAF7F0] border-2 border-[#06294D]/20 rounded-2xl shadow-xl space-y-3 animate-in fade-in duration-150">
-              {/* Header: Title, Search, Close */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#011F39]">
-                  <Layers size={14} className="text-[#06294D]" />
-                  <span>Choose Membership Post Option:</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1 sm:w-64">
-                    <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      value={postSearchQuery}
-                      onChange={(e) => setPostSearchQuery(e.target.value)}
-                      placeholder="Search by post name..."
-                      className="w-full pl-7 pr-3 py-1 text-xs rounded-lg border border-[#DCE4EC] bg-white text-[#0B2F52] focus:outline-none focus:border-[#06294D]"
-                    />
+        {/* 3-Step Stepper Progress Bar */}
+        <div className="bg-[#FAF7F0] border-b border-[#DCE4EC] px-4 sm:px-6 py-3 shrink-0">
+          <div className="flex items-center justify-between max-w-md mx-auto">
+            {stepMeta.map((step, idx) => (
+              <div key={step.num} className="flex items-center flex-1 last:flex-none">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (step.num < currentStep) {
+                      setCurrentStep(step.num);
+                      scrollBodyTop();
+                    }
+                  }}
+                  className="flex flex-col items-center z-10 cursor-pointer group focus:outline-none"
+                >
+                  <div
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition shadow-xs ${
+                      currentStep > step.num
+                        ? 'bg-[#E9B82E] text-[#062744]'
+                        : currentStep === step.num
+                          ? 'bg-[#062744] text-[#FAD465] border-2 border-[#E9B82E]'
+                          : 'bg-slate-200 text-slate-500'
+                    }`}
+                  >
+                    {currentStep > step.num ? <Check size={14} /> : step.num}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowPostPicker(false)}
-                    className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-              </div>
-
-              {/* 3 Main Category Option Cards */}
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-bold text-[#011F39] uppercase tracking-wide flex items-center justify-between">
-                  <span>1. Choose Main Category Tier:</span>
-                  <span className="text-[10.5px] text-[#34516D] font-medium lowercase">select one to view related posts</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  {/* Option 1: District & State */}
-                  <button
-                    type="button"
-                    onClick={() => setCadreTier('district_state')}
-                    className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${cadreTier === 'district_state'
-                      ? 'border-[#011F39] bg-[#011F39] text-white shadow-sm ring-2 ring-[#011F39]/20'
-                      : 'border-[#DCE4EC] bg-white hover:border-[#06294D] hover:bg-[#FAF7F0] text-[#011F39]'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span
-                        className={`text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded ${cadreTier === 'district_state'
-                          ? 'bg-[#FAD465] text-[#011F39]'
-                          : 'bg-[#FAF7F0] text-[#06294D] border border-[#DCE4EC]'
-                          }`}
-                      >
-                        Tier 1
-                      </span>
-                      <span
-                        className={`text-[10.5px] font-bold ${cadreTier === 'district_state' ? 'text-[#FAD465]' : 'text-[#34516D]'
-                          }`}
-                      >
-                        {groupCounts.district_state} Posts
-                      </span>
-                    </div>
-                    <div className={`text-xs font-bold leading-tight ${cadreTier === 'district_state' ? 'text-white' : 'text-[#011F39]'}`}>
-                      District & State Level Posts
-                    </div>
-                    <div
-                      className={`text-[10.5px] mt-0.5 leading-snug ${cadreTier === 'district_state' ? 'text-slate-200' : 'text-slate-500'
-                        }`}
-                    >
-                      Active Members &amp; Unit Posts
-                    </div>
-                  </button>
-
-                  {/* Option 2: Letter Pad Posts */}
-                  <button
-                    type="button"
-                    onClick={() => setCadreTier('letter_pad')}
-                    className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${cadreTier === 'letter_pad'
-                      ? 'border-[#011F39] bg-[#011F39] text-white shadow-sm ring-2 ring-[#011F39]/20'
-                      : 'border-[#DCE4EC] bg-white hover:border-[#06294D] hover:bg-[#FAF7F0] text-[#011F39]'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span
-                        className={`text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded ${cadreTier === 'letter_pad'
-                          ? 'bg-[#FAD465] text-[#011F39]'
-                          : 'bg-[#FAF7F0] text-[#06294D] border border-[#DCE4EC]'
-                          }`}
-                      >
-                        Tier 2
-                      </span>
-                      <span
-                        className={`text-[10.5px] font-bold ${cadreTier === 'letter_pad' ? 'text-[#FAD465]' : 'text-[#34516D]'
-                          }`}
-                      >
-                        {groupCounts.letter_pad} Posts
-                      </span>
-                    </div>
-                    <div className={`text-xs font-bold leading-tight ${cadreTier === 'letter_pad' ? 'text-white' : 'text-[#011F39]'}`}>
-                      Letter Pad Posts
-                    </div>
-                    <div
-                      className={`text-[10.5px] mt-0.5 leading-snug ${cadreTier === 'letter_pad' ? 'text-slate-200' : 'text-slate-500'
-                        }`}
-                    >
-                      Lion, Counsellor, Ambassador, Director
-                    </div>
-                  </button>
-
-                  {/* Option 3: National Level Posts */}
-                  <button
-                    type="button"
-                    onClick={() => setCadreTier('national')}
-                    className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between ${cadreTier === 'national'
-                      ? 'border-[#011F39] bg-[#011F39] text-white shadow-sm ring-2 ring-[#011F39]/20'
-                      : 'border-[#DCE4EC] bg-white hover:border-[#06294D] hover:bg-[#FAF7F0] text-[#011F39]'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span
-                        className={`text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded ${cadreTier === 'national'
-                          ? 'bg-[#FAD465] text-[#011F39]'
-                          : 'bg-[#FAF7F0] text-[#06294D] border border-[#DCE4EC]'
-                          }`}
-                      >
-                        Tier 3
-                      </span>
-                      <span
-                        className={`text-[10.5px] font-bold ${cadreTier === 'national' ? 'text-[#FAD465]' : 'text-[#34516D]'
-                          }`}
-                      >
-                        {groupCounts.national} Posts
-                      </span>
-                    </div>
-                    <div className={`text-xs font-bold leading-tight ${cadreTier === 'national' ? 'text-white' : 'text-[#011F39]'}`}>
-                      National Level Posts
-                    </div>
-                    <div
-                      className={`text-[10.5px] mt-0.5 leading-snug ${cadreTier === 'national' ? 'text-slate-200' : 'text-slate-500'
-                        }`}
-                    >
-                      Legal, Minority, Woman, Political
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Sub-header for Related Posts List */}
-              <div className="pt-1 flex items-center justify-between text-[11px] font-bold text-[#011F39] uppercase tracking-wide">
-                <span>
-                  2. Choose Post under{' '}
-                  {cadreTier === 'district_state'
-                    ? 'District & State Units'
-                    : cadreTier === 'letter_pad'
-                      ? 'Letter Pad Posts'
-                      : 'National Level Post'}
-                  :
-                </span>
-                <span className="text-[#34516D] lowercase font-medium">
-                  {filteredCategories.length} {filteredCategories.length === 1 ? 'post' : 'posts'} available
-                </span>
-              </div>
-
-              {/* Categorized List of Post Cards */}
-              <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
-                {filteredCategories.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-slate-500 bg-white rounded-lg border border-slate-200">
-                    No posts matched your search or category filter.
-                  </div>
-                ) : (
-                  filteredCategories.map((c) => {
-                    const isCurrent = c.id === categoryId;
-                    const group = getCategoryGroup(c);
-                    const groupBadge =
-                      group === 'national'
-                        ? 'National Council'
-                        : group === 'letter_pad'
-                          ? 'Letter Pad Dignitary'
-                          : 'District & State';
-
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => {
-                          setCategoryId(c.id);
-                          setShowPostPicker(false);
-                        }}
-                        className={`w-full p-2.5 sm:p-3 rounded-xl border text-left transition flex items-center justify-between gap-3 cursor-pointer ${isCurrent
-                          ? 'bg-[#011F39] text-white border-[#011F39] ring-2 ring-[#011F39]/20 shadow-xs'
-                          : 'bg-white hover:bg-[#FAF7F0] text-[#34516D] border-[#DCE4EC] hover:border-[#06294D]'
-                          }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          {/* Selection Radio / Check Indicator */}
-                          <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 border ${isCurrent
-                            ? 'border-[#FAD465] bg-[#FAD465] text-[#011F39]'
-                            : 'border-slate-300 bg-slate-50'
-                            }`}>
-                            {isCurrent && <Check size={12} strokeWidth={3} />}
-                          </div>
-
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                              <span
-                                className={`text-[9.5px] font-extrabold uppercase px-1.5 py-0.5 rounded ${isCurrent
-                                  ? 'bg-white/20 text-[#FAD465]'
-                                  : 'bg-[#EDF2F7] text-[#06294D]'
-                                  }`}
-                              >
-                                {groupBadge}
-                              </span>
-                              <span className={`text-xs font-bold truncate ${isCurrent ? 'text-white' : 'text-[#011F39]'}`}>
-                                {c.name}
-                              </span>
-                            </div>
-                            <div className={`text-[11px] truncate ${isCurrent ? 'text-slate-300' : 'text-slate-500'}`}>
-                              {c.description || 'Standard Verification'}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <div className={`text-xs font-black ${isCurrent ? 'text-[#FAD465]' : 'text-[#06294D]'}`}>
-                            ₹{typeof c.fee === 'number' ? c.fee.toLocaleString('en-IN') : c.fee}
-                          </div>
-                          {isCurrent ? (
-                            <span className="text-[10px] text-[#FAD465] font-bold block">✓ Selected</span>
-                          ) : (
-                            <span className="text-[10px] text-slate-400 group-hover:text-[#06294D] block">Click to select</span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })
+                  <span className="text-[10px] font-bold text-[#011F39] mt-1 whitespace-nowrap">
+                    {step.label}
+                  </span>
+                </button>
+                {idx < stepMeta.length - 1 && (
+                  <div
+                    className={`flex-1 h-0.5 mx-2 -mt-4 transition-colors ${
+                      currentStep > step.num ? 'bg-[#E9B82E]' : 'bg-slate-200'
+                    }`}
+                  />
                 )}
               </div>
-            </div>
-          )}
+            ))}
+          </div>
         </div>
 
-        {/* Form Body (Scrollable) */}
+        {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
           <div ref={modalBodyRef} className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
-            {/* Global Error Banner */}
             {serverError && (
               <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
                 <AlertCircle size={15} className="text-red-600 shrink-0 mt-0.5" />
@@ -763,15 +634,80 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
               </div>
             )}
 
-            {/* ═══════════════════════════════════════════ */}
-            {/* STEP 1: Personal Information Form */}
-            {/* ═══════════════════════════════════════════ */}
+            {/* STEP 1: Personal Information */}
             {currentStep === 1 && (
-              <div className="space-y-4">
+              <div className="space-y-4 pb-12">
+                <div className="border-b border-slate-100 pb-2 flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold text-[#011F39]">Personal Information</h4>
+                    <p className="text-[11px] text-[#718096]">
+                      Fields marked with <span className="text-rose-500 font-bold">*</span> are mandatory.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Profile Photograph Upload */}
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-3.5 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/50">
+                  <div className="w-16 h-16 rounded-full bg-[#062744] border-2 border-[#FAD465] overflow-hidden flex items-center justify-center shrink-0 text-[#FAD465]">
+                    {photoDoc?.dataUri ? (
+                      <img src={photoDoc.dataUri} alt="Member preview" className="w-full h-full object-cover" />
+                    ) : (
+                      <Camera size={22} />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-bold text-[#011F39]">Profile Photograph</div>
+                    <p className="text-[11px] text-[#718096] mt-0.5">
+                      JPG or PNG up to 2 MB. Used on the official HRSJM Member ID Card.
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#062744]/30 bg-white hover:bg-slate-50 text-xs font-semibold text-[#062744] cursor-pointer transition">
+                        <Upload size={13} />
+                        <span>{photoDoc ? 'Change Photo' : 'Upload Photo'}</span>
+                        <input
+                          type="file"
+                          accept=".jpg,.jpeg,.png"
+                          className="hidden"
+                          onChange={(e) => handleFileUpload(e, setPhotoDoc, 'photoDoc', true)}
+                        />
+                      </label>
+                      {photoDoc && (
+                        <button
+                          type="button"
+                          onClick={() => setPhotoDoc(null)}
+                          className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Remove ({photoDoc.name})
+                        </button>
+                      )}
+                    </div>
+                    {errors.photoDoc && <p className="text-[11px] text-red-600 mt-1">{errors.photoDoc}</p>}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      Member ID <span className="text-[11px] font-normal text-slate-500">(optional — leave blank to auto-generate)</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. HRSJM-00004"
+                      value={membershipId}
+                      onChange={(e) => {
+                        setMembershipId(e.target.value.toUpperCase());
+                        if (errors.membershipId) setErrors((prev) => ({ ...prev, membershipId: '' }));
+                      }}
+                      className={`w-full px-3 py-2 text-xs sm:text-sm font-mono font-semibold rounded-xl border bg-white transition focus:outline-none ${
+                        errors.membershipId ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                      }`}
+                    />
+                    {errors.membershipId && <p className="text-[11px] text-red-600 mt-1">{errors.membershipId}</p>}
+                  </div>
+
                   <div>
                     <label className="block text-xs font-bold text-[#34516D] mb-1">
-                      Full Name *
+                      Full Name <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -781,56 +717,244 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
                         setFullName(e.target.value);
                         if (errors.fullName) setErrors((prev) => ({ ...prev, fullName: '' }));
                       }}
-                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${errors.fullName ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
-                        }`}
+                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                        errors.fullName ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                      }`}
                     />
                     {errors.fullName && <p className="text-[11px] text-red-600 mt-1">{errors.fullName}</p>}
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-[#34516D] mb-1">
-                      Mobile Number *
+                      Father&apos;s / Husband&apos;s Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Father's / Husband's full name"
+                      value={fatherName}
+                      onChange={(e) => setFatherName(e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
+                    />
+                  </div>
+
+                  <div>
+                    <CalendarDatePicker
+                      label="Date of Birth"
+                      required
+                      minAge={18}
+                      value={dob}
+                      onChange={(val) => {
+                        setDob(val);
+                        if (errors.dob) setErrors((prev) => ({ ...prev, dob: '' }));
+                      }}
+                      placeholder="dd-mm-yyyy"
+                      maxDate={todayIso}
+                      error={errors.dob}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      Gender <span className="text-rose-500">*</span>
+                    </label>
+                    <select
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
+                    >
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  {/* Dynamic Membership Tenure (Member Since & Valid Till) */}
+                  <div className="sm:col-span-2 p-3.5 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/60 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-[#011F39] flex items-center gap-1.5">
+                          <Calendar size={14} className="text-[#062744]" />
+                          <span>Membership Tenure <span className="text-rose-500">*</span></span>
+                        </div>
+                        <p className="text-[11px] text-[#718096]">
+                          Set from when the member joined and till when membership remains valid.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {VALIDITY_PRESETS.map((preset) => (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              setValidityPreset(preset.id);
+                              setCustomYears(String(preset.years));
+                              const base = startDate || todayIso;
+                              if (!startDate) setStartDate(base);
+                              setExpiryDate(addYearsToIso(base, preset.years));
+                              setErrors((prev) => ({ ...prev, startDate: '', expiryDate: '' }));
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                              validityPreset === preset.id
+                                ? 'bg-[#062744] text-[#FAD465] border-[#062744]'
+                                : 'bg-white text-[#34516D] border-[#DCE4EC] hover:border-[#062744]'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                        <div className="flex items-center gap-1 bg-white border border-[#DCE4EC] rounded-lg px-2 py-0.5 focus-within:border-[#062744]">
+                          <input
+                            type="number"
+                            min={1}
+                            max={100}
+                            aria-label="Custom duration in years"
+                            placeholder="Yrs"
+                            value={customYears}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              setCustomYears(raw);
+                              const yrs = parseInt(raw, 10);
+                              if (!Number.isNaN(yrs) && yrs >= 1 && yrs <= 100) {
+                                const matchingPreset = VALIDITY_PRESETS.find((p) => p.years === yrs);
+                                setValidityPreset(matchingPreset ? matchingPreset.id : 'CUSTOM');
+                                const base = startDate || todayIso;
+                                if (!startDate) setStartDate(base);
+                                setExpiryDate(addYearsToIso(base, yrs));
+                                setErrors((prev) => ({ ...prev, startDate: '', expiryDate: '' }));
+                              } else {
+                                setValidityPreset('CUSTOM');
+                              }
+                            }}
+                            className="w-11 text-[11px] font-bold text-[#011F39] bg-transparent focus:outline-none text-center"
+                          />
+                          <span className="text-[10px] font-semibold text-slate-500">Yrs</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <CalendarDatePicker
+                          label="Member Since (From)"
+                          required
+                          minDate="1950-01-01"
+                          maxDate="2100-12-31"
+                          value={startDate}
+                          onChange={(val) => {
+                            setStartDate(val);
+                            const yrs = parseInt(customYears, 10);
+                            if (val && !Number.isNaN(yrs) && yrs >= 1 && yrs <= 100 && validityPreset !== 'CUSTOM') {
+                              setExpiryDate(addYearsToIso(val, yrs));
+                            } else if (val && !Number.isNaN(yrs) && yrs >= 1 && yrs <= 100 && customYears.trim() !== '') {
+                              setExpiryDate(addYearsToIso(val, yrs));
+                            }
+                            if (errors.startDate || errors.expiryDate) {
+                              setErrors((prev) => ({ ...prev, startDate: '', expiryDate: '' }));
+                            }
+                          }}
+                          placeholder="dd-mm-yyyy"
+                          error={errors.startDate}
+                        />
+                      </div>
+
+                      <div>
+                        <CalendarDatePicker
+                          label="Valid Till (Expiry Date)"
+                          required
+                          minDate={startDate || '1950-01-01'}
+                          maxDate="2135-12-31"
+                          value={expiryDate}
+                          onChange={(val) => {
+                            setExpiryDate(val);
+                            setValidityPreset('CUSTOM');
+                            setCustomYears('');
+                            if (errors.expiryDate) setErrors((prev) => ({ ...prev, expiryDate: '' }));
+                          }}
+                          placeholder="dd-mm-yyyy"
+                          error={errors.expiryDate}
+                        />
+                      </div>
+                    </div>
+
+                    {(() => {
+                      const preview = getMembershipValidityPreview(startDate, expiryDate, todayIso);
+                      if (!preview) return null;
+                      const badgeCls =
+                        preview.tone === 'rose'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : preview.tone === 'amber'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                      return (
+                        <div className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg border ${badgeCls}`}>
+                          {preview.text}
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      Mobile Number <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="tel"
-                      placeholder="9876543210"
+                      placeholder="10-digit mobile number"
                       maxLength={10}
                       value={phone}
                       onChange={(e) => {
                         setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
                         if (errors.phone) setErrors((prev) => ({ ...prev, phone: '' }));
                       }}
-                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${errors.phone ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
-                        }`}
+                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                        errors.phone ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                      }`}
                     />
                     {errors.phone && <p className="text-[11px] text-red-600 mt-1">{errors.phone}</p>}
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-[#34516D] mb-1">
-                      Email Address (Optional)
+                      Alternate Mobile Number
                     </label>
                     <input
+                      type="tel"
+                      placeholder="Optional 10-digit number"
+                      maxLength={10}
+                      value={alternatePhone}
+                      onChange={(e) => {
+                        setAlternatePhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+                        if (errors.alternatePhone) setErrors((prev) => ({ ...prev, alternatePhone: '' }));
+                      }}
+                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                        errors.alternatePhone ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                      }`}
+                    />
+                    {errors.alternatePhone && <p className="text-[11px] text-red-600 mt-1">{errors.alternatePhone}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">Email Address</label>
+                    <input
                       type="email"
-                      placeholder="member@gmail.com"
+                      placeholder="member@example.com"
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);
                         if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
                       }}
-                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${errors.email ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
-                        }`}
+                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                        errors.email ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                      }`}
                     />
                     {errors.email && <p className="text-[11px] text-red-600 mt-1">{errors.email}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#34516D] mb-1">
-                      Educational Qualification
-                    </label>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">Educational Qualification</label>
                     <input
                       type="text"
-                      placeholder="e.g. Graduate, Advocate, 10th Pass"
+                      placeholder="e.g. Graduate, Advocate, 12th Pass"
                       value={qualification}
                       onChange={(e) => setQualification(e.target.value)}
                       className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
@@ -839,20 +963,21 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
 
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-bold text-[#34516D] mb-1">
-                      Set Account Password (Optional)
+                      Portal Login Password (Optional)
                     </label>
                     <div className="relative">
                       <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                       <input
                         type={showPassword ? 'text' : 'password'}
-                        placeholder="Min 6 characters (leave blank to set/reset later)"
+                        placeholder="Min 6 characters (leave blank for default portal setup)"
                         value={password}
                         onChange={(e) => {
                           setPassword(e.target.value);
                           if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
                         }}
-                        className={`w-full pl-9 pr-10 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${errors.password ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
-                          }`}
+                        className={`w-full pl-9 pr-10 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                          errors.password ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                        }`}
                       />
                       <button
                         type="button"
@@ -866,92 +991,55 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
                     {errors.password && <p className="text-[11px] text-red-600 mt-1">{errors.password}</p>}
                   </div>
                 </div>
-
-                {/* Personal Details Sub-section */}
-                <div className="pt-2 pb-24 border-t border-slate-100">
-                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#011F39] mb-2.5">
-                    Personal Details
-                  </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-[#718096] mb-1">Gender</label>
-                      <select
-                        value={gender}
-                        onChange={(e) => setGender(e.target.value)}
-                        className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
-                      >
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <CalendarDatePicker
-                        label="Date of Birth"
-                        value={dob}
-                        onChange={(val) => setDob(val)}
-                        placeholder="dd-mm-yyyy"
-                        maxDate={new Date().toISOString().split('T')[0]}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-[#718096] mb-1">Father / Guardian Name</label>
-                      <input
-                        type="text"
-                        placeholder="Father's Name"
-                        value={fatherName}
-                        onChange={(e) => setFatherName(e.target.value)}
-                        className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
-                      />
-                    </div>
-                  </div>
-                </div>
               </div>
             )}
 
-            {/* ═══════════════════════════════════════════ */}
-            {/* STEP 2: Address Details Form */}
-            {/* ═══════════════════════════════════════════ */}
+            {/* STEP 2: Address Information */}
             {currentStep === 2 && (
               <div className="space-y-4">
                 <div className="border-b border-slate-100 pb-2">
-                  <h4 className="text-sm font-bold text-[#011F39]">Residential & Delivery Address</h4>
+                  <h4 className="text-sm font-bold text-[#011F39]">Address Information</h4>
                   <p className="text-[11px] text-[#718096]">
-                    Physical membership welcome kit and PVC smart card will be dispatched to this location.
+                    Residential address used for ID card records and welcome kit dispatch.
                   </p>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-[#34516D] mb-1">
-                    Street Address / House No.
+                    Address <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. House 42, Green Park Road, Sector 5"
+                    placeholder="House No., Street, Landmark"
                     value={address}
                     onChange={(e) => {
                       setAddress(e.target.value);
                       if (errors.address) setErrors((prev) => ({ ...prev, address: '' }));
                     }}
-                    className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${errors.address ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
-                      }`}
+                    className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                      errors.address ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                    }`}
                   />
                   {errors.address && <p className="text-[11px] text-red-600 mt-1">{errors.address}</p>}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-xs font-bold text-[#34516D] mb-1">State</label>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      State <span className="text-rose-500">*</span>
+                    </label>
                     <select
                       value={state}
                       onChange={(e) => {
-                        setState(e.target.value);
+                        const nextState = e.target.value;
+                        setState(nextState);
                         setCity('');
+                        setStateCouncil(`${nextState} State Council`);
                         if (errors.state) setErrors((prev) => ({ ...prev, state: '' }));
                       }}
-                      className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
+                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white focus:outline-none transition ${
+                        errors.state ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                      }`}
                     >
                       {INDIAN_STATES.map((s) => (
                         <option key={s} value={s}>
@@ -959,21 +1047,27 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
                         </option>
                       ))}
                     </select>
+                    {errors.state && <p className="text-[11px] text-red-600 mt-1">{errors.state}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#34516D] mb-1">City / District</label>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      City <span className="text-rose-500">*</span>
+                    </label>
                     {citiesForState.length > 0 ? (
                       <select
                         value={city}
                         onChange={(e) => {
-                          setCity(e.target.value);
+                          const nextCity = e.target.value;
+                          setCity(nextCity);
+                          if (!district.trim()) setDistrict(nextCity);
                           if (errors.city) setErrors((prev) => ({ ...prev, city: '' }));
                         }}
-                        className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${errors.city ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
-                          }`}
+                        className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                          errors.city ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                        }`}
                       >
-                        <option value="">Select City / District</option>
+                        <option value="">Select City</option>
                         {citiesForState.map((c) => (
                           <option key={c} value={c}>
                             {c}
@@ -983,35 +1077,76 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
                     ) : (
                       <input
                         type="text"
-                        placeholder="Enter City / District"
+                        placeholder="Enter City"
                         value={city}
                         onChange={(e) => {
                           setCity(e.target.value);
                           if (errors.city) setErrors((prev) => ({ ...prev, city: '' }));
                         }}
-                        className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${errors.city ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
-                          }`}
+                        className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                          errors.city ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                        }`}
                       />
                     )}
                     {errors.city && <p className="text-[11px] text-red-600 mt-1">{errors.city}</p>}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#34516D] mb-1">Pincode</label>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      District <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Mumbai Suburban"
+                      value={district}
+                      onChange={(e) => {
+                        setDistrict(e.target.value);
+                        if (errors.district) setErrors((prev) => ({ ...prev, district: '' }));
+                      }}
+                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                        errors.district ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                      }`}
+                    />
+                    {errors.district && <p className="text-[11px] text-red-600 mt-1">{errors.district}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      PIN Code <span className="text-rose-500">*</span>
+                    </label>
                     <input
                       type="text"
                       maxLength={6}
                       placeholder="6-digit PIN"
                       value={pincode}
                       onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, '').slice(0, 6);
-                        setPincode(val);
+                        setPincode(e.target.value.replace(/\D/g, '').slice(0, 6));
                         if (errors.pincode) setErrors((prev) => ({ ...prev, pincode: '' }));
                       }}
-                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${errors.pincode ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
-                        }`}
+                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                        errors.pincode ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                      }`}
                     />
                     {errors.pincode && <p className="text-[11px] text-red-600 mt-1">{errors.pincode}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      Country <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="India"
+                      value={country}
+                      onChange={(e) => {
+                        setCountry(e.target.value);
+                        if (errors.country) setErrors((prev) => ({ ...prev, country: '' }));
+                      }}
+                      className={`w-full px-3 py-2 text-xs sm:text-sm rounded-xl border bg-white transition focus:outline-none ${
+                        errors.country ? 'border-red-400 bg-red-50/20' : 'border-[#DCE4EC] focus:border-[#06294D]'
+                      }`}
+                    />
+                    {errors.country && <p className="text-[11px] text-red-600 mt-1">{errors.country}</p>}
                   </div>
 
                   <div>
@@ -1030,171 +1165,171 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
               </div>
             )}
 
-            {/* ═══════════════════════════════════════════ */}
-            {/* STEP 3: Documents, Verification & Pledge */}
-            {/* ═══════════════════════════════════════════ */}
+            {/* STEP 3: Organization Information & Final Confirmation */}
             {currentStep === 3 && (
               <div className="space-y-4">
                 <div className="border-b border-slate-100 pb-2">
-                  <h4 className="text-sm font-bold text-[#011F39]">Document Verification & Pledge</h4>
+                  <h4 className="text-sm font-bold text-[#011F39] flex items-center gap-1.5">
+                    <Building2 size={15} className="text-[#062744]" />
+                    <span>Organization Information &amp; Confirmation</span>
+                  </h4>
                   <p className="text-[11px] text-[#718096]">
-                    Upload verification documents (PDF, JPG, PNG up to 5MB) to complete member accreditation.
+                    Specify council assignment, optional designation, and save directly into Members.
                   </p>
                 </div>
 
-                {/* 4 Document Upload Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* 1. Identity Proof */}
-                  <div className="p-3 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/40 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-bold text-[#011F39]">1. Identity Proof <span className="text-rose-500">*</span></span>
-                        <span className="text-[10px] text-slate-400">Aadhaar, Voter ID, PAN</span>
-                      </div>
-                      {identityProofDoc ? (
-                        <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
-                          <span className="truncate max-w-[170px]">{identityProofDoc.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => setIdentityProofDoc(null)}
-                            className="text-red-600 hover:underline text-[10px] ml-1 cursor-pointer"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ) : (
-                        <label className="border border-dashed border-[#DCE4EC] hover:border-[#06294D] rounded-lg p-2.5 flex items-center justify-center gap-1.5 text-xs text-slate-600 cursor-pointer bg-white transition">
-                          <Upload size={13} className="text-[#06294D]" />
-                          <span>Select Identity Proof File</span>
-                          <input
-                            type="file"
-                            accept=".pdf,.jpg,.jpeg,.png"
-                            className="hidden"
-                            onChange={(e) => handleFileUpload(e, setIdentityProofDoc)}
-                          />
-                        </label>
-                      )}
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">State Council</label>
+                    <input
+                      type="text"
+                      placeholder={`e.g. ${state || 'Maharashtra'} State Council`}
+                      value={stateCouncil}
+                      onChange={(e) => setStateCouncil(e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
+                    />
                   </div>
 
-                  {/* 2. Address Proof */}
-                  <div className="p-3 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/40 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-bold text-[#011F39]">2. Address Proof <span className="text-rose-500">*</span></span>
-                        <span className="text-[10px] text-slate-400">Ration Card, Electricity</span>
-                      </div>
-                      {addressProofDoc ? (
-                        <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
-                          <span className="truncate max-w-[170px]">{addressProofDoc.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => setAddressProofDoc(null)}
-                            className="text-red-600 hover:underline text-[10px] ml-1 cursor-pointer"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ) : (
-                        <label className="border border-dashed border-[#DCE4EC] hover:border-[#06294D] rounded-lg p-2.5 flex items-center justify-center gap-1.5 text-xs text-slate-600 cursor-pointer bg-white transition">
-                          <Upload size={13} className="text-[#06294D]" />
-                          <span>Select Address Proof File</span>
-                          <input
-                            type="file"
-                            accept=".pdf,.jpg,.jpeg,.png"
-                            className="hidden"
-                            onChange={(e) => handleFileUpload(e, setAddressProofDoc)}
-                          />
-                        </label>
-                      )}
-                    </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">District / Local Council</label>
+                    <input
+                      type="text"
+                      placeholder={`e.g. ${district || city || 'Mumbai'} District Council`}
+                      value={districtCouncil}
+                      onChange={(e) => setDistrictCouncil(e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
+                    />
                   </div>
 
-                  {/* 3. Qualification Proof */}
-                  <div className="p-3 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/40 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-bold text-[#011F39]">3. Qualification Proof</span>
-                        <span className="text-[10px] text-slate-400">(Optional) Degree / 10th</span>
-                      </div>
-                      {qualificationDoc ? (
-                        <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
-                          <span className="truncate max-w-[170px]">{qualificationDoc.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => setQualificationDoc(null)}
-                            className="text-red-600 hover:underline text-[10px] ml-1 cursor-pointer"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ) : (
-                        <label className="border border-dashed border-[#DCE4EC] hover:border-[#06294D] rounded-lg p-2.5 flex items-center justify-center gap-1.5 text-xs text-slate-600 cursor-pointer bg-white transition">
-                          <Upload size={13} className="text-[#06294D]" />
-                          <span>Select Qualification Proof File</span>
-                          <input
-                            type="file"
-                            accept=".pdf,.jpg,.jpeg,.png"
-                            className="hidden"
-                            onChange={(e) => handleFileUpload(e, setQualificationDoc)}
-                          />
-                        </label>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 4. Photograph */}
-                  <div className="p-3 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/40 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-bold text-[#011F39]">4. Photograph <span className="text-rose-500">*</span></span>
-                        <span className="text-[10px] text-slate-400">Passport Photo</span>
-                      </div>
-                      {photoDoc ? (
-                        <div className="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
-                          <span className="truncate max-w-[170px]">{photoDoc.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => setPhotoDoc(null)}
-                            className="text-red-600 hover:underline text-[10px] ml-1 cursor-pointer"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ) : (
-                        <label className="border border-dashed border-[#DCE4EC] hover:border-[#06294D] rounded-lg p-2.5 flex items-center justify-center gap-1.5 text-xs text-slate-600 cursor-pointer bg-white transition">
-                          <Upload size={13} className="text-[#06294D]" />
-                          <span>Select Photograph File</span>
-                          <input
-                            type="file"
-                            accept=".jpg,.jpeg,.png"
-                            className="hidden"
-                            onChange={(e) => handleFileUpload(e, setPhotoDoc)}
-                          />
-                        </label>
-                      )}
-                    </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      Designation (if applicable)
+                    </label>
+                    {positions.length > 0 ? (
+                      <select
+                        value={designation}
+                        onChange={(e) => setDesignation(e.target.value)}
+                        className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
+                      >
+                        <option value="">General Member / Not Applicable</option>
+                        {positions.map((pos) => (
+                          <option key={pos.id} value={pos.name}>
+                            {pos.name}{pos.note ? ` (${pos.note})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        placeholder="e.g. District Coordinator, Legal Advisor"
+                        value={designation}
+                        onChange={(e) => setDesignation(e.target.value)}
+                        className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
+                      />
+                    )}
                   </div>
                 </div>
 
-                {/* Administrative Controls & Member Summary */}
-                <div className="p-3.5 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/60 space-y-3">
-                  <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/80">
-                    <span className="font-bold text-[#011F39]">Enrollment Candidate:</span>
-                    <span className="font-semibold text-[#06294D]">
-                      {fullName || 'Name not entered'} ({phone || 'No phone'})
-                    </span>
+                {/* Optional Supporting KYC Documents */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="p-2.5 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/40">
+                    <div className="text-[11px] font-bold text-[#011F39] mb-1">Identity Proof (Optional)</div>
+                    {identityProofDoc ? (
+                      <div className="flex items-center justify-between text-[11px] text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
+                        <span className="truncate">{identityProofDoc.name}</span>
+                        <button type="button" onClick={() => setIdentityProofDoc(null)} className="text-rose-600 ml-1 cursor-pointer">
+                          ×
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center gap-1 p-1.5 border border-dashed border-[#DCE4EC] rounded-lg text-[11px] text-slate-600 bg-white cursor-pointer hover:border-[#06294D]">
+                        <Upload size={12} />
+                        <span>Upload File</span>
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          className="hidden"
+                          onChange={(e) => handleFileUpload(e, setIdentityProofDoc, 'identityProofDoc')}
+                        />
+                      </label>
+                    )}
                   </div>
 
-                  <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-[#011F39]">
-                    <input
-                      type="checkbox"
-                      checked={autoActivate}
-                      onChange={(e) => setAutoActivate(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#06294D] accent-[#011F39]"
-                    />
-                    <span>Auto-Activate Membership Immediately</span>
-                  </label>
+                  <div className="p-2.5 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/40">
+                    <div className="text-[11px] font-bold text-[#011F39] mb-1">Address Proof (Optional)</div>
+                    {addressProofDoc ? (
+                      <div className="flex items-center justify-between text-[11px] text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
+                        <span className="truncate">{addressProofDoc.name}</span>
+                        <button type="button" onClick={() => setAddressProofDoc(null)} className="text-rose-600 ml-1 cursor-pointer">
+                          ×
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center gap-1 p-1.5 border border-dashed border-[#DCE4EC] rounded-lg text-[11px] text-slate-600 bg-white cursor-pointer hover:border-[#06294D]">
+                        <Upload size={12} />
+                        <span>Upload File</span>
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          className="hidden"
+                          onChange={(e) => handleFileUpload(e, setAddressProofDoc, 'addressProofDoc')}
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  <div className="p-2.5 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/40">
+                    <div className="text-[11px] font-bold text-[#011F39] mb-1">Qualification (Optional)</div>
+                    {qualificationDoc ? (
+                      <div className="flex items-center justify-between text-[11px] text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
+                        <span className="truncate">{qualificationDoc.name}</span>
+                        <button type="button" onClick={() => setQualificationDoc(null)} className="text-rose-600 ml-1 cursor-pointer">
+                          ×
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center gap-1 p-1.5 border border-dashed border-[#DCE4EC] rounded-lg text-[11px] text-slate-600 bg-white cursor-pointer hover:border-[#06294D]">
+                        <Upload size={12} />
+                        <span>Upload File</span>
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          className="hidden"
+                          onChange={(e) => handleFileUpload(e, setQualificationDoc, 'qualificationDoc')}
+                        />
+                      </label>
+                    )}
+                  </div>
+                </div>
+
+                {/* Review Summary & Admin Notes */}
+                <div className="p-3.5 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/70 space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                    <div>
+                      <span className="text-slate-500">Member:</span>{' '}
+                      <strong className="text-[#011F39]">{fullName}</strong> ({phone})
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Member ID:</span>{' '}
+                      <strong className="font-mono text-[#011F39]">{membershipId.trim() || 'Auto-generated'}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Location:</span>{' '}
+                      <strong className="text-[#011F39]">{city}, {state}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Status:</span>{' '}
+                      <strong className={expiryDate < todayIso ? 'text-rose-600' : 'text-emerald-700'}>
+                        {expiryDate < todayIso ? 'Inactive (Expired)' : 'Active (Direct Enrollment)'}
+                      </strong>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="text-slate-500">Tenure:</span>{' '}
+                      <strong className="text-[#011F39]">
+                        {startDate || '—'} → {expiryDate || '—'}
+                      </strong>
+                    </div>
+                  </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-[#34516D] mb-1">
@@ -1202,7 +1337,7 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Enrolled directly at district headquarters camp..."
+                      placeholder="e.g. Enrolled directly at district office..."
                       value={adminNotes}
                       onChange={(e) => setAdminNotes(e.target.value)}
                       className="w-full px-3 py-1.5 text-xs rounded-lg border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D] transition"
@@ -1210,34 +1345,25 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
                   </div>
                 </div>
 
-                {/* Mandatory Declarations & Member Pledge */}
-                <div className="p-3.5 rounded-xl border border-[#DCE4EC] bg-white space-y-2.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#06294D] block">
-                    Mandatory Declarations &amp; Member Pledge
-                  </span>
-
-                  <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#34516D]">
+                {/* Declarations */}
+                <div className="p-3 rounded-xl border border-[#DCE4EC] bg-white space-y-2">
+                  <label className="flex items-start gap-2 cursor-pointer text-xs text-[#34516D]">
                     <input
                       type="checkbox"
                       checked={agreedConstitution}
                       onChange={(e) => setAgreedConstitution(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#06294D] accent-[#011F39] mt-0.5"
+                      className="w-4 h-4 rounded accent-[#062744] mt-0.5"
                     />
-                    <span>
-                      I verify that the candidate agrees to the <strong>Terms &amp; Conditions</strong> and Constitution of HRSJM.
-                    </span>
+                    <span>I verify that the member agrees to the Terms &amp; Constitution of HRSJM.</span>
                   </label>
-
-                  <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#34516D]">
+                  <label className="flex items-start gap-2 cursor-pointer text-xs text-[#34516D]">
                     <input
                       type="checkbox"
                       checked={agreedVerification}
                       onChange={(e) => setAgreedVerification(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#06294D] accent-[#011F39] mt-0.5"
+                      className="w-4 h-4 rounded accent-[#062744] mt-0.5"
                     />
-                    <span>
-                      I solemn pledge that the enrolled member agrees to uphold the Constitution of India and the human rights mission of HRSJM.
-                    </span>
+                    <span>I confirm all entered member details are verified for direct active enrollment.</span>
                   </label>
                 </div>
               </div>
@@ -1272,39 +1398,25 @@ export const AddMemberModal: React.FC<AddMemberModalProps> = ({
                 Step {currentStep} of 3
               </span>
 
-              {currentStep === 1 && (
+              {currentStep < 3 ? (
                 <button
-                  key="modal-step1-next"
                   type="button"
                   onClick={handleNext}
-                  className="px-5 py-2.5 rounded-xl bg-[#011F39] hover:bg-[#06294D] text-[#FAD465] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="px-5 py-2.5 rounded-xl bg-[#062744] hover:bg-[#011F39] text-[#FAD465] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
-                  <span>Next: Address Details</span>
+                  <span>
+                    {currentStep === 1 ? 'Next: Address Info' : 'Next: Organization Info'}
+                  </span>
                   <ArrowRight size={14} />
                 </button>
-              )}
-
-              {currentStep === 2 && (
+              ) : (
                 <button
-                  key="modal-step2-next"
-                  type="button"
-                  onClick={handleNext}
-                  className="px-5 py-2.5 rounded-xl bg-[#011F39] hover:bg-[#06294D] text-[#FAD465] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-                >
-                  <span>Next: Documents & Pledge</span>
-                  <ArrowRight size={14} />
-                </button>
-              )}
-
-              {currentStep === 3 && (
-                <button
-                  key="modal-step3-submit"
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-xl bg-[#011F39] hover:bg-[#06294D] text-[#FAD465] text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-[#062744] hover:bg-[#011F39] text-[#FAD465] border border-[#FAD465]/60 text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
                 >
                   <CheckCircle2 size={16} />
-                  <span>{isSubmitting ? 'Registering Member...' : 'Register Member'}</span>
+                  <span>{isSubmitting ? 'Saving Member...' : 'Save Member'}</span>
                 </button>
               )}
             </div>

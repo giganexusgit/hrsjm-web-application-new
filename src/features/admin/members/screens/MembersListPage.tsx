@@ -2,6 +2,9 @@ import type React from 'react';
 import { useState, useMemo, useSyncExternalStore, useEffect } from 'react';
 import {
   UserCheck,
+  UserPlus,
+  CheckCircle2,
+  X,
   Download,
   AlertCircle,
   ChevronLeft,
@@ -66,6 +69,7 @@ export const MembersListPage: React.FC = () => {
   const [editModalMember, setEditModalMember] = useState<Member | null>(null);
   const [printApplication, setPrintApplication] = useState<MembershipApplicationItem | null>(null);
   const [addModalVisible, setAddModalVisible] = useState(false);
+  const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [confirmationModal, setConfirmationModal] = useState<{
     visible: boolean;
@@ -87,8 +91,18 @@ export const MembersListPage: React.FC = () => {
     membersStore.fetchMembers();
   }, []);
 
-  // Compute live statistics
+  useEffect(() => {
+    if (!successBanner) return;
+    const timer = window.setTimeout(() => setSuccessBanner(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [successBanner]);
+
+  // Compute live statistics (prefer backend aggregate stats when available)
   const stats = useMemo(() => {
+    if (storeSnapshot.stats && storeSnapshot.stats.total >= members.length) {
+      return storeSnapshot.stats;
+    }
+
     let active = 0;
     let expiringSoon = 0;
     let inactive = 0;
@@ -112,7 +126,7 @@ export const MembersListPage: React.FC = () => {
       inactive,
       pending,
     };
-  }, [members]);
+  }, [members, storeSnapshot.stats]);
 
   // Filtered & Sorted Members List
   const filteredMembers = useMemo(() => {
@@ -337,24 +351,20 @@ export const MembersListPage: React.FC = () => {
         </div>
 
         {/* Global Page Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+          <button
+            type="button"
+            onClick={() => setAddModalVisible(true)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-[13px] font-bold rounded-lg border border-[#E9B82E] bg-[#FAD465] hover:bg-[#E9B82E] text-[#011F39] shadow-xs transition cursor-pointer whitespace-nowrap w-full sm:w-auto"
+          >
+            <UserPlus size={15} />
+            <span>Add Member</span>
+          </button>
           <button
             type="button"
             onClick={handleExportPrintingCsv}
             title="Export exact 9-field sequence for ID card printing vendor"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '9px 14px',
-              fontSize: '13px',
-              fontWeight: 600,
-              borderRadius: '8px',
-              border: '1px solid #011F39',
-              backgroundColor: '#011F39',
-              color: '#FAD465',
-              cursor: 'pointer',
-            }}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-[13px] font-semibold rounded-lg border border-[#011F39] bg-[#011F39] hover:bg-[#062744] text-[#FAD465] transition cursor-pointer whitespace-nowrap flex-1 sm:flex-none"
           >
             <Download size={14} />
             <span>Export for Printing</span>
@@ -362,25 +372,30 @@ export const MembersListPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '9px 14px',
-              fontSize: '13px',
-              fontWeight: 500,
-              borderRadius: '8px',
-              border: '1px solid #D1D5DB',
-              backgroundColor: '#FFFFFF',
-              color: '#374151',
-              cursor: 'pointer',
-            }}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-[13px] font-medium rounded-lg border border-[#D1D5DB] bg-white hover:bg-slate-50 text-[#374151] transition cursor-pointer whitespace-nowrap flex-1 sm:flex-none"
           >
             <Download size={14} />
             <span>Export CSV</span>
           </button>
         </div>
       </div>
+
+      {successBanner && (
+        <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+            <span className="truncate">{successBanner}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccessBanner(null)}
+            className="p-1 text-emerald-600 hover:text-emerald-800 rounded-md cursor-pointer shrink-0"
+            aria-label="Dismiss notification"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {/* Top 4 KPI Statistics Cards */}
       <MembersStatsCards
@@ -689,6 +704,15 @@ export const MembersListPage: React.FC = () => {
         visible={addModalVisible}
         onClose={() => setAddModalVisible(false)}
         categories={categories}
+        onCreated={(created) => {
+          setSelectedTab('ALL');
+          setCurrentPage(1);
+          setSuccessBanner(
+            created
+              ? `Member "${created.name}" (${created.membershipId}) saved successfully.`
+              : 'New member registered successfully.'
+          );
+        }}
       />
 
       <EditMemberModal

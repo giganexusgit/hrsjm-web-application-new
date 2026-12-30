@@ -104,17 +104,6 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
     Math.floor(initialYearMonth.year / 10) * 10
   );
 
-  // Keep decade aligned with viewYear
-  useEffect(() => {
-    setDecadeStart(Math.floor(viewYear / 10) * 10);
-  }, [viewYear]);
-
-  // Reset view mode on popover close
-  useEffect(() => {
-    if (!isOpen) {
-      setViewMode('days');
-    }
-  }, [isOpen]);
 
   // Click outside and Escape key listener
   useEffect(() => {
@@ -140,10 +129,13 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
     };
   }, [isOpen]);
 
-  // Generate Year & Decade options
+  // Generate Year & Decade options dynamically from minDate..effectiveMaxDate
   const startYear = parseInt(minDate.split('-')[0], 10) || 1920;
   const startDecade = Math.floor(startYear / 10) * 10;
-  const currentDecade = Math.floor(CURRENT_YEAR / 10) * 10;
+  const maxYear = effectiveMaxDate
+    ? parseInt(effectiveMaxDate.split('-')[0], 10) || CURRENT_YEAR
+    : CURRENT_YEAR;
+  const maxDecade = Math.floor(maxYear / 10) * 10;
 
   // 12-year grid for decade view: from (decadeStart - 1) to (decadeStart + 10)
   const decadeGridYears = useMemo(() => {
@@ -154,10 +146,11 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
       isUnderAge: boolean;
     }> = [];
     for (let y = decadeStart - 1; y <= decadeStart + 10; y++) {
-      const isSelectable = y >= startYear && y <= CURRENT_YEAR;
-      const isUnderAge = effectiveMaxDate
-        ? y > parseInt(effectiveMaxDate.split('-')[0], 10)
-        : false;
+      const isSelectable = y >= startYear && y <= maxYear;
+      const isUnderAge =
+        Boolean(minAge && minAge > 0) && effectiveMaxDate
+          ? y > parseInt(effectiveMaxDate.split('-')[0], 10)
+          : false;
       list.push({
         year: y,
         isCurrentDecade: y >= decadeStart && y <= decadeStart + 9,
@@ -166,16 +159,16 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
       });
     }
     return list;
-  }, [decadeStart, startYear, effectiveMaxDate]);
+  }, [decadeStart, startYear, maxYear, effectiveMaxDate, minAge]);
 
   // Available decades for direct switching
   const availableDecades = useMemo(() => {
     const list: number[] = [];
-    for (let d = currentDecade; d >= startDecade; d -= 10) {
+    for (let d = maxDecade; d >= startDecade; d -= 10) {
       list.push(d);
     }
     return list;
-  }, [currentDecade, startDecade]);
+  }, [maxDecade, startDecade]);
 
   // Calculate days in current view month
   const calendarDays = useMemo(() => {
@@ -247,8 +240,9 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
   // Navigate months
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
+      if (viewYear <= startYear) return;
       setViewMonth(11);
-      setViewYear((y) => y - 1);
+      setViewYear((y) => Math.max(startYear, y - 1));
     } else {
       setViewMonth((m) => m - 1);
     }
@@ -256,8 +250,9 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
 
   const handleNextMonth = () => {
     if (viewMonth === 11) {
+      if (viewYear >= maxYear) return;
       setViewMonth(0);
-      setViewYear((y) => y + 1);
+      setViewYear((y) => Math.min(maxYear, y + 1));
     } else {
       setViewMonth((m) => m + 1);
     }
@@ -311,10 +306,14 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
         onClick={() => {
           if (!disabled) {
             // When opening, ensure view centers on current value if present
-            if (!isOpen && value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-              const [y, m] = value.split('-').map(Number);
-              setViewYear(y);
-              setViewMonth(m - 1);
+            if (!isOpen) {
+              setViewMode('days');
+              if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                const [y, m] = value.split('-').map(Number);
+                setViewYear(y);
+                setViewMonth(m - 1);
+                setDecadeStart(Math.floor(y / 10) * 10);
+              }
             }
             setIsOpen(!isOpen);
           }
@@ -322,6 +321,15 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
         onKeyDown={(e) => {
           if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
+            if (!isOpen) {
+              setViewMode('days');
+              if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                const [y, m] = value.split('-').map(Number);
+                setViewYear(y);
+                setViewMonth(m - 1);
+                setDecadeStart(Math.floor(y / 10) * 10);
+              }
+            }
             setIsOpen(!isOpen);
           }
         }}
@@ -343,7 +351,7 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
               <span className="text-sm font-semibold text-slate-900 tracking-wide font-mono">
                 {formatDateToDMY(value)}
               </span>
-              {calculatedApplicantAge !== null && (
+              {Boolean(minAge && minAge > 0) && calculatedApplicantAge !== null && (
                 <span className="text-[11px] font-medium text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full">
                   {calculatedApplicantAge} yrs
                 </span>
@@ -493,9 +501,10 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
               <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setViewYear((y) => y - 1)}
+                  onClick={() => setViewYear((y) => Math.max(startYear, y - 1))}
+                  disabled={viewYear <= startYear}
                   aria-label="Previous Year"
-                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#011F39] transition cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#011F39] disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
                 >
                   <ChevronLeft size={18} />
                 </button>
@@ -514,9 +523,10 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setViewYear((y) => y + 1)}
+                  onClick={() => setViewYear((y) => Math.min(maxYear, y + 1))}
+                  disabled={viewYear >= maxYear}
                   aria-label="Next Year"
-                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#011F39] transition cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#011F39] disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
                 >
                   <ChevronRight size={18} />
                 </button>
@@ -574,8 +584,8 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setDecadeStart((d) => Math.min(currentDecade, d + 10))}
-                  disabled={decadeStart >= currentDecade}
+                  onClick={() => setDecadeStart((d) => Math.min(maxDecade, d + 10))}
+                  disabled={decadeStart >= maxDecade}
                   aria-label="Next Decade"
                   className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#011F39] disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
                 >
@@ -686,6 +696,21 @@ export const CalendarDatePicker: React.FC<CalendarDatePickerProps> = ({
               >
                 <Clock size={12} />
                 <span>18 Years Cutoff</span>
+              </button>
+            ) : TODAY_ISO >= minDate && (!effectiveMaxDate || TODAY_ISO <= effectiveMaxDate) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const [y, m] = TODAY_ISO.split('-').map(Number);
+                  setViewYear(y);
+                  setViewMonth(m - 1);
+                  setDecadeStart(Math.floor(y / 10) * 10);
+                  handleSelectDate(TODAY_ISO);
+                }}
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#011F39] bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-200 transition cursor-pointer"
+              >
+                <Clock size={12} />
+                <span>Today</span>
               </button>
             ) : (
               <span className="text-[11px] text-slate-400">Select Date</span>

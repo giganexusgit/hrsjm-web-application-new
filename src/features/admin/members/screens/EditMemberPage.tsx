@@ -7,6 +7,23 @@ import { membersService } from '../services/membersService';
 import { authService } from '@/features/auth/services/authService';
 import { STANDARD_MEMBERSHIP_CATEGORIES } from '../data/membersFixtures';
 import type { Member, MembershipCategoryItem } from '../types/members.types';
+import { CalendarDatePicker } from '@/components/common/CalendarDatePicker';
+import { calculateAge } from '@/utils/age';
+
+function getLocalTodayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function normalizeToIsoDate(raw?: string | null): string {
+  if (!raw) return '';
+  const trimmed = String(raw).trim();
+  if (!trimmed) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return trimmed.slice(0, 10);
+  const dmy = trimmed.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  return trimmed;
+}
 
 interface EditMemberPageFormProps {
   member: Member;
@@ -19,8 +36,9 @@ const EditMemberPageForm: React.FC<EditMemberPageFormProps> = ({ member, categor
   const [fullName, setFullName] = useState(member.name || '');
   const [phone, setPhone] = useState(member.phone && member.phone !== '—' ? member.phone : '');
   const [email, setEmail] = useState(member.email && member.email !== '—' ? member.email : '');
+  const [todayIso] = useState(() => getLocalTodayIso());
   const [gender, setGender] = useState(member.gender || 'Male');
-  const [dob, setDob] = useState(member.dob || '');
+  const [dob, setDob] = useState(() => normalizeToIsoDate(member.dob));
   const [qualification, setQualification] = useState(member.qualification || '');
   const [fatherName, setFatherName] = useState(member.fatherName || '');
   const [address, setAddress] = useState(member.address || '');
@@ -41,6 +59,11 @@ const EditMemberPageForm: React.FC<EditMemberPageFormProps> = ({ member, categor
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
     if (!cleanPhone || cleanPhone.length !== 10) {
       setErrorMsg('Mobile number must be exactly 10 digits.');
+      return;
+    }
+
+    if (dob && (calculateAge(dob) ?? 0) < 18) {
+      setErrorMsg('Member must be at least 18 years old.');
       return;
     }
 
@@ -178,12 +201,16 @@ const EditMemberPageForm: React.FC<EditMemberPageFormProps> = ({ member, categor
           </div>
 
           <div>
-            <label style={labelStyle}>Date of Birth</label>
-            <input
-              type="date"
+            <CalendarDatePicker
+              label="Date of Birth"
+              minAge={18}
+              maxDate={todayIso}
               value={dob}
-              onChange={(e) => setDob(e.target.value)}
-              style={inputStyle}
+              onChange={(val) => {
+                setDob(val);
+                if (errorMsg) setErrorMsg('');
+              }}
+              placeholder="dd-mm-yyyy"
             />
           </div>
 

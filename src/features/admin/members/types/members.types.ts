@@ -38,6 +38,7 @@ export interface Member {
   userId?: string;
   name: string;
   phone: string;
+  alternatePhone?: string;
   email: string;
   /** Display membership number, e.g. HRSJM202600123. */
   membershipId: string;
@@ -52,7 +53,11 @@ export interface Member {
   signatureUrl?: string;
   categoryName?: string;
   categoryId?: string;
+  membershipType?: string;
+  paymentStatus?: string;
   designation?: string;
+  stateCouncil?: string;
+  districtCouncil?: string;
   jurisdiction?: string;
   amount?: number | string;
   gender?: string;
@@ -61,8 +66,10 @@ export interface Member {
   fatherName?: string;
   address?: string;
   city?: string;
+  district?: string;
   state?: string;
   pincode?: string;
+  country?: string;
   kitFulfillment?: KitFulfillmentData;
   documents?: MemberDocumentItem[];
   adminNotes?: string;
@@ -90,28 +97,48 @@ export interface MembershipCategoryItem {
 }
 
 export interface CreateMemberPayload {
-  category_id: string;
+  category_id?: string;
   full_name: string;
   mobile_number: string;
   email?: string;
   password?: string;
+  avatar?: string;
+  membership_number?: string;
+  status?: 'ACTIVE' | 'EXPIRED' | 'SUSPENDED' | 'PENDING';
+  start_date?: string;
+  expiry_date?: string;
+  membership_position?: string;
+  membership_type?: string;
+  payment_status?: 'SUCCESS' | 'PENDING' | 'EXEMPT';
+  payment_amount?: number;
   personal_details?: {
     dob?: string;
     gender?: string;
     qualification?: string;
     father_name?: string;
+    alternate_mobile?: string;
     address?: string;
     city?: string;
+    district?: string;
     state?: string;
     pincode?: string;
+    country?: string;
+    state_council?: string;
+    district_council?: string;
+    designation?: string;
+    avatar?: string;
   };
+  application_data?: Record<string, unknown>;
   documents?: {
     id: string;
     name: string;
+    title?: string;
+    fileName?: string;
     type: string;
     fileSize: string;
     uploadedAt: string;
     url?: string;
+    uri?: string;
   }[];
   admin_notes?: string;
   auto_activate?: boolean;
@@ -119,6 +146,8 @@ export interface CreateMemberPayload {
 
 export interface UpdateMemberPayload {
   category_id?: string;
+  start_date?: string;
+  expiry_date?: string;
   application_data?: {
     full_name?: string;
     mobile_number?: string;

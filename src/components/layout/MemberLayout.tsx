@@ -80,52 +80,69 @@ export const MemberLayout: React.FC = () => {
         />
 
         {/* Expiry Warning Banners (Below Header, before content) */}
-        {member.isExpired ? (
-          <div style={styles.expiredBanner}>
-            <div style={styles.bannerInner}>
-              <div style={styles.bannerLeft}>
-                <AlertTriangle size={18} color="#DC2626" />
-                <span style={styles.bannerText}>
-                  <strong>Membership Expired:</strong> Your membership term expired on{' '}
-                  {new Date(member.validUpto).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })}
-                  . Renew immediately to restore active status and member privileges.
-                </span>
+        {(() => {
+          const parsedExpiry = member.validUpto ? new Date(member.validUpto) : null;
+          const formattedExpiry =
+            parsedExpiry && !Number.isNaN(parsedExpiry.getTime())
+              ? parsedExpiry.toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })
+              : null;
+
+          if (member.isExpired) {
+            return (
+              <div style={styles.expiredBanner}>
+                <div style={styles.bannerInner}>
+                  <div style={styles.bannerLeft}>
+                    <AlertTriangle size={18} color="#DC2626" />
+                    <span style={styles.bannerText}>
+                      <strong>Membership Expired:</strong> Your membership term{' '}
+                      {formattedExpiry ? `expired on ${formattedExpiry}` : 'has expired'}.
+                      {' '}Renew immediately to restore active status and member privileges.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    style={styles.bannerBtnDanger}
+                    onClick={() => navigate('/member/renew')}
+                  >
+                    <span>Renew Membership</span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                style={styles.bannerBtnDanger}
-                onClick={() => navigate('/member/renew')}
-              >
-                <span>Renew Membership</span>
-                <ArrowRight size={14} />
-              </button>
-            </div>
-          </div>
-        ) : member.isExpiringSoon ? (
-          <div style={styles.expiringBanner}>
-            <div style={styles.bannerInner}>
-              <div style={styles.bannerLeft}>
-                <AlertTriangle size={18} color="#D97706" />
-                <span style={styles.bannerText}>
-                  <strong>Renewal Window Open:</strong> Your membership expires in{' '}
-                  <strong>{member.daysRemaining} days</strong> ({member.validUpto}). Renew today to maintain continuity.
-                </span>
+            );
+          }
+
+          if (member.isExpiringSoon) {
+            return (
+              <div style={styles.expiringBanner}>
+                <div style={styles.bannerInner}>
+                  <div style={styles.bannerLeft}>
+                    <AlertTriangle size={18} color="#D97706" />
+                    <span style={styles.bannerText}>
+                      <strong>Renewal Window Open:</strong> Your membership expires in{' '}
+                      <strong>{member.daysRemaining} days</strong>
+                      {formattedExpiry ? ` (${formattedExpiry})` : ''}. Renew today to maintain continuity.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    style={styles.bannerBtnWarning}
+                    onClick={() => navigate('/member/renew')}
+                  >
+                    <span>Renew Early</span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                style={styles.bannerBtnWarning}
-                onClick={() => navigate('/member/renew')}
-              >
-                <span>Renew Early</span>
-                <ArrowRight size={14} />
-              </button>
-            </div>
-          </div>
-        ) : null}
+            );
+          }
+
+          return null;
+        })()}
 
         {/* Dynamic Page Outlet with Responsive Container */}
         <main style={styles.contentArea}>

@@ -23,6 +23,7 @@ export const MemberConfirmationModal: React.FC<MemberConfirmationModalProps> = (
 }) => {
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionError, setActionError] = useState('');
   const [resultPass, setResultPass] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -36,13 +37,17 @@ export const MemberConfirmationModal: React.FC<MemberConfirmationModalProps> = (
 
   const handleAction = async () => {
     setIsSubmitting(true);
+    setActionError('');
     try {
       const res = await onConfirm(notes);
       if (type === 'RESET_PASSWORD' && res?.tempPass) {
         setResultPass(res.tempPass);
       } else {
+        setNotes('');
         onClose();
       }
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : 'Action failed. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -267,6 +272,23 @@ export const MemberConfirmationModal: React.FC<MemberConfirmationModalProps> = (
                       boxSizing: 'border-box',
                     }}
                   />
+                </div>
+              )}
+
+              {actionError && (
+                <div
+                  style={{
+                    marginBottom: '14px',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    backgroundColor: '#FEF2F2',
+                    border: '1px solid #FECACA',
+                    color: '#B91C1C',
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                  }}
+                >
+                  {actionError}
                 </div>
               )}
 

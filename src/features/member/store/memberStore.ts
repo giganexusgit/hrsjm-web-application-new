@@ -6,8 +6,6 @@ import type {
 } from '../types/member.types';
 import {
   INITIAL_DEV_MEMBER,
-  EXPIRING_DEV_MEMBER,
-  EXPIRED_DEV_MEMBER,
   MEMBER_RENEWAL_PACKAGES,
   INITIAL_MEMBER_PASSBOOK,
 } from '../data/memberFixtures';
@@ -122,6 +120,21 @@ class MemberStore {
   }
 
   private recalculateValidity(): void {
+    if (!this.member.validUpto) {
+      this.member.daysRemaining = 0;
+      this.member.isExpired = this.member.status === 'EXPIRED';
+      this.member.isExpiringSoon = this.member.status === 'EXPIRING_SOON';
+      return;
+    }
+
+    const parsedTime = new Date(this.member.validUpto).getTime();
+    if (Number.isNaN(parsedTime)) {
+      this.member.daysRemaining = 0;
+      this.member.isExpired = this.member.status === 'EXPIRED';
+      this.member.isExpiringSoon = this.member.status === 'EXPIRING_SOON';
+      return;
+    }
+
     const days = calculateDaysRemaining(this.member.validUpto);
     this.member.daysRemaining = days;
     this.member.isExpired = days <= 0;
@@ -519,13 +532,29 @@ class MemberStore {
    * Developer helper to switch between Active, Expiring, and Expired states
    */
   public setDevMemberState = (mode: 'active' | 'expiring' | 'expired'): void => {
-    if (mode === 'active') {
-      this.member = { ...INITIAL_DEV_MEMBER };
-    } else if (mode === 'expiring') {
-      this.member = { ...EXPIRING_DEV_MEMBER };
-    } else if (mode === 'expired') {
-      this.member = { ...EXPIRED_DEV_MEMBER };
-    }
+    const daysByMode: Record<'active' | 'expiring' | 'expired', number> = {
+      active: 56,
+      expiring: 18,
+      expired: -36,
+    };
+    const targetExpiry = new Date(Date.now() + daysByMode[mode] * 24 * 60 * 60 * 1000);
+    const fallbackJoin = new Date(targetExpiry);
+    fallbackJoin.setFullYear(fallbackJoin.getFullYear() - 1);
+
+    this.member = {
+      ...this.member,
+      membershipNumber: this.member.membershipNumber || 'HRSJM-DEV-0001',
+      fullName: this.member.fullName || 'HRSJM Member',
+      validFrom: this.member.validFrom || fallbackJoin.toISOString(),
+      joiningDate: this.member.joiningDate || fallbackJoin.toISOString(),
+      validUpto: targetExpiry.toISOString(),
+      status:
+        mode === 'active'
+          ? 'ACTIVE'
+          : mode === 'expiring'
+          ? 'EXPIRING_SOON'
+          : 'EXPIRED',
+    };
     this.notify();
   };
 }

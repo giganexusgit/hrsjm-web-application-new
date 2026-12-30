@@ -511,11 +511,7 @@ class UsersStore {
     }
 
     try {
-      try {
-        await usersService.updateUserStatus(id, status);
-      } catch {
-        // Fallback for offline update
-      }
+      await usersService.updateUserStatus(id, status);
 
       this.users[idx] = {
         ...this.users[idx],

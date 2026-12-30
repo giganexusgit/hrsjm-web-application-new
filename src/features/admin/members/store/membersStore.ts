@@ -78,15 +78,15 @@ export function mapBackendMembershipToMember(
 
   const rawNum = (backend.membership_number || appData.membership_number || '').trim();
   const membershipId =
-    rawNum && /^HRSJM-\d+$/i.test(rawNum)
+    rawNum
       ? rawNum.toUpperCase()
       : (backend.id && typeof backend.id === 'string' && backend.id.length >= 5
           ? `HRSJM-${backend.id.replace(/-/g, '').slice(0, 5).toUpperCase()}`
           : 'HRSJM-00001');
 
   const joinedDate =
-    backend.approval_date ||
     backend.start_date ||
+    backend.approval_date ||
     backend.applied_at ||
     backend.created_at ||
     new Date().toISOString();
@@ -186,19 +186,31 @@ export function mapBackendMembershipToMember(
     appData.category_name ||
     'Member';
 
-  const resolvedCity = personal.city || personal.district || appData.city || appData.district || '';
+  const resolvedCity = personal.city || appData.city || personal.district || appData.district || '';
+  const resolvedDistrict = personal.district || appData.district || '';
   const resolvedState = personal.state || appData.state || '';
+  const stateCouncil = personal.state_council || appData.state_council || undefined;
+  const districtCouncil = personal.district_council || appData.district_council || undefined;
   const jurisdiction =
     backend.jurisdiction ||
+    [districtCouncil, stateCouncil].filter(Boolean).join(', ') ||
     appData.jurisdiction ||
     appData.jurisdiction_level ||
     ([resolvedCity, resolvedState].filter(Boolean).join(', ') || 'National / District');
+
+  const resolvedFee =
+    backend.payment_amount !== undefined && backend.payment_amount !== null
+      ? Number(backend.payment_amount)
+      : appData.payment_amount !== undefined && appData.payment_amount !== null
+        ? Number(appData.payment_amount)
+        : Number(category.fee ?? backend.amount ?? matchedCat?.fee ?? 800);
 
   return {
     id: backend.id,
     userId: backend.user_id || user.id,
     name,
     phone,
+    alternatePhone: personal.alternate_mobile || appData.alternate_mobile || undefined,
     email,
     membershipId,
     joinedDate,
@@ -212,17 +224,23 @@ export function mapBackendMembershipToMember(
       getValidAvatarUrl(appData.signature_url || personal.signature_url || docSignature) || undefined,
     categoryName: category.name || matchedCat?.name || appData.category_name || 'District Active Member',
     categoryId: backend.category_id || category.id || matchedCat?.id,
+    membershipType: appData.membership_type || undefined,
+    paymentStatus: backend.payment_status || appData.payment_status || undefined,
     designation,
+    stateCouncil,
+    districtCouncil,
     jurisdiction,
-    amount: Number(category.fee || backend.amount || matchedCat?.fee || 800),
+    amount: resolvedFee,
     gender: personal.gender || user.gender,
     dob: personal.dob || appData.dob || user.dob,
     qualification: personal.qualification || personal.other_qualification,
     fatherName: personal.father_name,
     address: personal.address || appData.address || user.address,
     city: resolvedCity || undefined,
+    district: resolvedDistrict || undefined,
     state: resolvedState || undefined,
     pincode: personal.pincode || appData.pincode,
+    country: personal.country || appData.country || undefined,
     kitFulfillment,
     documents,
     adminNotes: backend.admin_notes || undefined,
@@ -232,15 +250,17 @@ export function mapBackendMembershipToMember(
 
 class MembersStore {
   private members: Member[] = [];
+  private serverStats: MemberStats | null = null;
   private listeners: Set<() => void> = new Set();
   private version = 0;
-  private cachedSnapshot: { members: Member[]; version: number };
+  private cachedSnapshot: { members: Member[]; stats: MemberStats | null; version: number };
 
   constructor() {
     this.members = this.loadPersisted();
     this.sortInternal();
     this.cachedSnapshot = {
       members: this.members,
+      stats: this.serverStats,
       version: this.version,
     };
   }
@@ -284,6 +304,7 @@ class MembersStore {
     this.version += 1;
     this.cachedSnapshot = {
       members: [...this.members],
+      stats: this.serverStats,
       version: this.version,
     };
     this.persist();
@@ -297,7 +318,7 @@ class MembersStore {
     };
   };
 
-  public getSnapshot = (): { members: Member[]; version: number } => {
+  public getSnapshot = (): { members: Member[]; stats: MemberStats | null; version: number } => {
     return this.cachedSnapshot;
   };
 
@@ -346,7 +367,13 @@ class MembersStore {
 
       let mappedMembers: Member[] = [];
       try {
-        const res = await membersService.list({ limit: 100 });
+        const [res, remoteStats] = await Promise.all([
+          membersService.list({ limit: 100 }),
+          membersService.getStats().catch(() => null),
+        ]);
+        if (remoteStats && remoteStats.total > 0) {
+          this.serverStats = remoteStats;
+        }
         const items = res?.items || (Array.isArray(res) ? res : []);
         if (Array.isArray(items) && items.length > 0) {
           mappedMembers = items.map((item: any) => mapBackendMembershipToMember(item, categories));
@@ -416,77 +443,37 @@ class MembersStore {
   }
 
   public async createMember(payload: CreateMemberPayload): Promise<Member> {
-    const newId = `mem-${Date.now()}`;
-    const membershipNumber = `HRSJM2026${Math.floor(10000 + Math.random() * 90000)}`;
-    const nowIso = new Date().toISOString();
-    const expiryIso = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+    const res = await membersService.create(payload);
 
-    const newMember: Member = {
-      id: newId,
-      name: payload.full_name.trim(),
-      phone: payload.mobile_number.trim(),
-      email: payload.email?.trim() || '—',
-      membershipId: membershipNumber,
-      joinedDate: nowIso,
-      validTill: expiryIso,
-      status: payload.auto_activate ? 'ACTIVE' : 'ACTIVE',
-      categoryName: 'District Unit Post',
-      categoryId: payload.category_id,
-      amount: 1300,
-      gender: payload.personal_details?.gender,
-      dob: payload.personal_details?.dob,
-      qualification: payload.personal_details?.qualification,
-      fatherName: payload.personal_details?.father_name,
-      address: payload.personal_details?.address,
-      city: payload.personal_details?.city,
-      state: payload.personal_details?.state,
-      pincode: payload.personal_details?.pincode,
-      kitFulfillment: {
-        status: 'PROCESSING',
-        courier_name: 'India Post (Speed Post)',
-        tracking_number: `SP-${membershipNumber}IN`,
-        dispatch_date: nowIso.split('T')[0],
-        delivery_address: [
-          payload.personal_details?.address,
-          payload.personal_details?.city,
-          payload.personal_details?.state,
-          payload.personal_details?.pincode,
-        ]
-          .filter(Boolean)
-          .join(', '),
-        notes: 'Initial welcome kit queued for dispatch upon membership registration.',
-        items: ['Physical ID Card', 'Welcome Lanyard', 'Official NGO Badge', 'Constitution Handbook'],
-      },
-      documents: [
-        {
-          id: `doc-${Date.now()}`,
-          name: 'Identification Document',
-          type: 'application/pdf',
-          fileSize: '1.2 MB',
-          uploadedAt: nowIso.split('T')[0],
-        },
-      ],
-      adminNotes: payload.admin_notes || 'Registered through Admin Web Portal',
-    };
-
-    this.members = [newMember, ...this.members];
-    this.notify();
-
-    // Call backend API asynchronously
+    let categories: MembershipCategoryItem[] = STANDARD_MEMBERSHIP_CATEGORIES;
     try {
-      const res = await membersService.create(payload);
-      if (res?.id && res.id !== newMember.id) {
-        newMember.id = res.id;
-        if (res.membership_number) {
-          newMember.membershipId = res.membership_number;
-        }
-        this.notify();
-      }
+      categories = await membersService.getCategories();
     } catch {
-      // Local fallback already saved
+      // Fallback to standard categories list for mapping
     }
 
-    return newMember;
+    let createdMember: Member | undefined;
+    if (res?.id) {
+      try {
+        const fullRecord = await membersService.getById(res.id);
+        createdMember = mapBackendMembershipToMember(fullRecord, categories);
+      } catch {
+        createdMember = mapBackendMembershipToMember(res, categories);
+      }
+    }
+
+    await this.fetchMembers();
+
+    if (createdMember) {
+      const matched = this.members.find((m) => m.id === createdMember.id);
+      if (matched) return matched;
+      this.members = [createdMember, ...this.members.filter((m) => m.id !== createdMember.id)];
+      this.sortInternal();
+      this.notify();
+      return createdMember;
+    }
+
+    throw new Error('Member record was not returned by the server.');
   }
 
   public async updateMember(id: string, payload: UpdateMemberPayload): Promise<boolean> {
@@ -497,12 +484,25 @@ class MembersStore {
     const appData = payload.application_data || {};
     const personal = appData.personal_details || {};
 
+    const nextJoinedDate = payload.start_date || current.joinedDate;
+    const nextValidTill = payload.expiry_date || current.validTill;
+    let nextStatus = current.status;
+    if (payload.expiry_date && (current.status === 'ACTIVE' || current.status === 'INACTIVE' || current.status === 'EXPIRING_SOON')) {
+      const expMs = new Date(payload.expiry_date).getTime();
+      if (!Number.isNaN(expMs)) {
+        nextStatus = expMs < Date.now() ? 'INACTIVE' : 'ACTIVE';
+      }
+    }
+
     const updated: Member = {
       ...current,
       name: appData.full_name?.trim() || current.name,
       phone: appData.mobile_number?.trim() || current.phone,
       email: appData.email?.trim() || current.email,
       categoryId: payload.category_id || current.categoryId,
+      joinedDate: nextJoinedDate,
+      validTill: nextValidTill,
+      status: nextStatus,
       gender: personal.gender || current.gender,
       dob: personal.dob || current.dob,
       qualification: personal.qualification || personal.other_qualification || current.qualification,
@@ -514,14 +514,18 @@ class MembersStore {
       adminNotes: payload.admin_notes || current.adminNotes,
     };
 
-    this.members[idx] = updated;
-    this.notify();
-
-    try {
-      await membersService.update(id, payload);
-    } catch {
-      // Local fallback handled
+    const res = await membersService.update(id, payload);
+    const savedRaw = res?.data ?? res;
+    if (savedRaw && savedRaw.id) {
+      this.members[idx] = mapBackendMembershipToMember(savedRaw);
+    } else {
+      this.members[idx] = updated;
     }
+    const remoteStats = await membersService.getStats().catch(() => null);
+    if (remoteStats && remoteStats.total > 0) {
+      this.serverStats = remoteStats;
+    }
+    this.notify();
 
     return true;
   }
@@ -531,13 +535,6 @@ class MembersStore {
     if (idx === -1) return false;
 
     const current = this.members[idx];
-    this.members[idx] = {
-      ...current,
-      status: newStatus,
-      adminNotes: notes ? `${current.adminNotes ? current.adminNotes + ' | ' : ''}${notes}` : current.adminNotes,
-    };
-    this.notify();
-
     const backendStatus =
       newStatus === 'ACTIVE'
         ? 'ACTIVE'
@@ -545,11 +542,22 @@ class MembersStore {
         ? 'ACTIVE'
         : 'SUSPENDED';
 
-    try {
-      await membersService.updateStatus(id, backendStatus, notes);
-    } catch {
-      // Local fallback handled
+    const res = await membersService.updateStatus(id, backendStatus, notes);
+    const savedRaw = res?.data ?? res;
+    if (savedRaw && savedRaw.id) {
+      this.members[idx] = mapBackendMembershipToMember(savedRaw);
+    } else {
+      this.members[idx] = {
+        ...current,
+        status: newStatus,
+        adminNotes: notes ? `${current.adminNotes ? current.adminNotes + ' | ' : ''}${notes}` : current.adminNotes,
+      };
     }
+    const remoteStats = await membersService.getStats().catch(() => null);
+    if (remoteStats && remoteStats.total > 0) {
+      this.serverStats = remoteStats;
+    }
+    this.notify();
 
     return true;
   }

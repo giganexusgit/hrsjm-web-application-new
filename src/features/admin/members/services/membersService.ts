@@ -94,31 +94,72 @@ export const membersService = {
   },
 
   /**
+   * Generates a unique Membership ID preview from GET /memberships/next-number
+   */
+  async getNextMembershipNumber(after?: string): Promise<string> {
+    const qs = after?.trim() ? `?after=${encodeURIComponent(after.trim())}` : '';
+    const res = await apiClient.get<{ membership_number?: string }>(`/memberships/next-number${qs}`);
+    return res?.membership_number || '';
+  },
+
+  /**
+   * Checks duplicate mobile, email, or Membership ID via GET /memberships/check-duplicate
+   */
+  async checkDuplicate(params: {
+    email?: string;
+    phone?: string;
+    membership_number?: string;
+  }): Promise<{
+    isDuplicate: boolean;
+    field?: 'email' | 'phone' | 'both' | 'membership_number';
+    message?: string;
+  }> {
+    const query = new URLSearchParams();
+    if (params.email?.trim()) query.append('email', params.email.trim());
+    if (params.phone?.trim()) query.append('phone', params.phone.trim());
+    if (params.membership_number?.trim()) query.append('membership_number', params.membership_number.trim());
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    return apiClient.get<any>(`/memberships/check-duplicate${qs}`);
+  },
+
+  /**
+   * Fetches official 25 HRSJM designations from GET /memberships/positions
+   */
+  async getPositions(): Promise<{ id: number; name: string; note?: string }[]> {
+    try {
+      const res = await apiClient.get<any>('/memberships/positions');
+      const list = res?.positions || (Array.isArray(res) ? res : []);
+      return Array.isArray(list) ? list : [];
+    } catch {
+      return [];
+    }
+  },
+
+  /**
    * Registers a new member via POST /memberships
    */
   async create(payload: CreateMemberPayload): Promise<any> {
-    const { auto_activate, password, ...dto } = payload;
-    const res = await apiClient.post<any>('/memberships', dto);
-    if (auto_activate && res?.id) {
-      try {
-        await apiClient.patch(`/memberships/${res.id}/status`, {
-          status: 'ACTIVE',
-          admin_notes: 'Auto-approved on creation by admin',
-        });
-      } catch {
-        // Silently tolerate if status patch fails
-      }
-    }
-    if (password?.trim() && res?.id) {
-      try {
-        await apiClient.post(`/memberships/${res.id}/reset-password`, {
-          new_password: password.trim(),
-        });
-      } catch {
-        // Silently tolerate if password set fails
-      }
-    }
-    return res;
+    const { auto_activate, documents, application_data, category_id, ...rest } = payload;
+    const isUuid =
+      typeof category_id === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(category_id.trim());
+    const dto: Record<string, unknown> = {
+      ...rest,
+      ...(isUuid ? { category_id: category_id.trim() } : {}),
+      status:
+        rest.status ||
+        (auto_activate === false ? 'PENDING' : 'ACTIVE'),
+      application_data: {
+        ...(application_data || {}),
+        source: 'Admin Web Portal',
+        payment_status: rest.payment_status || 'SUCCESS',
+        payment_completed: (rest.payment_status || 'SUCCESS') === 'SUCCESS',
+        ...(rest.payment_amount !== undefined ? { payment_amount: rest.payment_amount } : {}),
+        ...(rest.membership_type ? { membership_type: rest.membership_type } : {}),
+        ...(Array.isArray(documents) && documents.length > 0 ? { documents } : {}),
+      },
+    };
+    return apiClient.post<any>('/memberships', dto);
   },
 
   /**

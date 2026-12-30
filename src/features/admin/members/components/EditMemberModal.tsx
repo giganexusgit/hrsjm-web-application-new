@@ -1,9 +1,39 @@
 import type React from 'react';
 import { useState } from 'react';
-import { X, Save, Edit3 } from 'lucide-react';
+import { X, Save, Edit3, Calendar } from 'lucide-react';
 import type { Member, MembershipCategoryItem } from '../types/members.types';
 import { membersStore } from '../store/membersStore';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
+import { CalendarDatePicker } from '@/components/common/CalendarDatePicker';
+import { calculateAge } from '@/utils/age';
+
+function getLocalTodayIso(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function normalizeToIsoDate(raw?: string | null): string {
+  if (!raw) return '';
+  const trimmed = String(raw).trim();
+  if (!trimmed || trimmed.includes('Lifetime')) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return trimmed.slice(0, 10);
+  const dmy = trimmed.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  const parsed = new Date(trimmed);
+  if (!Number.isNaN(parsed.getTime())) {
+    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function addYearsToIsoDate(baseIso: string, years: number): string {
+  if (!baseIso || !Number.isFinite(years) || years < 1) return '';
+  const [y, m, day] = baseIso.split('-').map(Number);
+  if (!y || !m || !day) return '';
+  const targetYear = y + Math.trunc(years);
+  const clampedDay = Math.min(day, new Date(targetYear, m, 0).getDate());
+  return `${targetYear}-${String(m).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+}
 
 interface EditMemberModalProps {
   visible: boolean;
@@ -26,12 +56,16 @@ const EditMemberForm: React.FC<EditMemberFormProps> = ({
   onClose,
   onSaved,
 }) => {
+  const [todayIso] = useState(() => getLocalTodayIso());
   const [fullName, setFullName] = useState(member.name || '');
   const [phone, setPhone] = useState(member.phone && member.phone !== '—' ? member.phone : '');
   const [email, setEmail] = useState(member.email && member.email !== '—' ? member.email : '');
   const [categoryId, setCategoryId] = useState(member.categoryId || '1');
+  const [startDate, setStartDate] = useState(() => normalizeToIsoDate(member.joinedDate));
+  const [expiryDate, setExpiryDate] = useState(() => normalizeToIsoDate(member.validTill));
+  const [tenureYears, setTenureYears] = useState('');
   const [gender, setGender] = useState(member.gender || 'Male');
-  const [dob, setDob] = useState(member.dob || '');
+  const [dob, setDob] = useState(() => normalizeToIsoDate(member.dob));
   const [qualification, setQualification] = useState(member.qualification || '');
   const [fatherName, setFatherName] = useState(member.fatherName || '');
   const [address, setAddress] = useState(member.address || '');
@@ -55,12 +89,24 @@ const EditMemberForm: React.FC<EditMemberFormProps> = ({
       return;
     }
 
+    if (dob && (calculateAge(dob) ?? 0) < 18) {
+      setErrorMsg('Member must be at least 18 years old.');
+      return;
+    }
+
+    if (startDate && expiryDate && expiryDate < startDate) {
+      setErrorMsg('Valid Till date cannot be earlier than Member Since date.');
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMsg('');
 
     try {
       await membersStore.updateMember(member.id, {
         category_id: categoryId,
+        ...(startDate ? { start_date: new Date(`${startDate}T00:00:00.000Z`).toISOString() } : {}),
+        ...(expiryDate ? { expiry_date: new Date(`${expiryDate}T23:59:59.000Z`).toISOString() } : {}),
         application_data: {
           full_name: fullName.trim(),
           mobile_number: phone.trim(),
@@ -163,7 +209,7 @@ const EditMemberForm: React.FC<EditMemberFormProps> = ({
           <h4 style={{ margin: '0 0 12px 0', fontSize: '13.5px', fontWeight: 700, color: '#011F39' }}>
             Personal Details
           </h4>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
             <div>
               <label style={labelStyle}>Gender</label>
               <select
@@ -178,16 +224,6 @@ const EditMemberForm: React.FC<EditMemberFormProps> = ({
             </div>
 
             <div>
-              <label style={labelStyle}>Date of Birth</label>
-              <input
-                type="date"
-                value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                style={inputStyle}
-              />
-            </div>
-
-            <div>
               <label style={labelStyle}>Qualification</label>
               <input
                 type="text"
@@ -198,14 +234,167 @@ const EditMemberForm: React.FC<EditMemberFormProps> = ({
               />
             </div>
 
-            <div style={{ gridColumn: 'span 3' }}>
+            <div>
+              <CalendarDatePicker
+                label="Date of Birth"
+                minAge={18}
+                maxDate={todayIso}
+                value={dob}
+                onChange={(val) => {
+                  setDob(val);
+                  if (errorMsg) setErrorMsg('');
+                }}
+                placeholder="dd-mm-yyyy"
+              />
+            </div>
+
+            <div>
               <label style={labelStyle}>Father / Guardian Name</label>
               <input
                 type="text"
                 value={fatherName}
                 onChange={(e) => setFatherName(e.target.value)}
-                style={inputStyle}
+                placeholder="Father's / Husband's full name"
+                style={{ ...inputStyle, padding: '10px 12px', borderRadius: '12px' }}
               />
+            </div>
+
+            <div
+              style={{
+                gridColumn: 'span 2',
+                padding: '14px',
+                borderRadius: '12px',
+                backgroundColor: '#FAF7F0',
+                border: '1px solid #E5DEC9',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  marginBottom: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 700, color: '#011F39' }}>
+                  <Calendar size={14} color="#062744" />
+                  <span>Membership Tenure</span>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+                  {[
+                    { label: '+1Y', years: 1 },
+                    { label: '+2Y', years: 2 },
+                    { label: '+5Y', years: 5 },
+                    { label: '+10Y', years: 10 },
+                    { label: 'Lifetime', years: 100 },
+                  ].map((preset) => {
+                    const isSelected = Number(tenureYears) === preset.years;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => {
+                          const baseIso = startDate || todayIso;
+                          if (!startDate) setStartDate(baseIso);
+                          setTenureYears(String(preset.years));
+                          setExpiryDate(addYearsToIsoDate(baseIso, preset.years));
+                          if (errorMsg) setErrorMsg('');
+                        }}
+                        style={{
+                          padding: '5px 9px',
+                          fontSize: '11.5px',
+                          fontWeight: 700,
+                          borderRadius: '8px',
+                          border: isSelected ? '1px solid #062744' : '1px solid #D1D5DB',
+                          backgroundColor: isSelected ? '#062744' : '#FFFFFF',
+                          color: isSelected ? '#FAD465' : '#011F39',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #D1D5DB',
+                      borderRadius: '8px',
+                      padding: '3px 8px',
+                    }}
+                  >
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      placeholder="Yrs"
+                      aria-label="Validity years"
+                      value={tenureYears}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setTenureYears(raw);
+                        const yrs = parseInt(raw, 10);
+                        if (!Number.isNaN(yrs) && yrs >= 1 && yrs <= 100) {
+                          const baseIso = startDate || todayIso;
+                          if (!startDate) setStartDate(baseIso);
+                          setExpiryDate(addYearsToIsoDate(baseIso, yrs));
+                        }
+                      }}
+                      style={{
+                        width: '38px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        color: '#011F39',
+                        border: 'none',
+                        outline: 'none',
+                        textAlign: 'center',
+                      }}
+                    />
+                    <span style={{ fontSize: '10.5px', fontWeight: 600, color: '#6B7280' }}>Yrs</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div>
+                  <CalendarDatePicker
+                    label="Member Since (From)"
+                    minDate="1950-01-01"
+                    maxDate="2100-12-31"
+                    value={startDate}
+                    onChange={(val) => {
+                      setStartDate(val);
+                      const yrs = parseInt(tenureYears, 10);
+                      if (val && !Number.isNaN(yrs) && yrs >= 1 && yrs <= 100) {
+                        setExpiryDate(addYearsToIsoDate(val, yrs));
+                      }
+                      if (errorMsg) setErrorMsg('');
+                    }}
+                    placeholder="dd-mm-yyyy"
+                  />
+                </div>
+
+                <div>
+                  <CalendarDatePicker
+                    label="Valid Till (Expiry Date)"
+                    minDate={startDate || '1950-01-01'}
+                    maxDate="2135-12-31"
+                    value={expiryDate}
+                    onChange={(val) => {
+                      setExpiryDate(val);
+                      setTenureYears('');
+                      if (errorMsg) setErrorMsg('');
+                    }}
+                    placeholder="dd-mm-yyyy"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -356,7 +545,7 @@ export const EditMemberModal: React.FC<EditMemberModalProps> = ({
           backgroundColor: '#FFFFFF',
           borderRadius: '16px',
           width: '100%',
-          maxWidth: '680px',
+          maxWidth: '720px',
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
