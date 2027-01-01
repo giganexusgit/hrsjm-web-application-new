@@ -146,6 +146,7 @@ export interface CreateMemberPayload {
 
 export interface UpdateMemberPayload {
   category_id?: string;
+  membership_number?: string;
   start_date?: string;
   expiry_date?: string;
   application_data?: {

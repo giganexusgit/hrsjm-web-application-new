@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { X, Save, Edit3, Calendar } from 'lucide-react';
 import type { Member, MembershipCategoryItem } from '../types/members.types';
 import { membersStore } from '../store/membersStore';
+import { membersService } from '../services/membersService';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { CalendarDatePicker } from '@/components/common/CalendarDatePicker';
 import { calculateAge } from '@/utils/age';
@@ -58,6 +59,10 @@ const EditMemberForm: React.FC<EditMemberFormProps> = ({
 }) => {
   const [todayIso] = useState(() => getLocalTodayIso());
   const [fullName, setFullName] = useState(member.name || '');
+  const [membershipNumber, setMembershipNumber] = useState(
+    member.membershipId && member.membershipId !== '—' ? member.membershipId : ''
+  );
+  const [memberIdDupMsg, setMemberIdDupMsg] = useState('');
   const [phone, setPhone] = useState(member.phone && member.phone !== '—' ? member.phone : '');
   const [email, setEmail] = useState(member.email && member.email !== '—' ? member.email : '');
   const [categoryId, setCategoryId] = useState(member.categoryId || '1');
@@ -99,12 +104,32 @@ const EditMemberForm: React.FC<EditMemberFormProps> = ({
       return;
     }
 
+    const cleanMemberId = membershipNumber.trim().toUpperCase();
+    if (cleanMemberId && !/^[A-Z0-9][A-Z0-9_-]{2,49}$/.test(cleanMemberId)) {
+      setErrorMsg('Member ID must be 3-50 characters (letters, numbers, hyphens, underscores).');
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMsg('');
 
     try {
+      if (cleanMemberId && cleanMemberId !== (member.membershipId || '').trim().toUpperCase()) {
+        const dup = await membersService.checkDuplicate({
+          membership_number: cleanMemberId,
+          exclude_id: member.id,
+        });
+        if (dup?.isDuplicate) {
+          const msg = dup.message || `Membership ID "${cleanMemberId}" is already assigned to another member.`;
+          setMemberIdDupMsg(msg);
+          setErrorMsg(msg);
+          return;
+        }
+      }
+
       await membersStore.updateMember(member.id, {
         category_id: categoryId,
+        ...(cleanMemberId ? { membership_number: cleanMemberId } : {}),
         ...(startDate ? { start_date: new Date(`${startDate}T00:00:00.000Z`).toISOString() } : {}),
         ...(expiryDate ? { expiry_date: new Date(`${expiryDate}T23:59:59.000Z`).toISOString() } : {}),
         application_data: {
@@ -186,6 +211,29 @@ const EditMemberForm: React.FC<EditMemberFormProps> = ({
               onChange={(e) => setEmail(e.target.value)}
               style={inputStyle}
             />
+          </div>
+
+          <div>
+            <label style={labelStyle}>Official Member ID (Admin Only)</label>
+            <input
+              type="text"
+              maxLength={50}
+              value={membershipNumber}
+              onChange={(e) => {
+                setMembershipNumber(e.target.value.toUpperCase());
+                if (memberIdDupMsg) setMemberIdDupMsg('');
+              }}
+              placeholder="e.g. HRSJM-00001"
+              style={{
+                ...inputStyle,
+                borderColor: memberIdDupMsg ? '#DC2626' : '#CBD5E1',
+                fontFamily: 'monospace',
+                fontWeight: 600,
+              }}
+            />
+            {memberIdDupMsg && (
+              <p style={{ margin: '4px 0 0 0', fontSize: '11.5px', color: '#DC2626' }}>{memberIdDupMsg}</p>
+            )}
           </div>
 
           <div>

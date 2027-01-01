@@ -109,6 +109,7 @@ export const membersService = {
     email?: string;
     phone?: string;
     membership_number?: string;
+    exclude_id?: string;
   }): Promise<{
     isDuplicate: boolean;
     field?: 'email' | 'phone' | 'both' | 'membership_number';
@@ -118,6 +119,7 @@ export const membersService = {
     if (params.email?.trim()) query.append('email', params.email.trim());
     if (params.phone?.trim()) query.append('phone', params.phone.trim());
     if (params.membership_number?.trim()) query.append('membership_number', params.membership_number.trim());
+    if (params.exclude_id?.trim()) query.append('exclude_id', params.exclude_id.trim());
     const qs = query.toString() ? `?${query.toString()}` : '';
     return apiClient.get<any>(`/memberships/check-duplicate${qs}`);
   },

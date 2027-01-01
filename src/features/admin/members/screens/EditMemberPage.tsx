@@ -33,6 +33,10 @@ interface EditMemberPageFormProps {
 const EditMemberPageForm: React.FC<EditMemberPageFormProps> = ({ member, categories }) => {
   const navigate = useNavigate();
   const [categoryId, setCategoryId] = useState(member.categoryId || '1');
+  const [membershipNumber, setMembershipNumber] = useState(
+    member.membershipId && member.membershipId !== '—' ? member.membershipId : ''
+  );
+  const [memberIdDupMsg, setMemberIdDupMsg] = useState('');
   const [fullName, setFullName] = useState(member.name || '');
   const [phone, setPhone] = useState(member.phone && member.phone !== '—' ? member.phone : '');
   const [email, setEmail] = useState(member.email && member.email !== '—' ? member.email : '');
@@ -67,10 +71,29 @@ const EditMemberPageForm: React.FC<EditMemberPageFormProps> = ({ member, categor
       return;
     }
 
+    const cleanMemberId = membershipNumber.trim().toUpperCase();
+    if (cleanMemberId && !/^[A-Z0-9][A-Z0-9_-]{2,49}$/.test(cleanMemberId)) {
+      setErrorMsg('Member ID must be 3-50 characters (letters, numbers, hyphens, underscores).');
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMsg('');
 
     try {
+      if (cleanMemberId && cleanMemberId !== (member.membershipId || '').trim().toUpperCase()) {
+        const idDup = await membersService.checkDuplicate({
+          membership_number: cleanMemberId,
+          exclude_id: member.id,
+        });
+        if (idDup?.isDuplicate) {
+          const msg = idDup.message || `Membership ID "${cleanMemberId}" is already assigned to another member.`;
+          setMemberIdDupMsg(msg);
+          setErrorMsg(msg);
+          return;
+        }
+      }
+
       const dup = await authService.checkDuplicates({
         email: email.trim() || undefined,
         mobile_number: cleanPhone,
@@ -87,6 +110,7 @@ const EditMemberPageForm: React.FC<EditMemberPageFormProps> = ({ member, categor
 
       await membersStore.updateMember(member.id, {
         category_id: categoryId,
+        ...(cleanMemberId ? { membership_number: cleanMemberId } : {}),
         application_data: {
           full_name: fullName.trim(),
           mobile_number: phone.trim(),
@@ -163,6 +187,29 @@ const EditMemberPageForm: React.FC<EditMemberPageFormProps> = ({ member, categor
             onChange={(e) => setEmail(e.target.value)}
             style={inputStyle}
           />
+        </div>
+
+        <div>
+          <label style={labelStyle}>Official Member ID (Admin Only)</label>
+          <input
+            type="text"
+            maxLength={50}
+            value={membershipNumber}
+            onChange={(e) => {
+              setMembershipNumber(e.target.value.toUpperCase());
+              if (memberIdDupMsg) setMemberIdDupMsg('');
+            }}
+            placeholder="e.g. HRSJM-00001"
+            style={{
+              ...inputStyle,
+              borderColor: memberIdDupMsg ? '#DC2626' : '#CBD5E1',
+              fontFamily: 'monospace',
+              fontWeight: 600,
+            }}
+          />
+          {memberIdDupMsg && (
+            <p style={{ margin: '4px 0 0 0', fontSize: '11.5px', color: '#DC2626' }}>{memberIdDupMsg}</p>
+          )}
         </div>
 
         <div>
