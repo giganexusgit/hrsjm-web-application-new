@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, FileText, RotateCcw, Smartphone, Globe, Laptop, Heart, Calendar } from 'lucide-react';
+import { Eye, FileText, RotateCcw, Trash2, Smartphone, Globe, Laptop, Heart, Calendar } from 'lucide-react';
 import type { Donation, DonationRowModel } from '../types/donations.types';
 import { toDonationRowModel } from '../data/donationsFixtures';
 
@@ -8,6 +8,7 @@ interface DonationsTableProps {
   onViewDetails: (row: DonationRowModel) => void;
   onViewReceipt: (row: DonationRowModel) => void;
   onRefund: (row: DonationRowModel) => void;
+  onDelete?: (row: DonationRowModel) => void;
 }
 
 const formatINR = (val: number): string => {
@@ -24,6 +25,7 @@ export const DonationsTable: React.FC<DonationsTableProps> = ({
   onViewDetails,
   onViewReceipt,
   onRefund,
+  onDelete,
 }) => {
   const rowModels = donations.map(toDonationRowModel);
 
@@ -163,6 +165,16 @@ export const DonationsTable: React.FC<DonationsTableProps> = ({
                       <RotateCcw className="h-3.5 w-3.5" />
                     </button>
                   )}
+                  {onDelete && (
+                    <button
+                      type="button"
+                      title="Delete Donation"
+                      onClick={() => onDelete(row)}
+                      className="p-1.5 rounded-lg text-slate-600 bg-slate-50 hover:bg-rose-50 hover:text-rose-600 border border-slate-200 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -193,7 +205,7 @@ export const DonationsTable: React.FC<DonationsTableProps> = ({
                 <th className="py-3 px-4 w-32">Source</th>
                 <th className="py-3 px-4 w-36">Date & Time</th>
                 <th className="py-3 px-4 text-center w-28">Status</th>
-                <th className="py-3 px-4 text-center w-28">Actions</th>
+                <th className="py-3 px-4 text-center w-32">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-sans">
@@ -346,6 +358,18 @@ export const DonationsTable: React.FC<DonationsTableProps> = ({
                             className="p-1.5 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+
+                        {/* Delete */}
+                        {onDelete && (
+                          <button
+                            type="button"
+                            title="Delete Donation Record"
+                            onClick={() => onDelete(row)}
+                            className="p-1.5 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         )}
                       </div>

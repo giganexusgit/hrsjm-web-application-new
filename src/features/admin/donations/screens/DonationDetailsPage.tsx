@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   FileText,
   RotateCcw,
+  Trash2,
   Heart,
   Smartphone,
   Globe,
@@ -12,10 +13,11 @@ import {
   ExternalLink,
   ShieldCheck,
 } from 'lucide-react';
-import { useDonationsStore } from '../store/donationsStore';
+import { useDonationsStore, donationsStore } from '../store/donationsStore';
 import { donationsService } from '../services/donationsService';
 import { DonationReceiptModal } from '../components/DonationReceiptModal';
 import { RefundConfirmModal } from '../components/RefundConfirmModal';
+import { DeleteDonationConfirmModal } from '../components/DeleteDonationConfirmModal';
 import { toDonationRowModel } from '../data/donationsFixtures';
 import type { Donation, DonationReceiptModel, DonationRowModel } from '../types/donations.types';
 
@@ -39,6 +41,8 @@ export const DonationDetailsPage: React.FC = () => {
   const [receipt, setReceipt] = useState<DonationReceiptModel | null>(null);
   const [refundModalOpen, setRefundModalOpen] = useState(false);
   const [isRefunding, setIsRefunding] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [refundedStatus, setRefundedStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -99,6 +103,16 @@ export const DonationDetailsPage: React.FC = () => {
     }
   };
 
+  const handleConfirmDelete = async (deleteId: string) => {
+    setIsDeleting(true);
+    try {
+      await donationsStore.deleteDonation(deleteId);
+      navigate('/admin/donations');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
       {/* Top Breadcrumb & Header */}
@@ -129,7 +143,7 @@ export const DonationDetailsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRefundModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
               >
                 <RotateCcw className="h-4 w-4" />
                 Refund
@@ -137,8 +151,16 @@ export const DonationDetailsPage: React.FC = () => {
             )}
             <button
               type="button"
+              onClick={() => setDeleteModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete
+            </button>
+            <button
+              type="button"
               onClick={handleOpenReceipt}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#011F39] text-[#FAD465] text-xs font-semibold hover:bg-[#022c50] shadow-sm transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#011F39] text-[#FAD465] text-xs font-semibold hover:bg-[#022c50] shadow-sm transition-colors cursor-pointer"
             >
               <FileText className="h-4 w-4" />
               View 80G Receipt
@@ -347,6 +369,14 @@ export const DonationDetailsPage: React.FC = () => {
         onClose={() => setRefundModalOpen(false)}
         onConfirm={handleConfirmRefund}
         isProcessing={isRefunding}
+      />
+
+      <DeleteDonationConfirmModal
+        row={rowModel}
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={handleConfirmDelete}
+        isProcessing={isDeleting}
       />
     </div>
   );

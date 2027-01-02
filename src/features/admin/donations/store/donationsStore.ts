@@ -171,6 +171,12 @@ class DonationsStore {
     );
     this.emit();
   }
+
+  public async deleteDonation(id: string): Promise<void> {
+    await donationsService.deleteDonation(id);
+    this.donations = this.donations.filter(d => d.id !== id);
+    this.emit();
+  }
 }
 
 export const donationsStore = new DonationsStore();

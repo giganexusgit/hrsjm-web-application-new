@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, FileText, RotateCcw, Smartphone, Globe, Laptop, Heart, Calendar } from 'lucide-react';
+import { X, FileText, RotateCcw, Trash2, Smartphone, Globe, Laptop, Heart, Calendar } from 'lucide-react';
 import type { DonationRowModel } from '../types/donations.types';
 
 interface DonationDetailsModalProps {
@@ -7,6 +7,7 @@ interface DonationDetailsModalProps {
   onClose: () => void;
   onViewReceipt: (row: DonationRowModel) => void;
   onRefund: (row: DonationRowModel) => void;
+  onDelete?: (row: DonationRowModel) => void;
 }
 
 const formatINR = (val: number): string => {
@@ -23,6 +24,7 @@ export const DonationDetailsModal: React.FC<DonationDetailsModalProps> = ({
   onClose,
   onViewReceipt,
   onRefund,
+  onDelete,
 }) => {
   if (!row) return null;
 
@@ -188,7 +190,7 @@ export const DonationDetailsModal: React.FC<DonationDetailsModalProps> = ({
 
         {/* Footer Actions */}
         <div className="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-3 shrink-0">
-          <div>
+          <div className="flex items-center gap-2">
             {isCompleted && (
               <button
                 type="button"
@@ -196,10 +198,23 @@ export const DonationDetailsModal: React.FC<DonationDetailsModalProps> = ({
                   onClose();
                   onRefund(row);
                 }}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-100/60 border border-rose-200 transition-colors"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-100/60 border border-rose-200 transition-colors cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Refund Donation</span>
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onDelete(row);
+                }}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-100/60 border border-rose-200 transition-colors cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete</span>
               </button>
             )}
           </div>

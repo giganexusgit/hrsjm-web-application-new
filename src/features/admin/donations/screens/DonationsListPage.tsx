@@ -10,6 +10,7 @@ import { DonationDetailsModal } from '../components/DonationDetailsModal';
 import { DonationReceiptModal } from '../components/DonationReceiptModal';
 import { AddDonationModal } from '../components/AddDonationModal';
 import { RefundConfirmModal } from '../components/RefundConfirmModal';
+import { DeleteDonationConfirmModal } from '../components/DeleteDonationConfirmModal';
 import { DonationExportModal } from '../components/DonationExportModal';
 import { donationsService } from '../services/donationsService';
 import type {
@@ -34,9 +35,12 @@ export const DonationsListPage: React.FC = () => {
   const [selectedReceipt, setSelectedReceipt] = useState<DonationReceiptModel | null>(null);
   const [refundModalOpen, setRefundModalOpen] = useState(false);
   const [selectedRefundRow, setSelectedRefundRow] = useState<DonationRowModel | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [selectedDeleteRow, setSelectedDeleteRow] = useState<DonationRowModel | null>(null);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [isSubmittingDonation, setIsSubmittingDonation] = useState(false);
   const [isProcessingRefund, setIsProcessingRefund] = useState(false);
+  const [isDeletingDonation, setIsDeletingDonation] = useState(false);
 
   // Pagination
   const [page, setPage] = useState(1);
@@ -196,6 +200,20 @@ export const DonationsListPage: React.FC = () => {
     }
   };
 
+  const handleOpenDelete = (row: DonationRowModel) => {
+    setSelectedDeleteRow(row);
+    setDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async (id: string) => {
+    setIsDeletingDonation(true);
+    try {
+      await donationsStore.deleteDonation(id);
+    } finally {
+      setIsDeletingDonation(false);
+    }
+  };
+
   const handleCreateDonation = async (input: CreateDonationInput) => {
     setIsSubmittingDonation(true);
     try {
@@ -284,6 +302,7 @@ export const DonationsListPage: React.FC = () => {
           onViewDetails={handleViewDetails}
           onViewReceipt={handleViewReceipt}
           onRefund={handleOpenRefund}
+          onDelete={handleOpenDelete}
         />
 
         {/* Pagination Bar */}
@@ -337,6 +356,7 @@ export const DonationsListPage: React.FC = () => {
         }}
         onViewReceipt={handleViewReceipt}
         onRefund={handleOpenRefund}
+        onDelete={handleOpenDelete}
       />
 
       <DonationReceiptModal
@@ -353,6 +373,17 @@ export const DonationsListPage: React.FC = () => {
         onClose={() => setRefundModalOpen(false)}
         onConfirm={handleConfirmRefund}
         isProcessing={isProcessingRefund}
+      />
+
+      <DeleteDonationConfirmModal
+        row={selectedDeleteRow}
+        isOpen={deleteModalOpen}
+        onClose={() => {
+          setDeleteModalOpen(false);
+          setSelectedDeleteRow(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        isProcessing={isDeletingDonation}
       />
 
       <DonationExportModal

@@ -288,6 +288,13 @@ export const donationsService = {
     return true;
   },
 
+  async deleteDonation(id: string): Promise<boolean> {
+    await apiClient.delete(`/donations/${id}`);
+    const current = getStoredDonations();
+    saveStoredDonations(current.filter(d => d.id !== id));
+    return true;
+  },
+
   async getReceiptByDonationId(id: string): Promise<DonationReceiptModel> {
     try {
       const res = await apiClient.get<any>(`/receipts/donation/${id}`);
