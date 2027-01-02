@@ -40,14 +40,13 @@ interface UploadedDoc {
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type ValidityPreset = '1Y' | '2Y' | '5Y' | '10Y' | 'LIFETIME' | 'CUSTOM';
+type ValidityPreset = '1Y' | '2Y' | '5Y' | '10Y' | 'CUSTOM';
 
 const VALIDITY_PRESETS: { id: Exclude<ValidityPreset, 'CUSTOM'>; label: string; years: number }[] = [
   { id: '1Y', label: '1 Year', years: 1 },
   { id: '2Y', label: '2 Years', years: 2 },
   { id: '5Y', label: '5 Years', years: 5 },
   { id: '10Y', label: '10 Years', years: 10 },
-  { id: 'LIFETIME', label: 'Lifetime', years: 100 },
 ];
 
 function getLocalTodayIso(): string {
@@ -159,8 +158,10 @@ const AddMemberModalContent: React.FC<AddMemberModalProps> = ({
   const [designation, setDesignation] = useState('');
   const [positions, setPositions] = useState<{ id: number; name: string; note?: string }[]>([]);
   const [identityProofDoc, setIdentityProofDoc] = useState<UploadedDoc | null>(null);
-  const [addressProofDoc, setAddressProofDoc] = useState<UploadedDoc | null>(null);
-  const [qualificationDoc, setQualificationDoc] = useState<UploadedDoc | null>(null);
+  const [addressProofDoc] = useState<UploadedDoc | null>(null);
+  const [qualificationDoc] = useState<UploadedDoc | null>(null);
+  const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'UNPAID'>('PAID');
+  const [memberStatus, setMemberStatus] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE');
   const [adminNotes, setAdminNotes] = useState('');
   const [agreedConstitution, setAgreedConstitution] = useState(true);
   const [agreedVerification, setAgreedVerification] = useState(true);
@@ -493,7 +494,7 @@ const AddMemberModalContent: React.FC<AddMemberModalProps> = ({
         password: password.trim() || undefined,
         avatar: photoDoc?.dataUri || undefined,
         membership_number: membershipId.trim().toUpperCase() || undefined,
-        status: isCurrentlyActive ? 'ACTIVE' : 'EXPIRED',
+        status: !isCurrentlyActive ? 'EXPIRED' : memberStatus,
         start_date: startIso,
         expiry_date: expiryIso,
         membership_type:
@@ -501,7 +502,7 @@ const AddMemberModalContent: React.FC<AddMemberModalProps> = ({
             ? 'Custom Tenure'
             : VALIDITY_PRESETS.find((p) => p.id === validityPreset)?.label || 'Annual (1 Year)',
         membership_position: designation.trim() || undefined,
-        payment_status: 'EXEMPT',
+        payment_status: paymentStatus,
         payment_amount: 0,
         personal_details: {
           dob,
@@ -529,7 +530,7 @@ const AddMemberModalContent: React.FC<AddMemberModalProps> = ({
         },
         documents: uploadedDocsList,
         admin_notes: adminNotes.trim() || 'Added directly via Admin Portal',
-        auto_activate: isCurrentlyActive,
+        auto_activate: isCurrentlyActive && memberStatus === 'ACTIVE',
       });
 
       onCreated?.(createdMember);
@@ -1254,52 +1255,6 @@ const AddMemberModalContent: React.FC<AddMemberModalProps> = ({
                       </label>
                     )}
                   </div>
-
-                  <div className="p-2.5 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/40">
-                    <div className="text-[11px] font-bold text-[#011F39] mb-1">Address Proof (Optional)</div>
-                    {addressProofDoc ? (
-                      <div className="flex items-center justify-between text-[11px] text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
-                        <span className="truncate">{addressProofDoc.name}</span>
-                        <button type="button" onClick={() => setAddressProofDoc(null)} className="text-rose-600 ml-1 cursor-pointer">
-                          ×
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="flex items-center justify-center gap-1 p-1.5 border border-dashed border-[#DCE4EC] rounded-lg text-[11px] text-slate-600 bg-white cursor-pointer hover:border-[#06294D]">
-                        <Upload size={12} />
-                        <span>Upload File</span>
-                        <input
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          className="hidden"
-                          onChange={(e) => handleFileUpload(e, setAddressProofDoc, 'addressProofDoc')}
-                        />
-                      </label>
-                    )}
-                  </div>
-
-                  <div className="p-2.5 rounded-xl border border-[#DCE4EC] bg-[#FAF7F0]/40">
-                    <div className="text-[11px] font-bold text-[#011F39] mb-1">Qualification (Optional)</div>
-                    {qualificationDoc ? (
-                      <div className="flex items-center justify-between text-[11px] text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
-                        <span className="truncate">{qualificationDoc.name}</span>
-                        <button type="button" onClick={() => setQualificationDoc(null)} className="text-rose-600 ml-1 cursor-pointer">
-                          ×
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="flex items-center justify-center gap-1 p-1.5 border border-dashed border-[#DCE4EC] rounded-lg text-[11px] text-slate-600 bg-white cursor-pointer hover:border-[#06294D]">
-                        <Upload size={12} />
-                        <span>Upload File</span>
-                        <input
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          className="hidden"
-                          onChange={(e) => handleFileUpload(e, setQualificationDoc, 'qualificationDoc')}
-                        />
-                      </label>
-                    )}
-                  </div>
                 </div>
 
                 {/* Review Summary & Admin Notes */}
@@ -1310,18 +1265,8 @@ const AddMemberModalContent: React.FC<AddMemberModalProps> = ({
                       <strong className="text-[#011F39]">{fullName}</strong> ({phone})
                     </div>
                     <div>
-                      <span className="text-slate-500">Member ID:</span>{' '}
-                      <strong className="font-mono text-[#011F39]">{membershipId.trim() || 'Auto-generated'}</strong>
-                    </div>
-                    <div>
                       <span className="text-slate-500">Location:</span>{' '}
                       <strong className="text-[#011F39]">{city}, {state}</strong>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">Status:</span>{' '}
-                      <strong className={expiryDate < todayIso ? 'text-rose-600' : 'text-emerald-700'}>
-                        {expiryDate < todayIso ? 'Inactive (Expired)' : 'Active (Direct Enrollment)'}
-                      </strong>
                     </div>
                     <div className="sm:col-span-2">
                       <span className="text-slate-500">Tenure:</span>{' '}
@@ -1330,6 +1275,59 @@ const AddMemberModalContent: React.FC<AddMemberModalProps> = ({
                       </strong>
                     </div>
                   </div>
+
+                  {/* Payment Status & Membership Status */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200/80">
+                    <div>
+                      <label className="block text-xs font-bold text-[#34516D] mb-1">
+                        Payment Status *
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPaymentStatus('PAID')}
+                          className={`py-1.5 px-3 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                            paymentStatus === 'PAID'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-white text-slate-600 border-[#DCE4EC] hover:border-emerald-400'
+                          }`}
+                        >
+                          Paid
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentStatus('UNPAID')}
+                          className={`py-1.5 px-3 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                            paymentStatus === 'UNPAID'
+                              ? 'bg-rose-600 text-white border-rose-600'
+                              : 'bg-white text-slate-600 border-[#DCE4EC] hover:border-rose-400'
+                          }`}
+                        >
+                          Unpaid
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-[#34516D] mb-1">
+                        Membership Status *
+                      </label>
+                      <select
+                        value={memberStatus}
+                        onChange={(e) => setMemberStatus(e.target.value as 'ACTIVE' | 'INACTIVE')}
+                        className="w-full px-3 py-1.5 text-xs rounded-lg border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D]"
+                      >
+                        <option value="ACTIVE">Active</option>
+                        <option value="INACTIVE">Inactive (Manually Deactivated)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {paymentStatus === 'UNPAID' && (
+                    <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+                      <strong>Note:</strong> Unpaid members will be restricted from member features upon login and prompted to complete payment first.
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-xs font-semibold text-[#34516D] mb-1">

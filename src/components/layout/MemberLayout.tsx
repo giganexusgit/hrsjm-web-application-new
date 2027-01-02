@@ -60,6 +60,25 @@ export const MemberLayout: React.FC = () => {
     return <Navigate to={safeDestination} replace />;
   }
 
+  const currentUserObj = (user || authService.getCurrentUser()) as any;
+  const membershipAccess = currentUserObj?.membership_access as
+    | {
+        allowed?: boolean;
+        reason?: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'UNPAID' | 'PENDING' | 'EXEMPT';
+        message?: string;
+        expiry_date?: string | null;
+        amount_due?: number;
+      }
+    | undefined;
+
+  const isOnRenewPage = location.pathname.startsWith('/member/renew');
+  const isManuallyInactive = !isAdmin && membershipAccess?.reason === 'INACTIVE';
+  const isUnpaidRestricted = !isAdmin && membershipAccess?.reason === 'UNPAID' && !isOnRenewPage;
+  const isExpiredRestricted =
+    !isAdmin &&
+    (membershipAccess?.reason === 'EXPIRED' || member.isExpired) &&
+    !isOnRenewPage;
+
   return (
     <div style={styles.layoutWrapper}>
       {/* Slide-in / Collapsible Sidebar */}
@@ -147,9 +166,60 @@ export const MemberLayout: React.FC = () => {
         {/* Dynamic Page Outlet with Responsive Container */}
         <main style={styles.contentArea}>
           <div style={styles.contentInner} className="member-content-inner">
-            <AppErrorBoundary key={location.pathname}>
-              <Outlet key={location.pathname} />
-            </AppErrorBoundary>
+            {isManuallyInactive ? (
+              <div className="max-w-xl mx-auto my-8 bg-white rounded-2xl border border-red-200 shadow-sm p-8 text-center space-y-4">
+                <div className="w-14 h-14 rounded-full bg-red-50 border border-red-200 flex items-center justify-center mx-auto">
+                  <AlertTriangle size={28} color="#DC2626" />
+                </div>
+                <h2 className="text-xl font-bold text-[#011F39]">Membership Deactivated</h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {membershipAccess?.message ||
+                    'Your membership has been marked Inactive by administration. Please contact the HRSJM office for assistance.'}
+                </p>
+              </div>
+            ) : isUnpaidRestricted ? (
+              <div className="max-w-xl mx-auto my-8 bg-white rounded-2xl border border-amber-200 shadow-sm p-8 text-center space-y-4">
+                <div className="w-14 h-14 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
+                  <AlertTriangle size={28} color="#D97706" />
+                </div>
+                <h2 className="text-xl font-bold text-[#011F39]">Membership Payment Required</h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {membershipAccess?.message ||
+                    'Your membership payment is currently Unpaid. Complete your payment to unlock member portal features and your digital ID card.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/member/renew?mode=unpaid')}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#011F39] hover:bg-[#06294D] text-[#FAD465] text-sm font-bold transition cursor-pointer"
+                >
+                  <span>Complete Membership Payment</span>
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            ) : isExpiredRestricted ? (
+              <div className="max-w-xl mx-auto my-8 bg-white rounded-2xl border border-red-200 shadow-sm p-8 text-center space-y-4">
+                <div className="w-14 h-14 rounded-full bg-red-50 border border-red-200 flex items-center justify-center mx-auto">
+                  <AlertTriangle size={28} color="#DC2626" />
+                </div>
+                <h2 className="text-xl font-bold text-[#011F39]">Membership Expired — Renewal Required</h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {membershipAccess?.message ||
+                    'Your membership validity period has ended. Please renew your membership to restore full access to your portal and credentials.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/member/renew')}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-bold transition cursor-pointer"
+                >
+                  <span>Renew Membership Now</span>
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+            ) : (
+              <AppErrorBoundary key={location.pathname}>
+                <Outlet key={location.pathname} />
+              </AppErrorBoundary>
+            )}
           </div>
         </main>
       </div>

@@ -104,20 +104,22 @@ export function mapBackendMembershipToMember(
 
   let status: MemberStatus = 'ACTIVE';
   const rawStatus = (backend.status || '').toUpperCase();
-  if (
-    rawStatus === 'EXPIRED' ||
+  if (rawStatus === 'EXPIRED') {
+    status = 'EXPIRED';
+  } else if (
+    rawStatus === 'INACTIVE' ||
     rawStatus === 'SUSPENDED' ||
     rawStatus === 'REJECTED' ||
-    rawStatus === 'CANCELLED'
+    rawStatus === 'CANCELLED' ||
+    rawStatus === 'REVOKED'
   ) {
     status = 'INACTIVE';
   } else if (rawStatus === 'ACTIVE' || rawStatus === 'APPROVED') {
     if (validTill) {
       const expiry = new Date(validTill).getTime();
       const now = Date.now();
-      const daysLeft = (expiry - now) / (1000 * 60 * 60 * 24);
-      if (daysLeft < 0) {
-        status = 'INACTIVE';
+      if (!Number.isNaN(expiry) && expiry < now) {
+        status = 'EXPIRED';
       } else {
         status = 'ACTIVE';
       }
@@ -127,6 +129,19 @@ export function mapBackendMembershipToMember(
   } else {
     status = 'PENDING';
   }
+
+  const rawPay = String(
+    backend.payment_status ||
+      backend.payment?.payment_status ||
+      appData.payment_status ||
+      ''
+  ).toUpperCase();
+  const paymentStatus: 'PAID' | 'UNPAID' | 'EXEMPT' =
+    rawPay === 'EXEMPT'
+      ? 'EXEMPT'
+      : rawPay === 'UNPAID' || rawPay === 'PENDING' || rawPay === 'FAILED'
+        ? 'UNPAID'
+        : 'PAID';
 
   const kitRaw = backend.kit_fulfillment || appData.kit_fulfillment;
   const kitFulfillment: KitFulfillmentData = kitRaw
@@ -216,6 +231,7 @@ export function mapBackendMembershipToMember(
     joinedDate,
     validTill,
     status,
+    paymentStatus,
     photo:
       getValidAvatarUrl(
         user.avatar || appData.photo_url || appData.avatar || personal.avatar || personal.avatar_url || docPhoto
@@ -225,7 +241,6 @@ export function mapBackendMembershipToMember(
     categoryName: category.name || matchedCat?.name || appData.category_name || 'District Active Member',
     categoryId: backend.category_id || category.id || matchedCat?.id,
     membershipType: appData.membership_type || undefined,
-    paymentStatus: backend.payment_status || appData.payment_status || undefined,
     designation,
     stateCouncil,
     districtCouncil,
@@ -334,12 +349,15 @@ class MembersStore {
     let active = 0;
     let expiringSoon = 0;
     let inactive = 0;
+    let expired = 0;
     let pending = 0;
 
     for (const m of this.members) {
       if (m.status === 'ACTIVE' || m.status === 'EXPIRING_SOON') {
         active++;
         if (isExpiringSoon(m.validTill)) expiringSoon++;
+      } else if (m.status === 'EXPIRED') {
+        expired++;
       } else if (m.status === 'INACTIVE') {
         inactive++;
       } else if (m.status === 'PENDING') {
@@ -352,6 +370,7 @@ class MembersStore {
       active,
       expiringSoon,
       inactive,
+      expired,
       pending,
     };
   }
@@ -486,11 +505,11 @@ class MembersStore {
 
     const nextJoinedDate = payload.start_date || current.joinedDate;
     const nextValidTill = payload.expiry_date || current.validTill;
-    let nextStatus = current.status;
-    if (payload.expiry_date && (current.status === 'ACTIVE' || current.status === 'INACTIVE' || current.status === 'EXPIRING_SOON')) {
+    let nextStatus: MemberStatus = payload.status || current.status;
+    if (!payload.status && payload.expiry_date && (current.status === 'ACTIVE' || current.status === 'INACTIVE' || current.status === 'EXPIRED' || current.status === 'EXPIRING_SOON')) {
       const expMs = new Date(payload.expiry_date).getTime();
       if (!Number.isNaN(expMs)) {
-        nextStatus = expMs < Date.now() ? 'INACTIVE' : 'ACTIVE';
+        nextStatus = expMs < Date.now() ? 'EXPIRED' : 'ACTIVE';
       }
     }
 
@@ -503,6 +522,7 @@ class MembersStore {
       joinedDate: nextJoinedDate,
       validTill: nextValidTill,
       status: nextStatus,
+      paymentStatus: payload.payment_status || current.paymentStatus,
       gender: personal.gender || current.gender,
       dob: personal.dob || current.dob,
       qualification: personal.qualification || personal.other_qualification || current.qualification,
@@ -536,11 +556,11 @@ class MembersStore {
 
     const current = this.members[idx];
     const backendStatus =
-      newStatus === 'ACTIVE'
+      newStatus === 'ACTIVE' || newStatus === 'EXPIRING_SOON'
         ? 'ACTIVE'
-        : newStatus === 'EXPIRING_SOON'
-        ? 'ACTIVE'
-        : 'SUSPENDED';
+        : newStatus === 'EXPIRED'
+        ? 'EXPIRED'
+        : 'INACTIVE';
 
     const res = await membersService.updateStatus(id, backendStatus, notes);
     const savedRaw = res?.data ?? res;

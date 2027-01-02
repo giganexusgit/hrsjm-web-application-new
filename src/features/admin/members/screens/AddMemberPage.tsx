@@ -64,7 +64,14 @@ export const AddMemberPage: React.FC = () => {
   const [addressProofDoc, setAddressProofDoc] = useState<UploadedDoc | null>(null);
   const [photoDoc, setPhotoDoc] = useState<UploadedDoc | null>(null);
   const [qualificationDoc, setQualificationDoc] = useState<UploadedDoc | null>(null);
-  const [autoActivate, setAutoActivate] = useState(true);
+  const [tenureYears, setTenureYears] = useState<number>(1);
+  const [expiryDate, setExpiryDate] = useState<string>(() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() + 1);
+    return d.toISOString().split('T')[0];
+  });
+  const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'UNPAID'>('PAID');
+  const [memberStatus, setMemberStatus] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE');
   const [adminNotes, setAdminNotes] = useState('');
   const [agreedConstitution, setAgreedConstitution] = useState(true);
   const [agreedVerification, setAgreedVerification] = useState(true);
@@ -241,8 +248,14 @@ export const AddMemberPage: React.FC = () => {
           state: state.trim(),
           pincode: pincode.trim(),
         },
+        expiry_date: expiryDate ? new Date(expiryDate).toISOString() : undefined,
+        payment_status: paymentStatus,
+        status:
+          expiryDate && new Date(expiryDate).getTime() < Date.now()
+            ? 'EXPIRED'
+            : memberStatus,
         admin_notes: adminNotes || `Admin enrollment: ${selectedCat?.name || 'Standard'}`,
-        auto_activate: autoActivate,
+        auto_activate: memberStatus === 'ACTIVE',
       });
 
       navigate(`/admin/members/${created.id}`);
@@ -1072,15 +1085,95 @@ export const AddMemberPage: React.FC = () => {
                   </span>
                 </div>
 
-                <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-[#011F39]">
-                  <input
-                    type="checkbox"
-                    checked={autoActivate}
-                    onChange={(e) => setAutoActivate(e.target.checked)}
-                    className="w-4 h-4 rounded text-[#06294D] accent-[#011F39]"
-                  />
-                  <span>Auto-Activate Membership Immediately</span>
-                </label>
+                {/* Tenure (No Lifetime), Expiry Date, Payment Status & Membership Status */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      Membership Tenure *
+                    </label>
+                    <select
+                      value={tenureYears}
+                      onChange={(e) => {
+                        const yrs = Number(e.target.value) || 1;
+                        setTenureYears(yrs);
+                        const d = new Date();
+                        d.setFullYear(d.getFullYear() + yrs);
+                        setExpiryDate(d.toISOString().split('T')[0]);
+                      }}
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D]"
+                    >
+                      <option value={1}>1 Year</option>
+                      <option value={2}>2 Years</option>
+                      <option value={3}>3 Years</option>
+                      <option value={5}>5 Years</option>
+                      <option value={10}>10 Years</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      Membership Expiry Date *
+                    </label>
+                    <CalendarDatePicker
+                      value={expiryDate}
+                      onChange={(val) => setExpiryDate(val)}
+                      placeholder="Select expiry date"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      Payment Status *
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPaymentStatus('PAID')}
+                        className={`py-2 px-3 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                          paymentStatus === 'PAID'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-white text-slate-600 border-[#DCE4EC] hover:border-emerald-400'
+                        }`}
+                      >
+                        Paid
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentStatus('UNPAID')}
+                        className={`py-2 px-3 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                          paymentStatus === 'UNPAID'
+                            ? 'bg-rose-600 text-white border-rose-600'
+                            : 'bg-white text-slate-600 border-[#DCE4EC] hover:border-rose-400'
+                        }`}
+                      >
+                        Unpaid
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#34516D] mb-1">
+                      Membership Status *
+                    </label>
+                    <select
+                      value={memberStatus}
+                      onChange={(e) => {
+                        const val = e.target.value as 'ACTIVE' | 'INACTIVE';
+                        setMemberStatus(val);
+                      }}
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#DCE4EC] bg-white focus:outline-none focus:border-[#06294D]"
+                    >
+                      <option value="ACTIVE">Active</option>
+                      <option value="INACTIVE">Inactive (Manually Deactivated)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {paymentStatus === 'UNPAID' && (
+                  <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+                    <strong>Note:</strong> Unpaid members will be restricted from member features upon login and prompted to complete payment first.
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-[#34516D] mb-1">

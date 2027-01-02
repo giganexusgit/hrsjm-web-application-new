@@ -50,12 +50,13 @@ export const membersService = {
           active: res.active ?? 0,
           expiringSoon: res.expiringSoon ?? 0,
           inactive: res.inactive ?? 0,
+          expired: res.expired ?? 0,
           pending: res.pending ?? 0,
         };
       }
-      return { total: 0, active: 0, expiringSoon: 0, inactive: 0 };
+      return { total: 0, active: 0, expiringSoon: 0, inactive: 0, expired: 0 };
     } catch {
-      return { total: 0, active: 0, expiringSoon: 0, inactive: 0 };
+      return { total: 0, active: 0, expiringSoon: 0, inactive: 0, expired: 0 };
     }
   },
 
@@ -141,7 +142,7 @@ export const membersService = {
    * Registers a new member via POST /memberships
    */
   async create(payload: CreateMemberPayload): Promise<any> {
-    const { auto_activate, documents, application_data, category_id, ...rest } = payload;
+    const { auto_activate, documents, application_data, category_id, password, ...rest } = payload;
     const isUuid =
       typeof category_id === 'string' &&
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(category_id.trim());
@@ -150,18 +151,28 @@ export const membersService = {
       ...(isUuid ? { category_id: category_id.trim() } : {}),
       status:
         rest.status ||
-        (auto_activate === false ? 'PENDING' : 'ACTIVE'),
+        (auto_activate === false ? 'INACTIVE' : 'ACTIVE'),
       application_data: {
         ...(application_data || {}),
         source: 'Admin Web Portal',
-        payment_status: rest.payment_status || 'SUCCESS',
-        payment_completed: (rest.payment_status || 'SUCCESS') === 'SUCCESS',
+        payment_status: rest.payment_status || 'PAID',
+        payment_completed: (rest.payment_status || 'PAID') === 'PAID',
         ...(rest.payment_amount !== undefined ? { payment_amount: rest.payment_amount } : {}),
         ...(rest.membership_type ? { membership_type: rest.membership_type } : {}),
         ...(Array.isArray(documents) && documents.length > 0 ? { documents } : {}),
       },
     };
-    return apiClient.post<any>('/memberships', dto);
+    const res = await apiClient.post<any>('/memberships', dto);
+    if (password?.trim() && res?.id) {
+      try {
+        await apiClient.post(`/memberships/${res.id}/reset-password`, {
+          new_password: password.trim(),
+        });
+      } catch {
+        // Silently tolerate if password set fails
+      }
+    }
+    return res;
   },
 
   /**

@@ -55,6 +55,13 @@ export function resolveUserDestination(user: UserProfile | null | undefined): st
     user.membership_status === 'ACTIVE' ||
     user.membership_status === 'APPROVED'
   ) {
+    const accessReason = (user as any).membership_access?.reason;
+    if (accessReason === 'UNPAID') {
+      return '/member/renew?mode=unpaid';
+    }
+    if (accessReason === 'EXPIRED') {
+      return '/member/renew';
+    }
     return '/member/dashboard';
   }
 

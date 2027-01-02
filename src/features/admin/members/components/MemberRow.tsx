@@ -16,7 +16,7 @@ import {
   Printer,
 } from 'lucide-react';
 import type { Member } from '../types/members.types';
-import { MemberStatusBadge } from './MemberStatusBadge';
+import { MemberStatusBadge, PaymentStatusBadge } from './MemberStatusBadge';
 import { getValidAvatarUrl } from '@/utils/avatar';
 
 interface MemberRowProps {
@@ -359,9 +359,12 @@ export const MemberRow: React.FC<MemberRowProps> = ({
         </span>
       </td>
 
-      {/* Status Badge */}
+      {/* Status & Payment Badges */}
       <td style={{ padding: '14px 16px', verticalAlign: 'middle' }}>
-        <MemberStatusBadge status={member.status} />
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4px' }}>
+          <MemberStatusBadge status={member.status} />
+          <PaymentStatusBadge paymentStatus={member.paymentStatus} size="sm" />
+        </div>
       </td>
 
       {/* Row Context Actions Menu */}

@@ -27,7 +27,7 @@ import {
 import { membersStore } from '../store/membersStore';
 import { membersService } from '../services/membersService';
 import type { MemberDocumentItem } from '../types/members.types';
-import { MemberStatusBadge } from '../components/MemberStatusBadge';
+import { MemberStatusBadge, PaymentStatusBadge } from '../components/MemberStatusBadge';
 import { MemberIdCardModal } from '../components/MemberIdCardModal';
 import { EditMemberModal } from '../components/EditMemberModal';
 import {
@@ -413,11 +413,12 @@ export const MemberDetailsPage: React.FC = () => {
           </div>
 
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: '#FFFFFF' }}>
                 {member.name}
               </h1>
               <MemberStatusBadge status={member.status} />
+              <PaymentStatusBadge paymentStatus={member.paymentStatus} size="md" />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '6px' }}>
               <span style={{ fontFamily: 'monospace', color: '#FAD465', fontWeight: 700, fontSize: '13px' }}>

@@ -16,6 +16,7 @@ export const MemberStatusTabs: React.FC<MemberStatusTabsProps> = ({
     { key: 'ALL', label: 'All Members', count: stats.total },
     { key: 'ACTIVE', label: 'Active', count: stats.active },
     { key: 'EXPIRING_SOON', label: 'Expiring Soon', count: stats.expiringSoon },
+    { key: 'EXPIRED', label: 'Expired', count: stats.expired ?? 0 },
     { key: 'INACTIVE', label: 'Inactive', count: stats.inactive },
   ];
 

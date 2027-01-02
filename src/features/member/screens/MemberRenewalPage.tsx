@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { authService } from '@/features/auth/services/authService';
 import {
   ShieldCheck,
   Clock,
@@ -32,7 +33,12 @@ function formatSafeDate(dateStr?: string, fallback = 'Pending Activation'): stri
 }
 
 export const MemberRenewalPage: React.FC = () => {
-  const { member, fetchMember, processRenewal, setDevMemberState } = useCurrentMember();
+  const [searchParams] = useSearchParams();
+  const { member, processRenewal, fetchMember, setDevMemberState } = useCurrentMember();
+  const currentUser = authService.getCurrentUser() as any;
+  const membershipAccess = currentUser?.membership_access;
+  const isUnpaidMode =
+    searchParams.get('mode') === 'unpaid' || membershipAccess?.reason === 'UNPAID';
 
   const [selectedPackageId, setSelectedPackageId] = useState<string>('standard_1yr');
   const [referenceTime] = useState(() => Date.now());
@@ -106,6 +112,8 @@ export const MemberRenewalPage: React.FC = () => {
         async (verifyRes) => {
           const txnId = verifyRes.transaction_id || `CF_REN_${Date.now()}`;
           const res = await processRenewal(selectedPackage.id, 'CASHFREE', txnId);
+          await authService.fetchMe().catch(() => {});
+          await fetchMember(true).catch(() => {});
           if (res.success) {
             setLatestReceipt({
               ...res.receipt,
@@ -130,6 +138,17 @@ export const MemberRenewalPage: React.FC = () => {
 
   return (
     <div className="space-y-8 font-sans pb-16">
+      {isUnpaidMode && (
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-3 text-amber-900">
+          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="text-sm">
+            <p className="font-bold">Membership Payment Required</p>
+            <p className="text-xs text-amber-800 mt-0.5">
+              Your membership is currently marked Unpaid. Complete the verified payment below to activate your account and unlock all member portal features.
+            </p>
+          </div>
+        </div>
+      )}
       {/* Dev Mode State Toggler (Visible only in development) */}
       {import.meta.env.DEV && (
         <div className="bg-slate-100 border border-slate-200 p-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">

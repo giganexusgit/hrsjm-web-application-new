@@ -1,5 +1,7 @@
 /** Member lifecycle status shown as the row pill. */
-export type MemberStatus = 'ACTIVE' | 'EXPIRING_SOON' | 'INACTIVE' | 'PENDING';
+export type MemberStatus = 'ACTIVE' | 'EXPIRING_SOON' | 'EXPIRED' | 'INACTIVE' | 'PENDING';
+
+export type MemberPaymentStatus = 'PAID' | 'UNPAID' | 'EXEMPT';
 
 export type MemberFilterTab = 'ALL' | MemberStatus;
 
@@ -47,6 +49,7 @@ export interface Member {
   /** ISO date string — membership validity end. */
   validTill: string;
   status: MemberStatus;
+  paymentStatus?: MemberPaymentStatus;
   /** Member avatar photo URL */
   photo?: string;
   /** Member signature image URL (when uploaded) */
@@ -54,7 +57,6 @@ export interface Member {
   categoryName?: string;
   categoryId?: string;
   membershipType?: string;
-  paymentStatus?: string;
   designation?: string;
   stateCouncil?: string;
   districtCouncil?: string;
@@ -82,6 +84,7 @@ export interface MemberStats {
   active: number;
   expiringSoon: number;
   inactive: number;
+  expired?: number;
   pending?: number;
 }
 
@@ -104,12 +107,12 @@ export interface CreateMemberPayload {
   password?: string;
   avatar?: string;
   membership_number?: string;
-  status?: 'ACTIVE' | 'EXPIRED' | 'SUSPENDED' | 'PENDING';
+  status?: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'SUSPENDED' | 'PENDING';
   start_date?: string;
   expiry_date?: string;
   membership_position?: string;
   membership_type?: string;
-  payment_status?: 'SUCCESS' | 'PENDING' | 'EXEMPT';
+  payment_status?: 'PAID' | 'UNPAID' | 'SUCCESS' | 'PENDING' | 'EXEMPT';
   payment_amount?: number;
   personal_details?: {
     dob?: string;
@@ -149,6 +152,8 @@ export interface UpdateMemberPayload {
   membership_number?: string;
   start_date?: string;
   expiry_date?: string;
+  payment_status?: 'PAID' | 'UNPAID';
+  status?: 'ACTIVE' | 'INACTIVE' | 'EXPIRED';
   application_data?: {
     full_name?: string;
     mobile_number?: string;

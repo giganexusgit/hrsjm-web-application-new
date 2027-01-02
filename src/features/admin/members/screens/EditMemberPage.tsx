@@ -37,6 +37,23 @@ const EditMemberPageForm: React.FC<EditMemberPageFormProps> = ({ member, categor
     member.membershipId && member.membershipId !== '—' ? member.membershipId : ''
   );
   const [memberIdDupMsg, setMemberIdDupMsg] = useState('');
+  const [memberStatus, setMemberStatus] = useState<'ACTIVE' | 'INACTIVE' | 'EXPIRED'>(
+    member.status === 'EXPIRED'
+      ? 'EXPIRED'
+      : member.status === 'INACTIVE'
+        ? 'INACTIVE'
+        : 'ACTIVE'
+  );
+  const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'UNPAID'>(
+    member.paymentStatus === 'UNPAID' ? 'UNPAID' : 'PAID'
+  );
+  const [expiryDate, setExpiryDate] = useState<string>(() => {
+    if (member.validTill && !member.validTill.includes('Lifetime')) {
+      const d = new Date(member.validTill);
+      if (!Number.isNaN(d.getTime())) return d.toISOString().split('T')[0];
+    }
+    return '';
+  });
   const [fullName, setFullName] = useState(member.name || '');
   const [phone, setPhone] = useState(member.phone && member.phone !== '—' ? member.phone : '');
   const [email, setEmail] = useState(member.email && member.email !== '—' ? member.email : '');
@@ -111,6 +128,12 @@ const EditMemberPageForm: React.FC<EditMemberPageFormProps> = ({ member, categor
       await membersStore.updateMember(member.id, {
         category_id: categoryId,
         ...(cleanMemberId ? { membership_number: cleanMemberId } : {}),
+        status:
+          expiryDate && new Date(expiryDate).getTime() < Date.now() && memberStatus === 'ACTIVE'
+            ? 'EXPIRED'
+            : memberStatus,
+        payment_status: paymentStatus,
+        expiry_date: expiryDate ? new Date(expiryDate).toISOString() : undefined,
         application_data: {
           full_name: fullName.trim(),
           mobile_number: phone.trim(),
@@ -225,6 +248,41 @@ const EditMemberPageForm: React.FC<EditMemberPageFormProps> = ({ member, categor
               </option>
             ))}
           </select>
+        </div>
+
+        <div>
+          <label style={labelStyle}>Membership Status</label>
+          <select
+            value={memberStatus}
+            onChange={(e) => setMemberStatus(e.target.value as 'ACTIVE' | 'INACTIVE' | 'EXPIRED')}
+            style={inputStyle}
+          >
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive (Manually Deactivated)</option>
+            <option value="EXPIRED">Expired</option>
+          </select>
+        </div>
+
+        <div>
+          <label style={labelStyle}>Payment Status</label>
+          <select
+            value={paymentStatus}
+            onChange={(e) => setPaymentStatus(e.target.value as 'PAID' | 'UNPAID')}
+            style={inputStyle}
+          >
+            <option value="PAID">Paid</option>
+            <option value="UNPAID">Unpaid</option>
+          </select>
+        </div>
+
+        <div>
+          <label style={labelStyle}>Membership Expiry Date</label>
+          <input
+            type="date"
+            value={expiryDate}
+            onChange={(e) => setExpiryDate(e.target.value)}
+            style={inputStyle}
+          />
         </div>
       </div>
 

@@ -139,6 +139,8 @@ export const MembersListPage: React.FC = () => {
       result = result.filter(
         (m) => (m.status === 'ACTIVE' || m.status === 'EXPIRING_SOON') && isExpiringSoon(m.validTill)
       );
+    } else if (selectedTab === 'EXPIRED') {
+      result = result.filter((m) => m.status === 'EXPIRED');
     } else if (selectedTab === 'INACTIVE') {
       result = result.filter((m) => m.status === 'INACTIVE');
     } else if (selectedTab === 'PENDING') {
